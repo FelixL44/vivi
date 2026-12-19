@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { api, copyText, descendants, effectiveShare, modelLabel, send, type Folder, type Settings, type TrackedEvent, type Tree } from './api'
+import { api, copyText, descendants, effectiveShare, modelLabel, rawApiUrl, send, type Folder, type Memory, type Settings, type TrackedEvent, type Tree } from './api'
 import { UpdateSettings } from './Updates'
 import { useDialog } from './Dialog'
 import { button, moodleResult, type MoodleResult } from './Files'
@@ -7,9 +7,10 @@ import { StatsInfo } from './Onboarding'
 import { preview, SOUNDS } from './reward'
 
 /** Einstellungen mit Seitenleiste (FEL-182, Prototyp prototypes/einstellungen-v3.html). */
-export type SettingsSection = 'allgemein' | 'modelle' | 'verbindungen' | 'freigaben' | 'toene' | 'daten' | 'updates'
+export type SettingsSection = 'allgemein' | 'erinnerungen' | 'modelle' | 'verbindungen' | 'freigaben' | 'toene' | 'daten' | 'updates'
 const SECTIONS: [SettingsSection, string][] = [
   ['allgemein', 'Allgemein'],
+  ['erinnerungen', 'Erinnerungen'],
   ['modelle', 'Modelle'],
   ['verbindungen', 'Verbindungen'],
   ['freigaben', 'Freigaben'],
@@ -52,6 +53,7 @@ export function SettingsPage({ tree, settings, busy, onSaved, reloadTree, onTour
       <div className="min-w-0 max-w-3xl flex-1">
         <h2 className="mb-6 text-3xl font-light tracking-[-0.04em]">{SECTIONS.find(([id]) => id === current)![1]}</h2>
         {current === 'allgemein' && <General settings={settings} onSaved={onSaved} onTour={onTour} />}
+        {current === 'erinnerungen' && <Memories settings={settings} onSaved={onSaved} modules={modules} ask={ask} />}
         {current === 'modelle' && <Models settings={settings} onSaved={onSaved} modules={modules} reloadTree={reloadTree} ask={ask} />}
         {current === 'verbindungen' && <ConnectionsPage tree={tree} reloadTree={reloadTree} settings={settings} onSaved={onSaved} toShares={() => setSection('freigaben')} />}
         {current === 'freigaben' && <Shares tree={tree} anbieter={settings.anbieter} ask={ask} reloadTree={reloadTree} />}
@@ -681,6 +683,117 @@ function Privacy({ settings, onSaved }: { settings: Settings; onSaved: (s: Setti
           <code className="rounded bg-gray-100 px-2 py-1 text-sm">{settings.data_dir}</code>
         </Row>
       </Group>
+    </>
+  )
+}
+
+const KATEGORIEN: [Memory['kategorie'], string][] = [
+  ['studium', 'Studium'], ['termin', 'Termine'], ['lernstil', 'Wie du lernst'], ['schwierigkeit', 'Was dir schwerfällt'], ['profil', 'Über dich'],
+]
+
+/** Erinnerungen (FEL-189): alles sichtbar, bearbeitbar, löschbar; Vivi gibt sie jedem Chat-Modell mit. */
+function Memories({ settings, onSaved, modules, ask }: {
+  settings: Settings; onSaved: (s: Settings) => void; modules: Folder[]; ask: ReturnType<typeof useDialog>['ask']
+}) {
+  const [items, setItems] = useState<Memory[]>([])
+  const [text, setText] = useState('')
+  const [editing, setEditing] = useState<{ id: number; text: string } | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const load = () => api<Memory[]>('/memories').then(setItems).catch((e) => setError(e.message))
+  useEffect(() => {
+    load()
+  }, [])
+  const put = (changes: Partial<Settings>) => send<Settings>('PUT', '/settings', changes).then(onSaved)
+  const patch = (id: number, body: object) => send('PATCH', `/memories/${id}`, body).then(load).catch((e) => setError(e.message))
+  const add = () => text.trim() && send('POST', '/memories', { text: text.trim() }).then(() => { setText(''); load() }).catch((e) => setError(e.message))
+  const saveEdit = () => {
+    if (editing && editing.text.trim()) patch(editing.id, { text: editing.text.trim() })
+    setEditing(null)
+  }
+  async function forgetAll() {
+    if ((await ask({ title: 'Alle Erinnerungen löschen?', message: 'Vivi vergisst alles, was sie sich über dich gemerkt hat. Das lässt sich nicht rückgängig machen.', confirm: 'Alle löschen', danger: true })) === null) return
+    await send('DELETE', '/memories')
+    load()
+  }
+  const proposals = items.filter((m) => m.status === 'vorschlag')
+
+  return (
+    <>
+      <Group>
+        <Row label="Erinnerungen benutzen" hint="Vivi gibt sie jedem Modell mit, lokal und in der Cloud">
+          <Toggle label="Erinnerungen benutzen" on={settings.memory} onChange={(memory) => put({ memory })} />
+        </Row>
+        {settings.memory && <>
+          <Row label="Selbst merken" hint="Liest dafür nur deine eigenen Nachrichten, immer auf diesem Rechner">
+            <Seg value={settings.memory_auto} options={[['aus', 'Aus'], ['fragen', 'Erst fragen'], ['automatisch', 'Automatisch']]}
+              onChange={(memory_auto) => put({ memory_auto })} />
+          </Row>
+          <Row label="Auch an Cloud-Modelle" hint="Claude, Gemini, ChatGPT; einzelne Erinnerungen kannst du auf „nur lokal“ stellen">
+            <Toggle label="Erinnerungen auch an Cloud-Modelle" on={settings.memory_cloud} onChange={(memory_cloud) => put({ memory_cloud })} />
+          </Row>
+        </>}
+      </Group>
+
+      <div className="mb-5 flex gap-2">
+        <input className={`${field} flex-1`} maxLength={300} value={text} placeholder="Zum Beispiel: Ich schreibe am 3. Februar Statistik."
+          aria-label="Neue Erinnerung" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
+        <button className={primary} disabled={!text.trim()} onClick={add}>Merken</button>
+      </div>
+      {error && <p className="mb-3 text-sm text-red-700">{error}</p>}
+
+      {proposals.length > 0 && (
+        <Group title="Vorschläge">
+          {proposals.map((m) => (
+            <Row key={m.id} label={m.text}>
+              <button className={primary} onClick={() => patch(m.id, { status: 'aktiv' })}>Merken</button>
+              <button className={button} onClick={() => send('DELETE', `/memories/${m.id}`).then(load)}>Verwerfen</button>
+            </Row>
+          ))}
+        </Group>
+      )}
+
+      {items.length === 0 && <p className="mb-5 text-gray-600">Noch keine Erinnerungen. Schreib im Chat „Merk dir …“ oder trag oben etwas ein.</p>}
+      {KATEGORIEN.map(([kat, title]) => {
+        const list = items.filter((m) => m.kategorie === kat && m.status === 'aktiv')
+        return list.length > 0 && (
+          <Group key={kat} title={title}>
+            {list.map((m) => (
+              <div key={m.id} className="flex flex-wrap items-center gap-3 border-b border-dotted border-gray-300 px-4 py-2.5 last:border-0">
+                {editing?.id === m.id ? (
+                  <input autoFocus className={`${field} min-w-60 flex-1`} maxLength={300} value={editing.text} aria-label="Erinnerung bearbeiten"
+                    onChange={(e) => setEditing({ id: m.id, text: e.target.value })} onBlur={saveEdit}
+                    onKeyDown={(e) => { if (e.key === 'Enter') saveEdit(); if (e.key === 'Escape') setEditing(null) }} />
+                ) : (
+                  <button className="min-w-60 flex-1 text-left" title="Klicken zum Bearbeiten" onClick={() => setEditing({ id: m.id, text: m.text })}>
+                    {m.text}
+                    {m.quelle === 'chat' && <span className="ml-2 text-xs text-gray-500">selbst gemerkt</span>}
+                  </button>
+                )}
+                <select className="rounded-md border border-gray-300 bg-white px-2 py-1 text-sm" aria-label="Gilt für" value={m.module_id ?? ''}
+                  onChange={(e) => patch(m.id, e.target.value ? { module_id: Number(e.target.value) } : { clear_module: true })}>
+                  <option value="">Überall</option>
+                  {modules.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+                </select>
+                <label className="flex items-center gap-1.5 text-sm text-gray-600" title="Geht nie an Claude, Gemini oder ChatGPT">
+                  <input type="checkbox" checked={m.nur_lokal} onChange={(e) => patch(m.id, { nur_lokal: e.target.checked })} />nur lokal
+                </label>
+                <label className="flex items-center gap-1.5 text-sm text-gray-600" title="Immer mitgeben, auch wenn es sehr viele Erinnerungen sind">
+                  <input type="checkbox" checked={m.angepinnt} onChange={(e) => patch(m.id, { angepinnt: e.target.checked })} />immer
+                </label>
+                <button className="px-1 text-gray-400 hover:text-red-700" aria-label={`„${m.text}“ löschen`}
+                  onClick={() => send('DELETE', `/memories/${m.id}`).then(load)}>✕</button>
+              </div>
+            ))}
+          </Group>
+        )
+      })}
+
+      {items.length > 0 && (
+        <div className="flex gap-2">
+          <a className={button} href={rawApiUrl('/memories/export')} download="vivi-erinnerungen.json">Exportieren</a>
+          <button className={button} onClick={forgetAll}>Alle löschen</button>
+        </div>
+      )}
     </>
   )
 }

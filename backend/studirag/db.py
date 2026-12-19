@@ -170,6 +170,31 @@ MIGRATIONS = [
     -- Von Moodle schon geholte Dateien (moodle.file_key): auch gelöschte holt „Neu aus Moodle“ nicht wieder
     CREATE TABLE moodle_files (url TEXT PRIMARY KEY, fetched_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
     """,
+    """
+    -- Erinnerungen über die Nutzerin (memory.py, FEL-189): liegen in Vivi, nicht im Modell; jedes Chat-Modell bekommt sie
+    CREATE TABLE memories (
+        id INTEGER PRIMARY KEY,
+        text TEXT NOT NULL,
+        kategorie TEXT NOT NULL DEFAULT 'profil' CHECK (kategorie IN ('profil', 'studium', 'lernstil', 'termin', 'schwierigkeit')),
+        module_id INTEGER REFERENCES folders(id) ON DELETE CASCADE,  -- NULL = gilt überall
+        quelle TEXT NOT NULL CHECK (quelle IN ('manuell', 'chat')),  -- manuell = „Merk dir …“/Einstellungen, chat = automatisch
+        chat_id INTEGER REFERENCES chats(id) ON DELETE SET NULL,
+        nur_lokal INTEGER NOT NULL DEFAULT 0,  -- nie an Cloud-Modelle
+        angepinnt INTEGER NOT NULL DEFAULT 0,  -- immer mitgeben, auch bei vielen Erinnerungen
+        -- vorschlag = automatisch gefunden, wartet auf ihr OK; ersetzt/archiviert bleiben für „Rückgängig“ und die Eval
+        status TEXT NOT NULL DEFAULT 'aktiv' CHECK (status IN ('aktiv', 'vorschlag', 'ersetzt', 'archiviert')),
+        ersetzt_durch INTEGER REFERENCES memories(id) ON DELETE SET NULL,
+        gesehen INTEGER NOT NULL DEFAULT 1,  -- 0: automatisch gemerkt, Hinweis im Chat noch nicht bestätigt
+        vektor BLOB,  -- bge-m3 (float32), erst ab vielen Erinnerungen berechnet
+        vektor_modell TEXT,
+        erstellt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        geaendert TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        zuletzt_benutzt TEXT
+    );
+    CREATE INDEX memories_status ON memories(status);
+    ALTER TABLE messages ADD COLUMN memories TEXT;  -- JSON [{id, text}]: Erinnerungen, die diese Antwort bekommen hat
+    ALTER TABLE messages ADD COLUMN memory_checked INTEGER NOT NULL DEFAULT 0;  -- ihre Nachricht schon auf Fakten geprüft
+    """,
 ]
 
 

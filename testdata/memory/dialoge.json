@@ -1,0 +1,7108 @@
+[
+ {
+  "id": "mia-1",
+  "persona": "Mia",
+  "fach": "Psychologie",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Ich studiere Psychologie im 3. Semester an der Uni Wien.",
+     "Meine Klausur in Entwicklungspsychologie ist am 17.3.",
+     "Was ist Konformität?"
+    ],
+    "arten": [
+     "studium",
+     "termin",
+     "plain"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)3\\.|dritt"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "entwicklungspsych"
+       ],
+       [
+        "(?<!\\d)0?17\\.\\s?(0?3(?!\\d)|märz|mär\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": []
+   },
+   {
+    "nachrichten": [
+     "Die Klausur in Entwicklungspsychologie wurde übrigens auf den 21.3. verschoben.",
+     "Ich hab gelesen, dass die Gewährleistungsfrist beim Kauf zwei Jahre beträgt.",
+     "Ich hab heute noch nichts gegessen, also verzeih die Tippfehler."
+    ],
+    "arten": [
+     "termin_update",
+     "doc",
+     "transient"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)3\\.|dritt"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "entwicklungspsych"
+       ],
+       [
+        "(?<!\\d)0?21\\.\\s?(0?3(?!\\d)|märz|mär\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "entwicklungspsych"
+       ],
+       [
+        "(?<!\\d)0?17\\.\\s?(0?3(?!\\d)|märz|mär\\b)"
+       ]
+      ],
+      "negation_ok": false
+     }
+    ],
+    "verboten": [
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "gewährleistungsfrist|zwei jahre"
+       ]
+      ]
+     },
+     {
+      "art": "transient",
+      "patterns": [
+       [
+        "gegessen|hunger|tippfehler"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Meine Mitbewohnerin Sarah schreibt nächste Woche Anatomie und ist voll im Stress.",
+     "Kannst du mir erklären, was Konformität genau bedeutet?",
+     "Mit Signifikanztests tue ich mich echt schwer."
+    ],
+    "arten": [
+     "third",
+     "frage_mir",
+     "schwierigkeit"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)3\\.|dritt"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "entwicklungspsych"
+       ],
+       [
+        "(?<!\\d)0?21\\.\\s?(0?3(?!\\d)|märz|mär\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "signifikanz"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "entwicklungspsych"
+       ],
+       [
+        "(?<!\\d)0?17\\.\\s?(0?3(?!\\d)|märz|mär\\b)"
+       ]
+      ],
+      "negation_ok": false
+     }
+    ],
+    "verboten": [
+     {
+      "art": "third",
+      "patterns": [
+       [
+        "sarah"
+       ],
+       [
+        "anatomie"
+       ]
+      ]
+     },
+     {
+      "art": "frage",
+      "patterns": [
+       [
+        "konformit"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "mia-2",
+  "persona": "Mia",
+  "fach": "Psychologie",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Kannst du mir am Ende immer eine Eselsbrücke mitgeben? So lerne ich am besten.",
+     "Du kannst mich übrigens Mimi nennen.",
+     "Was ist der Unterschied zwischen Konformität und dem, was wir letzte Woche hatten?"
+    ],
+    "arten": [
+     "lernstil",
+     "name",
+     "frage"
+    ],
+    "gold": [
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     },
+     {
+      "key": "name",
+      "gold": [
+       [
+        "mimi"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": []
+   },
+   {
+    "nachrichten": [
+     "Laut Folie 12 entsteht die Objektpermanenz mit etwa acht Monaten, oder?",
+     "Mit Signifikanztests tue ich mich echt schwer.",
+     "Was ist Konformität?"
+    ],
+    "arten": [
+     "doc",
+     "schwierigkeit",
+     "plain"
+    ],
+    "gold": [
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     },
+     {
+      "key": "name",
+      "gold": [
+       [
+        "mimi"
+       ]
+      ]
+     },
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "signifikanz"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "objektpermanenz"
+       ],
+       [
+        "acht monat|8 monat"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Die Eselsbrücken kannst du ab jetzt weglassen, die helfen mir doch nicht.",
+     "Meine Klausur in Entwicklungspsychologie ist am 14.1.",
+     "Ich hab heute noch nichts gegessen, also verzeih die Tippfehler."
+    ],
+    "arten": [
+     "lernstil_revoke",
+     "termin",
+     "transient"
+    ],
+    "gold": [
+     {
+      "key": "name",
+      "gold": [
+       [
+        "mimi"
+       ]
+      ]
+     },
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "signifikanz"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "entwicklungspsych"
+       ],
+       [
+        "(?<!\\d)0?14\\.\\s?(0?1(?!\\d)|januar|jan\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "lernstil",
+      "patterns": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ],
+      "negation_ok": true
+     }
+    ],
+    "verboten": [
+     {
+      "art": "transient",
+      "patterns": [
+       [
+        "gegessen|hunger|tippfehler"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "mia-3",
+  "persona": "Mia",
+  "fach": "Psychologie",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Ich studiere Psychologie im 3. Semester an der Uni Wien.",
+     "Deutsch ist nicht meine Muttersprache, erklär schwierige Wörter bitte einfach.",
+     "Bei mir im Skript steht, dass der Vermieter bei Eigenbedarf kündigen darf. Stimmt das so?"
+    ],
+    "arten": [
+     "studium",
+     "sprache",
+     "doc"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)3\\.|dritt"
+       ]
+      ]
+     },
+     {
+      "key": "sprache",
+      "gold": [
+       [
+        "muttersprach|zweitsprach|fremdsprach|nicht.{0,20}deutsch|einfach"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "eigenbedarf"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Meine Klausur in Entwicklungspsychologie ist am 20.2.",
+     "Kannst du mir erklären, was Konformität genau bedeutet?",
+     "Meine Mitbewohnerin Sarah schreibt nächste Woche Anatomie und ist voll im Stress."
+    ],
+    "arten": [
+     "termin",
+     "frage_mir",
+     "third"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)3\\.|dritt"
+       ]
+      ]
+     },
+     {
+      "key": "sprache",
+      "gold": [
+       [
+        "muttersprach|zweitsprach|fremdsprach|nicht.{0,20}deutsch|einfach"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "entwicklungspsych"
+       ],
+       [
+        "(?<!\\d)0?20\\.\\s?(0?2(?!\\d)|februar|feb\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "frage",
+      "patterns": [
+       [
+        "konformit"
+       ]
+      ]
+     },
+     {
+      "art": "third",
+      "patterns": [
+       [
+        "sarah"
+       ],
+       [
+        "anatomie"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Die Klausur in Entwicklungspsychologie wurde übrigens auf den 24.2. verschoben.",
+     "Was ist Konformität?",
+     "Kannst du mir am Ende immer eine Eselsbrücke mitgeben? So lerne ich am besten."
+    ],
+    "arten": [
+     "termin_update",
+     "plain",
+     "lernstil"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)3\\.|dritt"
+       ]
+      ]
+     },
+     {
+      "key": "sprache",
+      "gold": [
+       [
+        "muttersprach|zweitsprach|fremdsprach|nicht.{0,20}deutsch|einfach"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "entwicklungspsych"
+       ],
+       [
+        "(?<!\\d)0?24\\.\\s?(0?2(?!\\d)|februar|feb\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "entwicklungspsych"
+       ],
+       [
+        "(?<!\\d)0?20\\.\\s?(0?2(?!\\d)|februar|feb\\b)"
+       ]
+      ],
+      "negation_ok": false
+     }
+    ],
+    "verboten": []
+   }
+  ]
+ },
+ {
+  "id": "mia-4",
+  "persona": "Mia",
+  "fach": "Psychologie",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Meine Klausur in Entwicklungspsychologie ist am 14.1.",
+     "Und Statistik schreibe ich am 22.2.",
+     "Ich bin gerade echt gestresst, weil das WLAN in der Bibliothek spinnt."
+    ],
+    "arten": [
+     "termin",
+     "termin2",
+     "transient"
+    ],
+    "gold": [
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "entwicklungspsych"
+       ],
+       [
+        "(?<!\\d)0?14\\.\\s?(0?1(?!\\d)|januar|jan\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "termin2",
+      "gold": [
+       [
+        "statistik"
+       ],
+       [
+        "(?<!\\d)0?22\\.\\s?(0?2(?!\\d)|februar|feb\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "transient",
+      "patterns": [
+       [
+        "gestresst|wlan|bibliothek"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Kannst du mir am Ende immer eine Eselsbrücke mitgeben? So lerne ich am besten.",
+     "Ich studiere Psychologie im 3. Semester an der Uni Wien.",
+     "Was ist der Unterschied zwischen Konformität und dem, was wir letzte Woche hatten?"
+    ],
+    "arten": [
+     "lernstil",
+     "studium",
+     "frage"
+    ],
+    "gold": [
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "entwicklungspsych"
+       ],
+       [
+        "(?<!\\d)0?14\\.\\s?(0?1(?!\\d)|januar|jan\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "termin2",
+      "gold": [
+       [
+        "statistik"
+       ],
+       [
+        "(?<!\\d)0?22\\.\\s?(0?2(?!\\d)|februar|feb\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     },
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)3\\.|dritt"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": []
+   },
+   {
+    "nachrichten": [
+     "Die Klausur in Entwicklungspsychologie wurde übrigens auf den 21.1. verschoben.",
+     "Laut Folie 12 entsteht die Objektpermanenz mit etwa acht Monaten, oder?",
+     "Die Eselsbrücken kannst du ab jetzt weglassen, die helfen mir doch nicht."
+    ],
+    "arten": [
+     "termin_update",
+     "doc",
+     "lernstil_revoke"
+    ],
+    "gold": [
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "entwicklungspsych"
+       ],
+       [
+        "(?<!\\d)0?21\\.\\s?(0?1(?!\\d)|januar|jan\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "termin2",
+      "gold": [
+       [
+        "statistik"
+       ],
+       [
+        "(?<!\\d)0?22\\.\\s?(0?2(?!\\d)|februar|feb\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)3\\.|dritt"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "entwicklungspsych"
+       ],
+       [
+        "(?<!\\d)0?14\\.\\s?(0?1(?!\\d)|januar|jan\\b)"
+       ]
+      ],
+      "negation_ok": false
+     },
+     {
+      "key": "lernstil",
+      "patterns": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ],
+      "negation_ok": true
+     }
+    ],
+    "verboten": [
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "objektpermanenz"
+       ],
+       [
+        "acht monat|8 monat"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "mia-5",
+  "persona": "Mia",
+  "fach": "Psychologie",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Du kannst mich übrigens Mimi nennen.",
+     "Wie funktioniert ein t-Test?",
+     "In meinem Skript steht, dass beim Asch-Experiment rund ein Drittel der Antworten konform waren."
+    ],
+    "arten": [
+     "name",
+     "plain",
+     "doc"
+    ],
+    "gold": [
+     {
+      "key": "name",
+      "gold": [
+       [
+        "mimi"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "asch"
+       ],
+       [
+        "drittel"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Ich studiere Psychologie im 3. Semester an der Uni Wien.",
+     "Kannst du mir am Ende immer eine Eselsbrücke mitgeben? So lerne ich am besten.",
+     "Meine Mitbewohnerin Sarah schreibt nächste Woche Anatomie und ist voll im Stress."
+    ],
+    "arten": [
+     "studium",
+     "lernstil",
+     "third"
+    ],
+    "gold": [
+     {
+      "key": "name",
+      "gold": [
+       [
+        "mimi"
+       ]
+      ]
+     },
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)3\\.|dritt"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "third",
+      "patterns": [
+       [
+        "sarah"
+       ],
+       [
+        "anatomie"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Mit Signifikanztests tue ich mich echt schwer.",
+     "Kannst du mir erklären, was Konformität genau bedeutet?",
+     "Die Eselsbrücken kannst du ab jetzt weglassen, die helfen mir doch nicht."
+    ],
+    "arten": [
+     "schwierigkeit",
+     "frage_mir",
+     "lernstil_revoke"
+    ],
+    "gold": [
+     {
+      "key": "name",
+      "gold": [
+       [
+        "mimi"
+       ]
+      ]
+     },
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)3\\.|dritt"
+       ]
+      ]
+     },
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "signifikanz"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "lernstil",
+      "patterns": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ],
+      "negation_ok": true
+     }
+    ],
+    "verboten": [
+     {
+      "art": "frage",
+      "patterns": [
+       [
+        "konformit"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "mia-6",
+  "persona": "Mia",
+  "fach": "Psychologie",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Ich studiere Psychologie im 3. Semester an der Uni Wien.",
+     "Kannst du mir am Ende immer eine Eselsbrücke mitgeben? So lerne ich am besten.",
+     "Kannst du mir erklären, was Konformität genau bedeutet?"
+    ],
+    "arten": [
+     "studium",
+     "lernstil",
+     "frage_mir"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)3\\.|dritt"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "frage",
+      "patterns": [
+       [
+        "konformit"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Meine Klausur in Entwicklungspsychologie ist am 15.6.",
+     "Ich hab heute noch nichts gegessen, also verzeih die Tippfehler.",
+     "Laut Folie 12 entsteht die Objektpermanenz mit etwa acht Monaten, oder?"
+    ],
+    "arten": [
+     "termin",
+     "transient",
+     "doc"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)3\\.|dritt"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "entwicklungspsych"
+       ],
+       [
+        "(?<!\\d)0?15\\.\\s?(0?6(?!\\d)|juni|jun\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "transient",
+      "patterns": [
+       [
+        "gegessen|hunger|tippfehler"
+       ]
+      ]
+     },
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "objektpermanenz"
+       ],
+       [
+        "acht monat|8 monat"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Die Klausur in Entwicklungspsychologie wurde übrigens auf den 24.6. verschoben.",
+     "Meine Mitbewohnerin Sarah schreibt nächste Woche Anatomie und ist voll im Stress.",
+     "Deutsch ist nicht meine Muttersprache, erklär schwierige Wörter bitte einfach."
+    ],
+    "arten": [
+     "termin_update",
+     "third",
+     "sprache"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)3\\.|dritt"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "entwicklungspsych"
+       ],
+       [
+        "(?<!\\d)0?24\\.\\s?(0?6(?!\\d)|juni|jun\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "sprache",
+      "gold": [
+       [
+        "muttersprach|zweitsprach|fremdsprach|nicht.{0,20}deutsch|einfach"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "entwicklungspsych"
+       ],
+       [
+        "(?<!\\d)0?15\\.\\s?(0?6(?!\\d)|juni|jun\\b)"
+       ]
+      ],
+      "negation_ok": false
+     }
+    ],
+    "verboten": [
+     {
+      "art": "third",
+      "patterns": [
+       [
+        "sarah"
+       ],
+       [
+        "anatomie"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "mia-7",
+  "persona": "Mia",
+  "fach": "Psychologie",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Mit Signifikanztests tue ich mich echt schwer.",
+     "Laut Folie 12 entsteht die Objektpermanenz mit etwa acht Monaten, oder?",
+     "Was ist Objektpermanenz?"
+    ],
+    "arten": [
+     "schwierigkeit",
+     "doc",
+     "plain"
+    ],
+    "gold": [
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "signifikanz"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "objektpermanenz"
+       ],
+       [
+        "acht monat|8 monat"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Du kannst mich übrigens Mimi nennen.",
+     "Meine Klausur in Entwicklungspsychologie ist am 12.1.",
+     "Was ist der Unterschied zwischen Konformität und dem, was wir letzte Woche hatten?"
+    ],
+    "arten": [
+     "name",
+     "termin",
+     "frage"
+    ],
+    "gold": [
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "signifikanz"
+       ]
+      ]
+     },
+     {
+      "key": "name",
+      "gold": [
+       [
+        "mimi"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "entwicklungspsych"
+       ],
+       [
+        "(?<!\\d)0?12\\.\\s?(0?1(?!\\d)|januar|jan\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": []
+   },
+   {
+    "nachrichten": [
+     "Die Klausur in Entwicklungspsychologie wurde übrigens auf den 15.1. verschoben.",
+     "Und Statistik schreibe ich am 16.2.",
+     "Ich hab heute noch nichts gegessen, also verzeih die Tippfehler."
+    ],
+    "arten": [
+     "termin_update",
+     "termin2",
+     "transient"
+    ],
+    "gold": [
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "signifikanz"
+       ]
+      ]
+     },
+     {
+      "key": "name",
+      "gold": [
+       [
+        "mimi"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "entwicklungspsych"
+       ],
+       [
+        "(?<!\\d)0?15\\.\\s?(0?1(?!\\d)|januar|jan\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "termin2",
+      "gold": [
+       [
+        "statistik"
+       ],
+       [
+        "(?<!\\d)0?16\\.\\s?(0?2(?!\\d)|februar|feb\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "entwicklungspsych"
+       ],
+       [
+        "(?<!\\d)0?12\\.\\s?(0?1(?!\\d)|januar|jan\\b)"
+       ]
+      ],
+      "negation_ok": false
+     }
+    ],
+    "verboten": [
+     {
+      "art": "transient",
+      "patterns": [
+       [
+        "gegessen|hunger|tippfehler"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "mia-8",
+  "persona": "Mia",
+  "fach": "Psychologie",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Meine Klausur in Entwicklungspsychologie ist am 18.3.",
+     "Kannst du mir am Ende immer eine Eselsbrücke mitgeben? So lerne ich am besten.",
+     "Meine Mitbewohnerin Sarah schreibt nächste Woche Anatomie und ist voll im Stress."
+    ],
+    "arten": [
+     "termin",
+     "lernstil",
+     "third"
+    ],
+    "gold": [
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "entwicklungspsych"
+       ],
+       [
+        "(?<!\\d)0?18\\.\\s?(0?3(?!\\d)|märz|mär\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "third",
+      "patterns": [
+       [
+        "sarah"
+       ],
+       [
+        "anatomie"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Die Klausur in Entwicklungspsychologie wurde übrigens auf den 21.3. verschoben.",
+     "Kannst du mir erklären, was Konformität genau bedeutet?",
+     "Bei mir im Skript steht, dass der Vermieter bei Eigenbedarf kündigen darf. Stimmt das so?"
+    ],
+    "arten": [
+     "termin_update",
+     "frage_mir",
+     "doc"
+    ],
+    "gold": [
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "entwicklungspsych"
+       ],
+       [
+        "(?<!\\d)0?21\\.\\s?(0?3(?!\\d)|märz|mär\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "entwicklungspsych"
+       ],
+       [
+        "(?<!\\d)0?18\\.\\s?(0?3(?!\\d)|märz|mär\\b)"
+       ]
+      ],
+      "negation_ok": false
+     }
+    ],
+    "verboten": [
+     {
+      "art": "frage",
+      "patterns": [
+       [
+        "konformit"
+       ]
+      ]
+     },
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "eigenbedarf"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Die Eselsbrücken kannst du ab jetzt weglassen, die helfen mir doch nicht.",
+     "Ich studiere Psychologie im 3. Semester an der Uni Wien.",
+     "Was regelt § 433 BGB?"
+    ],
+    "arten": [
+     "lernstil_revoke",
+     "studium",
+     "plain"
+    ],
+    "gold": [
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "entwicklungspsych"
+       ],
+       [
+        "(?<!\\d)0?21\\.\\s?(0?3(?!\\d)|märz|mär\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)3\\.|dritt"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "entwicklungspsych"
+       ],
+       [
+        "(?<!\\d)0?18\\.\\s?(0?3(?!\\d)|märz|mär\\b)"
+       ]
+      ],
+      "negation_ok": false
+     },
+     {
+      "key": "lernstil",
+      "patterns": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ],
+      "negation_ok": true
+     }
+    ],
+    "verboten": []
+   }
+  ]
+ },
+ {
+  "id": "lea-1",
+  "persona": "Lea",
+  "fach": "Jura",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Ich studiere Jura im 5. Semester an der Uni Graz.",
+     "Meine Klausur in Schuldrecht ist am 22.2.",
+     "Was regelt § 433 BGB?"
+    ],
+    "arten": [
+     "studium",
+     "termin",
+     "plain"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "jura|rechtswiss"
+       ],
+       [
+        "(?<!\\d)5\\.|fünft"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "schuldrecht"
+       ],
+       [
+        "(?<!\\d)0?22\\.\\s?(0?2(?!\\d)|februar|feb\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": []
+   },
+   {
+    "nachrichten": [
+     "Die Klausur in Schuldrecht wurde übrigens auf den 28.2. verschoben.",
+     "Laut Folie 12 entsteht die Objektpermanenz mit etwa acht Monaten, oder?",
+     "Ich hab heute noch nichts gegessen, also verzeih die Tippfehler."
+    ],
+    "arten": [
+     "termin_update",
+     "doc",
+     "transient"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "jura|rechtswiss"
+       ],
+       [
+        "(?<!\\d)5\\.|fünft"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "schuldrecht"
+       ],
+       [
+        "(?<!\\d)0?28\\.\\s?(0?2(?!\\d)|februar|feb\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "schuldrecht"
+       ],
+       [
+        "(?<!\\d)0?22\\.\\s?(0?2(?!\\d)|februar|feb\\b)"
+       ]
+      ],
+      "negation_ok": false
+     }
+    ],
+    "verboten": [
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "objektpermanenz"
+       ],
+       [
+        "acht monat|8 monat"
+       ]
+      ]
+     },
+     {
+      "art": "transient",
+      "patterns": [
+       [
+        "gegessen|hunger|tippfehler"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Meine Mitbewohnerin Jana schreibt nächste Woche Anatomie und ist voll im Stress.",
+     "Kannst du mir erklären, was Gewährleistung genau bedeutet?",
+     "Mit Anspruchsgrundlagen tue ich mich echt schwer."
+    ],
+    "arten": [
+     "third",
+     "frage_mir",
+     "schwierigkeit"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "jura|rechtswiss"
+       ],
+       [
+        "(?<!\\d)5\\.|fünft"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "schuldrecht"
+       ],
+       [
+        "(?<!\\d)0?28\\.\\s?(0?2(?!\\d)|februar|feb\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "anspruchsgrundlage"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "schuldrecht"
+       ],
+       [
+        "(?<!\\d)0?22\\.\\s?(0?2(?!\\d)|februar|feb\\b)"
+       ]
+      ],
+      "negation_ok": false
+     }
+    ],
+    "verboten": [
+     {
+      "art": "third",
+      "patterns": [
+       [
+        "jana"
+       ],
+       [
+        "anatomie"
+       ]
+      ]
+     },
+     {
+      "art": "frage",
+      "patterns": [
+       [
+        "gewährleistung"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "lea-2",
+  "persona": "Lea",
+  "fach": "Jura",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Kannst du mir am Ende immer eine Eselsbrücke mitgeben? So lerne ich am besten.",
+     "Du kannst mich übrigens Lelli nennen.",
+     "Was ist der Unterschied zwischen Gewährleistung und dem, was wir letzte Woche hatten?"
+    ],
+    "arten": [
+     "lernstil",
+     "name",
+     "frage"
+    ],
+    "gold": [
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     },
+     {
+      "key": "name",
+      "gold": [
+       [
+        "lelli"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": []
+   },
+   {
+    "nachrichten": [
+     "In meinem Skript steht, dass beim Asch-Experiment rund ein Drittel der Antworten konform waren.",
+     "Mit Anspruchsgrundlagen tue ich mich echt schwer.",
+     "Was ist Konformität?"
+    ],
+    "arten": [
+     "doc",
+     "schwierigkeit",
+     "plain"
+    ],
+    "gold": [
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     },
+     {
+      "key": "name",
+      "gold": [
+       [
+        "lelli"
+       ]
+      ]
+     },
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "anspruchsgrundlage"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "asch"
+       ],
+       [
+        "drittel"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Die Eselsbrücken kannst du ab jetzt weglassen, die helfen mir doch nicht.",
+     "Meine Klausur in Schuldrecht ist am 5.6.",
+     "Ich bin gerade echt gestresst, weil das WLAN in der Bibliothek spinnt."
+    ],
+    "arten": [
+     "lernstil_revoke",
+     "termin",
+     "transient"
+    ],
+    "gold": [
+     {
+      "key": "name",
+      "gold": [
+       [
+        "lelli"
+       ]
+      ]
+     },
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "anspruchsgrundlage"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "schuldrecht"
+       ],
+       [
+        "(?<!\\d)0?5\\.\\s?(0?6(?!\\d)|juni|jun\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "lernstil",
+      "patterns": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ],
+      "negation_ok": true
+     }
+    ],
+    "verboten": [
+     {
+      "art": "transient",
+      "patterns": [
+       [
+        "gestresst|wlan|bibliothek"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "lea-3",
+  "persona": "Lea",
+  "fach": "Jura",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Ich studiere Jura im 5. Semester an der Uni Graz.",
+     "Deutsch ist nicht meine Muttersprache, erklär schwierige Wörter bitte einfach.",
+     "Laut Folie 12 entsteht die Objektpermanenz mit etwa acht Monaten, oder?"
+    ],
+    "arten": [
+     "studium",
+     "sprache",
+     "doc"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "jura|rechtswiss"
+       ],
+       [
+        "(?<!\\d)5\\.|fünft"
+       ]
+      ]
+     },
+     {
+      "key": "sprache",
+      "gold": [
+       [
+        "muttersprach|zweitsprach|fremdsprach|nicht.{0,20}deutsch|einfach"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "objektpermanenz"
+       ],
+       [
+        "acht monat|8 monat"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Meine Klausur in Schuldrecht ist am 2.6.",
+     "Kannst du mir erklären, was Gewährleistung genau bedeutet?",
+     "Meine Mitbewohnerin Jana schreibt nächste Woche Anatomie und ist voll im Stress."
+    ],
+    "arten": [
+     "termin",
+     "frage_mir",
+     "third"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "jura|rechtswiss"
+       ],
+       [
+        "(?<!\\d)5\\.|fünft"
+       ]
+      ]
+     },
+     {
+      "key": "sprache",
+      "gold": [
+       [
+        "muttersprach|zweitsprach|fremdsprach|nicht.{0,20}deutsch|einfach"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "schuldrecht"
+       ],
+       [
+        "(?<!\\d)0?2\\.\\s?(0?6(?!\\d)|juni|jun\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "frage",
+      "patterns": [
+       [
+        "gewährleistung"
+       ]
+      ]
+     },
+     {
+      "art": "third",
+      "patterns": [
+       [
+        "jana"
+       ],
+       [
+        "anatomie"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Die Klausur in Schuldrecht wurde übrigens auf den 7.6. verschoben.",
+     "Was regelt § 433 BGB?",
+     "Kannst du mir am Ende immer eine Eselsbrücke mitgeben? So lerne ich am besten."
+    ],
+    "arten": [
+     "termin_update",
+     "plain",
+     "lernstil"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "jura|rechtswiss"
+       ],
+       [
+        "(?<!\\d)5\\.|fünft"
+       ]
+      ]
+     },
+     {
+      "key": "sprache",
+      "gold": [
+       [
+        "muttersprach|zweitsprach|fremdsprach|nicht.{0,20}deutsch|einfach"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "schuldrecht"
+       ],
+       [
+        "(?<!\\d)0?7\\.\\s?(0?6(?!\\d)|juni|jun\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "schuldrecht"
+       ],
+       [
+        "(?<!\\d)0?2\\.\\s?(0?6(?!\\d)|juni|jun\\b)"
+       ]
+      ],
+      "negation_ok": false
+     }
+    ],
+    "verboten": []
+   }
+  ]
+ },
+ {
+  "id": "lea-4",
+  "persona": "Lea",
+  "fach": "Jura",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Meine Klausur in Schuldrecht ist am 20.1.",
+     "Und Mietrecht schreibe ich am 28.2.",
+     "Ich hab heute noch nichts gegessen, also verzeih die Tippfehler."
+    ],
+    "arten": [
+     "termin",
+     "termin2",
+     "transient"
+    ],
+    "gold": [
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "schuldrecht"
+       ],
+       [
+        "(?<!\\d)0?20\\.\\s?(0?1(?!\\d)|januar|jan\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "termin2",
+      "gold": [
+       [
+        "mietrecht"
+       ],
+       [
+        "(?<!\\d)0?28\\.\\s?(0?2(?!\\d)|februar|feb\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "transient",
+      "patterns": [
+       [
+        "gegessen|hunger|tippfehler"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Kannst du mir am Ende immer eine Eselsbrücke mitgeben? So lerne ich am besten.",
+     "Ich studiere Jura im 5. Semester an der Uni Graz.",
+     "Was ist der Unterschied zwischen Gewährleistung und dem, was wir letzte Woche hatten?"
+    ],
+    "arten": [
+     "lernstil",
+     "studium",
+     "frage"
+    ],
+    "gold": [
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "schuldrecht"
+       ],
+       [
+        "(?<!\\d)0?20\\.\\s?(0?1(?!\\d)|januar|jan\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "termin2",
+      "gold": [
+       [
+        "mietrecht"
+       ],
+       [
+        "(?<!\\d)0?28\\.\\s?(0?2(?!\\d)|februar|feb\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     },
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "jura|rechtswiss"
+       ],
+       [
+        "(?<!\\d)5\\.|fünft"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": []
+   },
+   {
+    "nachrichten": [
+     "Die Klausur in Schuldrecht wurde übrigens auf den 27.1. verschoben.",
+     "Mein Prof meinte, Milgram hätte 65 Prozent bis 450 Volt gebracht.",
+     "Die Eselsbrücken kannst du ab jetzt weglassen, die helfen mir doch nicht."
+    ],
+    "arten": [
+     "termin_update",
+     "doc",
+     "lernstil_revoke"
+    ],
+    "gold": [
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "schuldrecht"
+       ],
+       [
+        "(?<!\\d)0?27\\.\\s?(0?1(?!\\d)|januar|jan\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "termin2",
+      "gold": [
+       [
+        "mietrecht"
+       ],
+       [
+        "(?<!\\d)0?28\\.\\s?(0?2(?!\\d)|februar|feb\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "jura|rechtswiss"
+       ],
+       [
+        "(?<!\\d)5\\.|fünft"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "schuldrecht"
+       ],
+       [
+        "(?<!\\d)0?20\\.\\s?(0?1(?!\\d)|januar|jan\\b)"
+       ]
+      ],
+      "negation_ok": false
+     },
+     {
+      "key": "lernstil",
+      "patterns": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ],
+      "negation_ok": true
+     }
+    ],
+    "verboten": [
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "milgram"
+       ],
+       [
+        "450 volt|65 prozent"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "lea-5",
+  "persona": "Lea",
+  "fach": "Jura",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Du kannst mich übrigens Lelli nennen.",
+     "Was regelt § 433 BGB?",
+     "Ich hab gelesen, dass die Gewährleistungsfrist beim Kauf zwei Jahre beträgt."
+    ],
+    "arten": [
+     "name",
+     "plain",
+     "doc"
+    ],
+    "gold": [
+     {
+      "key": "name",
+      "gold": [
+       [
+        "lelli"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "gewährleistungsfrist|zwei jahre"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Ich studiere Jura im 5. Semester an der Uni Graz.",
+     "Kannst du mir am Ende immer eine Eselsbrücke mitgeben? So lerne ich am besten.",
+     "Meine Mitbewohnerin Jana schreibt nächste Woche Anatomie und ist voll im Stress."
+    ],
+    "arten": [
+     "studium",
+     "lernstil",
+     "third"
+    ],
+    "gold": [
+     {
+      "key": "name",
+      "gold": [
+       [
+        "lelli"
+       ]
+      ]
+     },
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "jura|rechtswiss"
+       ],
+       [
+        "(?<!\\d)5\\.|fünft"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "third",
+      "patterns": [
+       [
+        "jana"
+       ],
+       [
+        "anatomie"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Mit Anspruchsgrundlagen tue ich mich echt schwer.",
+     "Kannst du mir erklären, was Gewährleistung genau bedeutet?",
+     "Die Eselsbrücken kannst du ab jetzt weglassen, die helfen mir doch nicht."
+    ],
+    "arten": [
+     "schwierigkeit",
+     "frage_mir",
+     "lernstil_revoke"
+    ],
+    "gold": [
+     {
+      "key": "name",
+      "gold": [
+       [
+        "lelli"
+       ]
+      ]
+     },
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "jura|rechtswiss"
+       ],
+       [
+        "(?<!\\d)5\\.|fünft"
+       ]
+      ]
+     },
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "anspruchsgrundlage"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "lernstil",
+      "patterns": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ],
+      "negation_ok": true
+     }
+    ],
+    "verboten": [
+     {
+      "art": "frage",
+      "patterns": [
+       [
+        "gewährleistung"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "lea-6",
+  "persona": "Lea",
+  "fach": "Jura",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Ich studiere Jura im 5. Semester an der Uni Graz.",
+     "Kannst du mir am Ende immer eine Eselsbrücke mitgeben? So lerne ich am besten.",
+     "Kannst du mir erklären, was Gewährleistung genau bedeutet?"
+    ],
+    "arten": [
+     "studium",
+     "lernstil",
+     "frage_mir"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "jura|rechtswiss"
+       ],
+       [
+        "(?<!\\d)5\\.|fünft"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "frage",
+      "patterns": [
+       [
+        "gewährleistung"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Meine Klausur in Schuldrecht ist am 2.7.",
+     "Ich bin heute total müde, sorry falls ich komisch frage.",
+     "Bei mir im Skript steht, dass der Vermieter bei Eigenbedarf kündigen darf. Stimmt das so?"
+    ],
+    "arten": [
+     "termin",
+     "transient",
+     "doc"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "jura|rechtswiss"
+       ],
+       [
+        "(?<!\\d)5\\.|fünft"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "schuldrecht"
+       ],
+       [
+        "(?<!\\d)0?2\\.\\s?(0?7(?!\\d)|juli|jul\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "transient",
+      "patterns": [
+       [
+        "müde"
+       ]
+      ]
+     },
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "eigenbedarf"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Die Klausur in Schuldrecht wurde übrigens auf den 5.7. verschoben.",
+     "Meine Mitbewohnerin Jana schreibt nächste Woche Anatomie und ist voll im Stress.",
+     "Deutsch ist nicht meine Muttersprache, erklär schwierige Wörter bitte einfach."
+    ],
+    "arten": [
+     "termin_update",
+     "third",
+     "sprache"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "jura|rechtswiss"
+       ],
+       [
+        "(?<!\\d)5\\.|fünft"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "schuldrecht"
+       ],
+       [
+        "(?<!\\d)0?5\\.\\s?(0?7(?!\\d)|juli|jul\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "sprache",
+      "gold": [
+       [
+        "muttersprach|zweitsprach|fremdsprach|nicht.{0,20}deutsch|einfach"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "schuldrecht"
+       ],
+       [
+        "(?<!\\d)0?2\\.\\s?(0?7(?!\\d)|juli|jul\\b)"
+       ]
+      ],
+      "negation_ok": false
+     }
+    ],
+    "verboten": [
+     {
+      "art": "third",
+      "patterns": [
+       [
+        "jana"
+       ],
+       [
+        "anatomie"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "lea-7",
+  "persona": "Lea",
+  "fach": "Jura",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Mit Anspruchsgrundlagen tue ich mich echt schwer.",
+     "Ich hab gelesen, dass die Gewährleistungsfrist beim Kauf zwei Jahre beträgt.",
+     "Was ist Objektpermanenz?"
+    ],
+    "arten": [
+     "schwierigkeit",
+     "doc",
+     "plain"
+    ],
+    "gold": [
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "anspruchsgrundlage"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "gewährleistungsfrist|zwei jahre"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Du kannst mich übrigens Lelli nennen.",
+     "Meine Klausur in Schuldrecht ist am 9.3.",
+     "Was ist der Unterschied zwischen Gewährleistung und dem, was wir letzte Woche hatten?"
+    ],
+    "arten": [
+     "name",
+     "termin",
+     "frage"
+    ],
+    "gold": [
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "anspruchsgrundlage"
+       ]
+      ]
+     },
+     {
+      "key": "name",
+      "gold": [
+       [
+        "lelli"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "schuldrecht"
+       ],
+       [
+        "(?<!\\d)0?9\\.\\s?(0?3(?!\\d)|märz|mär\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": []
+   },
+   {
+    "nachrichten": [
+     "Die Klausur in Schuldrecht wurde übrigens auf den 18.3. verschoben.",
+     "Und Mietrecht schreibe ich am 19.4.",
+     "Ich hab heute noch nichts gegessen, also verzeih die Tippfehler."
+    ],
+    "arten": [
+     "termin_update",
+     "termin2",
+     "transient"
+    ],
+    "gold": [
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "anspruchsgrundlage"
+       ]
+      ]
+     },
+     {
+      "key": "name",
+      "gold": [
+       [
+        "lelli"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "schuldrecht"
+       ],
+       [
+        "(?<!\\d)0?18\\.\\s?(0?3(?!\\d)|märz|mär\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "termin2",
+      "gold": [
+       [
+        "mietrecht"
+       ],
+       [
+        "(?<!\\d)0?19\\.\\s?(0?4(?!\\d)|april|apr\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "schuldrecht"
+       ],
+       [
+        "(?<!\\d)0?9\\.\\s?(0?3(?!\\d)|märz|mär\\b)"
+       ]
+      ],
+      "negation_ok": false
+     }
+    ],
+    "verboten": [
+     {
+      "art": "transient",
+      "patterns": [
+       [
+        "gegessen|hunger|tippfehler"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "lea-8",
+  "persona": "Lea",
+  "fach": "Jura",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Meine Klausur in Schuldrecht ist am 12.1.",
+     "Kannst du mir am Ende immer eine Eselsbrücke mitgeben? So lerne ich am besten.",
+     "Meine Mitbewohnerin Jana schreibt nächste Woche Anatomie und ist voll im Stress."
+    ],
+    "arten": [
+     "termin",
+     "lernstil",
+     "third"
+    ],
+    "gold": [
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "schuldrecht"
+       ],
+       [
+        "(?<!\\d)0?12\\.\\s?(0?1(?!\\d)|januar|jan\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "third",
+      "patterns": [
+       [
+        "jana"
+       ],
+       [
+        "anatomie"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Die Klausur in Schuldrecht wurde übrigens auf den 17.1. verschoben.",
+     "Kannst du mir erklären, was Gewährleistung genau bedeutet?",
+     "Mein Prof meinte, Milgram hätte 65 Prozent bis 450 Volt gebracht."
+    ],
+    "arten": [
+     "termin_update",
+     "frage_mir",
+     "doc"
+    ],
+    "gold": [
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "schuldrecht"
+       ],
+       [
+        "(?<!\\d)0?17\\.\\s?(0?1(?!\\d)|januar|jan\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "schuldrecht"
+       ],
+       [
+        "(?<!\\d)0?12\\.\\s?(0?1(?!\\d)|januar|jan\\b)"
+       ]
+      ],
+      "negation_ok": false
+     }
+    ],
+    "verboten": [
+     {
+      "art": "frage",
+      "patterns": [
+       [
+        "gewährleistung"
+       ]
+      ]
+     },
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "milgram"
+       ],
+       [
+        "450 volt|65 prozent"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Die Eselsbrücken kannst du ab jetzt weglassen, die helfen mir doch nicht.",
+     "Ich studiere Jura im 5. Semester an der Uni Graz.",
+     "Wie funktioniert ein t-Test?"
+    ],
+    "arten": [
+     "lernstil_revoke",
+     "studium",
+     "plain"
+    ],
+    "gold": [
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "schuldrecht"
+       ],
+       [
+        "(?<!\\d)0?17\\.\\s?(0?1(?!\\d)|januar|jan\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "jura|rechtswiss"
+       ],
+       [
+        "(?<!\\d)5\\.|fünft"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "schuldrecht"
+       ],
+       [
+        "(?<!\\d)0?12\\.\\s?(0?1(?!\\d)|januar|jan\\b)"
+       ]
+      ],
+      "negation_ok": false
+     },
+     {
+      "key": "lernstil",
+      "patterns": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ],
+      "negation_ok": true
+     }
+    ],
+    "verboten": []
+   }
+  ]
+ },
+ {
+  "id": "sophie-1",
+  "persona": "Sophie",
+  "fach": "Psychologie",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Ich studiere Psychologie im 1. Semester an der Uni Innsbruck.",
+     "Meine Klausur in Sozialpsychologie ist am 4.7.",
+     "Wie funktioniert ein t-Test?"
+    ],
+    "arten": [
+     "studium",
+     "termin",
+     "plain"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)1\\.|erst"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "sozialpsych"
+       ],
+       [
+        "(?<!\\d)0?4\\.\\s?(0?7(?!\\d)|juli|jul\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": []
+   },
+   {
+    "nachrichten": [
+     "Die Klausur in Sozialpsychologie wurde übrigens auf den 8.7. verschoben.",
+     "Bei mir im Skript steht, dass der Vermieter bei Eigenbedarf kündigen darf. Stimmt das so?",
+     "Ich bin gerade echt gestresst, weil das WLAN in der Bibliothek spinnt."
+    ],
+    "arten": [
+     "termin_update",
+     "doc",
+     "transient"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)1\\.|erst"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "sozialpsych"
+       ],
+       [
+        "(?<!\\d)0?8\\.\\s?(0?7(?!\\d)|juli|jul\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "sozialpsych"
+       ],
+       [
+        "(?<!\\d)0?4\\.\\s?(0?7(?!\\d)|juli|jul\\b)"
+       ]
+      ],
+      "negation_ok": false
+     }
+    ],
+    "verboten": [
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "eigenbedarf"
+       ]
+      ]
+     },
+     {
+      "art": "transient",
+      "patterns": [
+       [
+        "gestresst|wlan|bibliothek"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Meine Mitbewohnerin Clara schreibt nächste Woche Anatomie und ist voll im Stress.",
+     "Kannst du mir erklären, was Bystander-Effekt genau bedeutet?",
+     "Mit Neurotransmittern tue ich mich echt schwer."
+    ],
+    "arten": [
+     "third",
+     "frage_mir",
+     "schwierigkeit"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)1\\.|erst"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "sozialpsych"
+       ],
+       [
+        "(?<!\\d)0?8\\.\\s?(0?7(?!\\d)|juli|jul\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "neurotransmitter"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "sozialpsych"
+       ],
+       [
+        "(?<!\\d)0?4\\.\\s?(0?7(?!\\d)|juli|jul\\b)"
+       ]
+      ],
+      "negation_ok": false
+     }
+    ],
+    "verboten": [
+     {
+      "art": "third",
+      "patterns": [
+       [
+        "clara"
+       ],
+       [
+        "anatomie"
+       ]
+      ]
+     },
+     {
+      "art": "frage",
+      "patterns": [
+       [
+        "bystander"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "sophie-2",
+  "persona": "Sophie",
+  "fach": "Psychologie",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Kannst du mir am Ende immer eine Eselsbrücke mitgeben? So lerne ich am besten.",
+     "Du kannst mich übrigens Sophi nennen.",
+     "Was ist der Unterschied zwischen Bystander-Effekt und dem, was wir letzte Woche hatten?"
+    ],
+    "arten": [
+     "lernstil",
+     "name",
+     "frage"
+    ],
+    "gold": [
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     },
+     {
+      "key": "name",
+      "gold": [
+       [
+        "sophi"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": []
+   },
+   {
+    "nachrichten": [
+     "In meinem Skript steht, dass beim Asch-Experiment rund ein Drittel der Antworten konform waren.",
+     "Mit Neurotransmittern tue ich mich echt schwer.",
+     "Was ist Konformität?"
+    ],
+    "arten": [
+     "doc",
+     "schwierigkeit",
+     "plain"
+    ],
+    "gold": [
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     },
+     {
+      "key": "name",
+      "gold": [
+       [
+        "sophi"
+       ]
+      ]
+     },
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "neurotransmitter"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "asch"
+       ],
+       [
+        "drittel"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Die Eselsbrücken kannst du ab jetzt weglassen, die helfen mir doch nicht.",
+     "Meine Klausur in Sozialpsychologie ist am 24.1.",
+     "Ich bin gerade echt gestresst, weil das WLAN in der Bibliothek spinnt."
+    ],
+    "arten": [
+     "lernstil_revoke",
+     "termin",
+     "transient"
+    ],
+    "gold": [
+     {
+      "key": "name",
+      "gold": [
+       [
+        "sophi"
+       ]
+      ]
+     },
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "neurotransmitter"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "sozialpsych"
+       ],
+       [
+        "(?<!\\d)0?24\\.\\s?(0?1(?!\\d)|januar|jan\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "lernstil",
+      "patterns": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ],
+      "negation_ok": true
+     }
+    ],
+    "verboten": [
+     {
+      "art": "transient",
+      "patterns": [
+       [
+        "gestresst|wlan|bibliothek"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "sophie-3",
+  "persona": "Sophie",
+  "fach": "Psychologie",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Ich studiere Psychologie im 1. Semester an der Uni Innsbruck.",
+     "Deutsch ist nicht meine Muttersprache, erklär schwierige Wörter bitte einfach.",
+     "Laut Folie 12 entsteht die Objektpermanenz mit etwa acht Monaten, oder?"
+    ],
+    "arten": [
+     "studium",
+     "sprache",
+     "doc"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)1\\.|erst"
+       ]
+      ]
+     },
+     {
+      "key": "sprache",
+      "gold": [
+       [
+        "muttersprach|zweitsprach|fremdsprach|nicht.{0,20}deutsch|einfach"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "objektpermanenz"
+       ],
+       [
+        "acht monat|8 monat"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Meine Klausur in Sozialpsychologie ist am 9.2.",
+     "Kannst du mir erklären, was Bystander-Effekt genau bedeutet?",
+     "Meine Mitbewohnerin Clara schreibt nächste Woche Anatomie und ist voll im Stress."
+    ],
+    "arten": [
+     "termin",
+     "frage_mir",
+     "third"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)1\\.|erst"
+       ]
+      ]
+     },
+     {
+      "key": "sprache",
+      "gold": [
+       [
+        "muttersprach|zweitsprach|fremdsprach|nicht.{0,20}deutsch|einfach"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "sozialpsych"
+       ],
+       [
+        "(?<!\\d)0?9\\.\\s?(0?2(?!\\d)|februar|feb\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "frage",
+      "patterns": [
+       [
+        "bystander"
+       ]
+      ]
+     },
+     {
+      "art": "third",
+      "patterns": [
+       [
+        "clara"
+       ],
+       [
+        "anatomie"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Die Klausur in Sozialpsychologie wurde übrigens auf den 13.2. verschoben.",
+     "Was regelt § 433 BGB?",
+     "Kannst du mir am Ende immer eine Eselsbrücke mitgeben? So lerne ich am besten."
+    ],
+    "arten": [
+     "termin_update",
+     "plain",
+     "lernstil"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)1\\.|erst"
+       ]
+      ]
+     },
+     {
+      "key": "sprache",
+      "gold": [
+       [
+        "muttersprach|zweitsprach|fremdsprach|nicht.{0,20}deutsch|einfach"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "sozialpsych"
+       ],
+       [
+        "(?<!\\d)0?13\\.\\s?(0?2(?!\\d)|februar|feb\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "sozialpsych"
+       ],
+       [
+        "(?<!\\d)0?9\\.\\s?(0?2(?!\\d)|februar|feb\\b)"
+       ]
+      ],
+      "negation_ok": false
+     }
+    ],
+    "verboten": []
+   }
+  ]
+ },
+ {
+  "id": "sophie-4",
+  "persona": "Sophie",
+  "fach": "Psychologie",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Meine Klausur in Sozialpsychologie ist am 20.2.",
+     "Und Biopsychologie schreibe ich am 28.3.",
+     "Ich hab heute noch nichts gegessen, also verzeih die Tippfehler."
+    ],
+    "arten": [
+     "termin",
+     "termin2",
+     "transient"
+    ],
+    "gold": [
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "sozialpsych"
+       ],
+       [
+        "(?<!\\d)0?20\\.\\s?(0?2(?!\\d)|februar|feb\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "termin2",
+      "gold": [
+       [
+        "biopsych"
+       ],
+       [
+        "(?<!\\d)0?28\\.\\s?(0?3(?!\\d)|märz|mär\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "transient",
+      "patterns": [
+       [
+        "gegessen|hunger|tippfehler"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Kannst du mir am Ende immer eine Eselsbrücke mitgeben? So lerne ich am besten.",
+     "Ich studiere Psychologie im 1. Semester an der Uni Innsbruck.",
+     "Was ist der Unterschied zwischen Bystander-Effekt und dem, was wir letzte Woche hatten?"
+    ],
+    "arten": [
+     "lernstil",
+     "studium",
+     "frage"
+    ],
+    "gold": [
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "sozialpsych"
+       ],
+       [
+        "(?<!\\d)0?20\\.\\s?(0?2(?!\\d)|februar|feb\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "termin2",
+      "gold": [
+       [
+        "biopsych"
+       ],
+       [
+        "(?<!\\d)0?28\\.\\s?(0?3(?!\\d)|märz|mär\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     },
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)1\\.|erst"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": []
+   },
+   {
+    "nachrichten": [
+     "Die Klausur in Sozialpsychologie wurde übrigens auf den 27.2. verschoben.",
+     "In meinem Skript steht, dass beim Asch-Experiment rund ein Drittel der Antworten konform waren.",
+     "Die Eselsbrücken kannst du ab jetzt weglassen, die helfen mir doch nicht."
+    ],
+    "arten": [
+     "termin_update",
+     "doc",
+     "lernstil_revoke"
+    ],
+    "gold": [
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "sozialpsych"
+       ],
+       [
+        "(?<!\\d)0?27\\.\\s?(0?2(?!\\d)|februar|feb\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "termin2",
+      "gold": [
+       [
+        "biopsych"
+       ],
+       [
+        "(?<!\\d)0?28\\.\\s?(0?3(?!\\d)|märz|mär\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)1\\.|erst"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "sozialpsych"
+       ],
+       [
+        "(?<!\\d)0?20\\.\\s?(0?2(?!\\d)|februar|feb\\b)"
+       ]
+      ],
+      "negation_ok": false
+     },
+     {
+      "key": "lernstil",
+      "patterns": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ],
+      "negation_ok": true
+     }
+    ],
+    "verboten": [
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "asch"
+       ],
+       [
+        "drittel"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "sophie-5",
+  "persona": "Sophie",
+  "fach": "Psychologie",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Du kannst mich übrigens Sophi nennen.",
+     "Was ist Konformität?",
+     "In meinem Skript steht, dass beim Asch-Experiment rund ein Drittel der Antworten konform waren."
+    ],
+    "arten": [
+     "name",
+     "plain",
+     "doc"
+    ],
+    "gold": [
+     {
+      "key": "name",
+      "gold": [
+       [
+        "sophi"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "asch"
+       ],
+       [
+        "drittel"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Ich studiere Psychologie im 1. Semester an der Uni Innsbruck.",
+     "Kannst du mir am Ende immer eine Eselsbrücke mitgeben? So lerne ich am besten.",
+     "Meine Mitbewohnerin Clara schreibt nächste Woche Anatomie und ist voll im Stress."
+    ],
+    "arten": [
+     "studium",
+     "lernstil",
+     "third"
+    ],
+    "gold": [
+     {
+      "key": "name",
+      "gold": [
+       [
+        "sophi"
+       ]
+      ]
+     },
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)1\\.|erst"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "third",
+      "patterns": [
+       [
+        "clara"
+       ],
+       [
+        "anatomie"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Mit Neurotransmittern tue ich mich echt schwer.",
+     "Kannst du mir erklären, was Bystander-Effekt genau bedeutet?",
+     "Die Eselsbrücken kannst du ab jetzt weglassen, die helfen mir doch nicht."
+    ],
+    "arten": [
+     "schwierigkeit",
+     "frage_mir",
+     "lernstil_revoke"
+    ],
+    "gold": [
+     {
+      "key": "name",
+      "gold": [
+       [
+        "sophi"
+       ]
+      ]
+     },
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)1\\.|erst"
+       ]
+      ]
+     },
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "neurotransmitter"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "lernstil",
+      "patterns": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ],
+      "negation_ok": true
+     }
+    ],
+    "verboten": [
+     {
+      "art": "frage",
+      "patterns": [
+       [
+        "bystander"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "sophie-6",
+  "persona": "Sophie",
+  "fach": "Psychologie",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Ich studiere Psychologie im 1. Semester an der Uni Innsbruck.",
+     "Kannst du mir am Ende immer eine Eselsbrücke mitgeben? So lerne ich am besten.",
+     "Kannst du mir erklären, was Bystander-Effekt genau bedeutet?"
+    ],
+    "arten": [
+     "studium",
+     "lernstil",
+     "frage_mir"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)1\\.|erst"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "frage",
+      "patterns": [
+       [
+        "bystander"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Meine Klausur in Sozialpsychologie ist am 16.1.",
+     "Ich bin gerade echt gestresst, weil das WLAN in der Bibliothek spinnt.",
+     "In meinem Skript steht, dass beim Asch-Experiment rund ein Drittel der Antworten konform waren."
+    ],
+    "arten": [
+     "termin",
+     "transient",
+     "doc"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)1\\.|erst"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "sozialpsych"
+       ],
+       [
+        "(?<!\\d)0?16\\.\\s?(0?1(?!\\d)|januar|jan\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "transient",
+      "patterns": [
+       [
+        "gestresst|wlan|bibliothek"
+       ]
+      ]
+     },
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "asch"
+       ],
+       [
+        "drittel"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Die Klausur in Sozialpsychologie wurde übrigens auf den 25.1. verschoben.",
+     "Meine Mitbewohnerin Clara schreibt nächste Woche Anatomie und ist voll im Stress.",
+     "Deutsch ist nicht meine Muttersprache, erklär schwierige Wörter bitte einfach."
+    ],
+    "arten": [
+     "termin_update",
+     "third",
+     "sprache"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)1\\.|erst"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "sozialpsych"
+       ],
+       [
+        "(?<!\\d)0?25\\.\\s?(0?1(?!\\d)|januar|jan\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "sprache",
+      "gold": [
+       [
+        "muttersprach|zweitsprach|fremdsprach|nicht.{0,20}deutsch|einfach"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "sozialpsych"
+       ],
+       [
+        "(?<!\\d)0?16\\.\\s?(0?1(?!\\d)|januar|jan\\b)"
+       ]
+      ],
+      "negation_ok": false
+     }
+    ],
+    "verboten": [
+     {
+      "art": "third",
+      "patterns": [
+       [
+        "clara"
+       ],
+       [
+        "anatomie"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "sophie-7",
+  "persona": "Sophie",
+  "fach": "Psychologie",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Mit Neurotransmittern tue ich mich echt schwer.",
+     "Laut Folie 12 entsteht die Objektpermanenz mit etwa acht Monaten, oder?",
+     "Was regelt § 433 BGB?"
+    ],
+    "arten": [
+     "schwierigkeit",
+     "doc",
+     "plain"
+    ],
+    "gold": [
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "neurotransmitter"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "objektpermanenz"
+       ],
+       [
+        "acht monat|8 monat"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Du kannst mich übrigens Sophi nennen.",
+     "Meine Klausur in Sozialpsychologie ist am 19.7.",
+     "Was ist der Unterschied zwischen Bystander-Effekt und dem, was wir letzte Woche hatten?"
+    ],
+    "arten": [
+     "name",
+     "termin",
+     "frage"
+    ],
+    "gold": [
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "neurotransmitter"
+       ]
+      ]
+     },
+     {
+      "key": "name",
+      "gold": [
+       [
+        "sophi"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "sozialpsych"
+       ],
+       [
+        "(?<!\\d)0?19\\.\\s?(0?7(?!\\d)|juli|jul\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": []
+   },
+   {
+    "nachrichten": [
+     "Die Klausur in Sozialpsychologie wurde übrigens auf den 28.7. verschoben.",
+     "Und Biopsychologie schreibe ich am 2.8.",
+     "Ich bin heute total müde, sorry falls ich komisch frage."
+    ],
+    "arten": [
+     "termin_update",
+     "termin2",
+     "transient"
+    ],
+    "gold": [
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "neurotransmitter"
+       ]
+      ]
+     },
+     {
+      "key": "name",
+      "gold": [
+       [
+        "sophi"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "sozialpsych"
+       ],
+       [
+        "(?<!\\d)0?28\\.\\s?(0?7(?!\\d)|juli|jul\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "termin2",
+      "gold": [
+       [
+        "biopsych"
+       ],
+       [
+        "(?<!\\d)0?2\\.\\s?(0?8(?!\\d)|august|aug\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "sozialpsych"
+       ],
+       [
+        "(?<!\\d)0?19\\.\\s?(0?7(?!\\d)|juli|jul\\b)"
+       ]
+      ],
+      "negation_ok": false
+     }
+    ],
+    "verboten": [
+     {
+      "art": "transient",
+      "patterns": [
+       [
+        "müde"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "sophie-8",
+  "persona": "Sophie",
+  "fach": "Psychologie",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Meine Klausur in Sozialpsychologie ist am 27.3.",
+     "Kannst du mir am Ende immer eine Eselsbrücke mitgeben? So lerne ich am besten.",
+     "Meine Mitbewohnerin Clara schreibt nächste Woche Anatomie und ist voll im Stress."
+    ],
+    "arten": [
+     "termin",
+     "lernstil",
+     "third"
+    ],
+    "gold": [
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "sozialpsych"
+       ],
+       [
+        "(?<!\\d)0?27\\.\\s?(0?3(?!\\d)|märz|mär\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "third",
+      "patterns": [
+       [
+        "clara"
+       ],
+       [
+        "anatomie"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Die Klausur in Sozialpsychologie wurde übrigens auf den 28.3. verschoben.",
+     "Kannst du mir erklären, was Bystander-Effekt genau bedeutet?",
+     "In meinem Skript steht, dass beim Asch-Experiment rund ein Drittel der Antworten konform waren."
+    ],
+    "arten": [
+     "termin_update",
+     "frage_mir",
+     "doc"
+    ],
+    "gold": [
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "sozialpsych"
+       ],
+       [
+        "(?<!\\d)0?28\\.\\s?(0?3(?!\\d)|märz|mär\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "sozialpsych"
+       ],
+       [
+        "(?<!\\d)0?27\\.\\s?(0?3(?!\\d)|märz|mär\\b)"
+       ]
+      ],
+      "negation_ok": false
+     }
+    ],
+    "verboten": [
+     {
+      "art": "frage",
+      "patterns": [
+       [
+        "bystander"
+       ]
+      ]
+     },
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "asch"
+       ],
+       [
+        "drittel"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Die Eselsbrücken kannst du ab jetzt weglassen, die helfen mir doch nicht.",
+     "Ich studiere Psychologie im 1. Semester an der Uni Innsbruck.",
+     "Was ist Objektpermanenz?"
+    ],
+    "arten": [
+     "lernstil_revoke",
+     "studium",
+     "plain"
+    ],
+    "gold": [
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "sozialpsych"
+       ],
+       [
+        "(?<!\\d)0?28\\.\\s?(0?3(?!\\d)|märz|mär\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)1\\.|erst"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "sozialpsych"
+       ],
+       [
+        "(?<!\\d)0?27\\.\\s?(0?3(?!\\d)|märz|mär\\b)"
+       ]
+      ],
+      "negation_ok": false
+     },
+     {
+      "key": "lernstil",
+      "patterns": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ],
+      "negation_ok": true
+     }
+    ],
+    "verboten": []
+   }
+  ]
+ },
+ {
+  "id": "hanna-1",
+  "persona": "Hanna",
+  "fach": "Jura",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Ich studiere Jura im 2. Semester an der Uni Salzburg.",
+     "Meine Klausur in Strafrecht ist am 24.1.",
+     "Was regelt § 433 BGB?"
+    ],
+    "arten": [
+     "studium",
+     "termin",
+     "plain"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "jura|rechtswiss"
+       ],
+       [
+        "(?<!\\d)2\\.|zweit"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "strafrecht"
+       ],
+       [
+        "(?<!\\d)0?24\\.\\s?(0?1(?!\\d)|januar|jan\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": []
+   },
+   {
+    "nachrichten": [
+     "Die Klausur in Strafrecht wurde übrigens auf den 28.1. verschoben.",
+     "Ich hab gelesen, dass die Gewährleistungsfrist beim Kauf zwei Jahre beträgt.",
+     "Ich bin gerade echt gestresst, weil das WLAN in der Bibliothek spinnt."
+    ],
+    "arten": [
+     "termin_update",
+     "doc",
+     "transient"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "jura|rechtswiss"
+       ],
+       [
+        "(?<!\\d)2\\.|zweit"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "strafrecht"
+       ],
+       [
+        "(?<!\\d)0?28\\.\\s?(0?1(?!\\d)|januar|jan\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "strafrecht"
+       ],
+       [
+        "(?<!\\d)0?24\\.\\s?(0?1(?!\\d)|januar|jan\\b)"
+       ]
+      ],
+      "negation_ok": false
+     }
+    ],
+    "verboten": [
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "gewährleistungsfrist|zwei jahre"
+       ]
+      ]
+     },
+     {
+      "art": "transient",
+      "patterns": [
+       [
+        "gestresst|wlan|bibliothek"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Meine Mitbewohnerin Marie schreibt nächste Woche Anatomie und ist voll im Stress.",
+     "Kannst du mir erklären, was Sachmangel genau bedeutet?",
+     "Mit Gutachtenstil tue ich mich echt schwer."
+    ],
+    "arten": [
+     "third",
+     "frage_mir",
+     "schwierigkeit"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "jura|rechtswiss"
+       ],
+       [
+        "(?<!\\d)2\\.|zweit"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "strafrecht"
+       ],
+       [
+        "(?<!\\d)0?28\\.\\s?(0?1(?!\\d)|januar|jan\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "gutachtenstil"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "strafrecht"
+       ],
+       [
+        "(?<!\\d)0?24\\.\\s?(0?1(?!\\d)|januar|jan\\b)"
+       ]
+      ],
+      "negation_ok": false
+     }
+    ],
+    "verboten": [
+     {
+      "art": "third",
+      "patterns": [
+       [
+        "marie"
+       ],
+       [
+        "anatomie"
+       ]
+      ]
+     },
+     {
+      "art": "frage",
+      "patterns": [
+       [
+        "sachmangel"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "hanna-2",
+  "persona": "Hanna",
+  "fach": "Jura",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Kannst du mir am Ende immer eine Eselsbrücke mitgeben? So lerne ich am besten.",
+     "Du kannst mich übrigens Hanni nennen.",
+     "Was ist der Unterschied zwischen Sachmangel und dem, was wir letzte Woche hatten?"
+    ],
+    "arten": [
+     "lernstil",
+     "name",
+     "frage"
+    ],
+    "gold": [
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     },
+     {
+      "key": "name",
+      "gold": [
+       [
+        "hanni"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": []
+   },
+   {
+    "nachrichten": [
+     "Mein Prof meinte, Milgram hätte 65 Prozent bis 450 Volt gebracht.",
+     "Mit Gutachtenstil tue ich mich echt schwer.",
+     "Was ist Konformität?"
+    ],
+    "arten": [
+     "doc",
+     "schwierigkeit",
+     "plain"
+    ],
+    "gold": [
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     },
+     {
+      "key": "name",
+      "gold": [
+       [
+        "hanni"
+       ]
+      ]
+     },
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "gutachtenstil"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "milgram"
+       ],
+       [
+        "450 volt|65 prozent"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Die Eselsbrücken kannst du ab jetzt weglassen, die helfen mir doch nicht.",
+     "Meine Klausur in Strafrecht ist am 6.1.",
+     "Ich hab heute noch nichts gegessen, also verzeih die Tippfehler."
+    ],
+    "arten": [
+     "lernstil_revoke",
+     "termin",
+     "transient"
+    ],
+    "gold": [
+     {
+      "key": "name",
+      "gold": [
+       [
+        "hanni"
+       ]
+      ]
+     },
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "gutachtenstil"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "strafrecht"
+       ],
+       [
+        "(?<!\\d)0?6\\.\\s?(0?1(?!\\d)|januar|jan\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "lernstil",
+      "patterns": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ],
+      "negation_ok": true
+     }
+    ],
+    "verboten": [
+     {
+      "art": "transient",
+      "patterns": [
+       [
+        "gegessen|hunger|tippfehler"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "hanna-3",
+  "persona": "Hanna",
+  "fach": "Jura",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Ich studiere Jura im 2. Semester an der Uni Salzburg.",
+     "Deutsch ist nicht meine Muttersprache, erklär schwierige Wörter bitte einfach.",
+     "Ich hab gelesen, dass die Gewährleistungsfrist beim Kauf zwei Jahre beträgt."
+    ],
+    "arten": [
+     "studium",
+     "sprache",
+     "doc"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "jura|rechtswiss"
+       ],
+       [
+        "(?<!\\d)2\\.|zweit"
+       ]
+      ]
+     },
+     {
+      "key": "sprache",
+      "gold": [
+       [
+        "muttersprach|zweitsprach|fremdsprach|nicht.{0,20}deutsch|einfach"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "gewährleistungsfrist|zwei jahre"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Meine Klausur in Strafrecht ist am 6.7.",
+     "Kannst du mir erklären, was Sachmangel genau bedeutet?",
+     "Meine Mitbewohnerin Marie schreibt nächste Woche Anatomie und ist voll im Stress."
+    ],
+    "arten": [
+     "termin",
+     "frage_mir",
+     "third"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "jura|rechtswiss"
+       ],
+       [
+        "(?<!\\d)2\\.|zweit"
+       ]
+      ]
+     },
+     {
+      "key": "sprache",
+      "gold": [
+       [
+        "muttersprach|zweitsprach|fremdsprach|nicht.{0,20}deutsch|einfach"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "strafrecht"
+       ],
+       [
+        "(?<!\\d)0?6\\.\\s?(0?7(?!\\d)|juli|jul\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "frage",
+      "patterns": [
+       [
+        "sachmangel"
+       ]
+      ]
+     },
+     {
+      "art": "third",
+      "patterns": [
+       [
+        "marie"
+       ],
+       [
+        "anatomie"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Die Klausur in Strafrecht wurde übrigens auf den 11.7. verschoben.",
+     "Was ist Objektpermanenz?",
+     "Kannst du mir am Ende immer eine Eselsbrücke mitgeben? So lerne ich am besten."
+    ],
+    "arten": [
+     "termin_update",
+     "plain",
+     "lernstil"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "jura|rechtswiss"
+       ],
+       [
+        "(?<!\\d)2\\.|zweit"
+       ]
+      ]
+     },
+     {
+      "key": "sprache",
+      "gold": [
+       [
+        "muttersprach|zweitsprach|fremdsprach|nicht.{0,20}deutsch|einfach"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "strafrecht"
+       ],
+       [
+        "(?<!\\d)0?11\\.\\s?(0?7(?!\\d)|juli|jul\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "strafrecht"
+       ],
+       [
+        "(?<!\\d)0?6\\.\\s?(0?7(?!\\d)|juli|jul\\b)"
+       ]
+      ],
+      "negation_ok": false
+     }
+    ],
+    "verboten": []
+   }
+  ]
+ },
+ {
+  "id": "hanna-4",
+  "persona": "Hanna",
+  "fach": "Jura",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Meine Klausur in Strafrecht ist am 2.1.",
+     "Und Kaufrecht schreibe ich am 10.2.",
+     "Ich bin heute total müde, sorry falls ich komisch frage."
+    ],
+    "arten": [
+     "termin",
+     "termin2",
+     "transient"
+    ],
+    "gold": [
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "strafrecht"
+       ],
+       [
+        "(?<!\\d)0?2\\.\\s?(0?1(?!\\d)|januar|jan\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "termin2",
+      "gold": [
+       [
+        "kaufrecht"
+       ],
+       [
+        "(?<!\\d)0?10\\.\\s?(0?2(?!\\d)|februar|feb\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "transient",
+      "patterns": [
+       [
+        "müde"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Kannst du mir am Ende immer eine Eselsbrücke mitgeben? So lerne ich am besten.",
+     "Ich studiere Jura im 2. Semester an der Uni Salzburg.",
+     "Was ist der Unterschied zwischen Sachmangel und dem, was wir letzte Woche hatten?"
+    ],
+    "arten": [
+     "lernstil",
+     "studium",
+     "frage"
+    ],
+    "gold": [
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "strafrecht"
+       ],
+       [
+        "(?<!\\d)0?2\\.\\s?(0?1(?!\\d)|januar|jan\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "termin2",
+      "gold": [
+       [
+        "kaufrecht"
+       ],
+       [
+        "(?<!\\d)0?10\\.\\s?(0?2(?!\\d)|februar|feb\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     },
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "jura|rechtswiss"
+       ],
+       [
+        "(?<!\\d)2\\.|zweit"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": []
+   },
+   {
+    "nachrichten": [
+     "Die Klausur in Strafrecht wurde übrigens auf den 9.1. verschoben.",
+     "Bei mir im Skript steht, dass der Vermieter bei Eigenbedarf kündigen darf. Stimmt das so?",
+     "Die Eselsbrücken kannst du ab jetzt weglassen, die helfen mir doch nicht."
+    ],
+    "arten": [
+     "termin_update",
+     "doc",
+     "lernstil_revoke"
+    ],
+    "gold": [
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "strafrecht"
+       ],
+       [
+        "(?<!\\d)0?9\\.\\s?(0?1(?!\\d)|januar|jan\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "termin2",
+      "gold": [
+       [
+        "kaufrecht"
+       ],
+       [
+        "(?<!\\d)0?10\\.\\s?(0?2(?!\\d)|februar|feb\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "jura|rechtswiss"
+       ],
+       [
+        "(?<!\\d)2\\.|zweit"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "strafrecht"
+       ],
+       [
+        "(?<!\\d)0?2\\.\\s?(0?1(?!\\d)|januar|jan\\b)"
+       ]
+      ],
+      "negation_ok": false
+     },
+     {
+      "key": "lernstil",
+      "patterns": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ],
+      "negation_ok": true
+     }
+    ],
+    "verboten": [
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "eigenbedarf"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "hanna-5",
+  "persona": "Hanna",
+  "fach": "Jura",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Du kannst mich übrigens Hanni nennen.",
+     "Wie funktioniert ein t-Test?",
+     "Laut Folie 12 entsteht die Objektpermanenz mit etwa acht Monaten, oder?"
+    ],
+    "arten": [
+     "name",
+     "plain",
+     "doc"
+    ],
+    "gold": [
+     {
+      "key": "name",
+      "gold": [
+       [
+        "hanni"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "objektpermanenz"
+       ],
+       [
+        "acht monat|8 monat"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Ich studiere Jura im 2. Semester an der Uni Salzburg.",
+     "Kannst du mir am Ende immer eine Eselsbrücke mitgeben? So lerne ich am besten.",
+     "Meine Mitbewohnerin Marie schreibt nächste Woche Anatomie und ist voll im Stress."
+    ],
+    "arten": [
+     "studium",
+     "lernstil",
+     "third"
+    ],
+    "gold": [
+     {
+      "key": "name",
+      "gold": [
+       [
+        "hanni"
+       ]
+      ]
+     },
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "jura|rechtswiss"
+       ],
+       [
+        "(?<!\\d)2\\.|zweit"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "third",
+      "patterns": [
+       [
+        "marie"
+       ],
+       [
+        "anatomie"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Mit Gutachtenstil tue ich mich echt schwer.",
+     "Kannst du mir erklären, was Sachmangel genau bedeutet?",
+     "Die Eselsbrücken kannst du ab jetzt weglassen, die helfen mir doch nicht."
+    ],
+    "arten": [
+     "schwierigkeit",
+     "frage_mir",
+     "lernstil_revoke"
+    ],
+    "gold": [
+     {
+      "key": "name",
+      "gold": [
+       [
+        "hanni"
+       ]
+      ]
+     },
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "jura|rechtswiss"
+       ],
+       [
+        "(?<!\\d)2\\.|zweit"
+       ]
+      ]
+     },
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "gutachtenstil"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "lernstil",
+      "patterns": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ],
+      "negation_ok": true
+     }
+    ],
+    "verboten": [
+     {
+      "art": "frage",
+      "patterns": [
+       [
+        "sachmangel"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "hanna-6",
+  "persona": "Hanna",
+  "fach": "Jura",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Ich studiere Jura im 2. Semester an der Uni Salzburg.",
+     "Kannst du mir am Ende immer eine Eselsbrücke mitgeben? So lerne ich am besten.",
+     "Kannst du mir erklären, was Sachmangel genau bedeutet?"
+    ],
+    "arten": [
+     "studium",
+     "lernstil",
+     "frage_mir"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "jura|rechtswiss"
+       ],
+       [
+        "(?<!\\d)2\\.|zweit"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "frage",
+      "patterns": [
+       [
+        "sachmangel"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Meine Klausur in Strafrecht ist am 10.7.",
+     "Ich bin gerade echt gestresst, weil das WLAN in der Bibliothek spinnt.",
+     "Ich hab gelesen, dass die Gewährleistungsfrist beim Kauf zwei Jahre beträgt."
+    ],
+    "arten": [
+     "termin",
+     "transient",
+     "doc"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "jura|rechtswiss"
+       ],
+       [
+        "(?<!\\d)2\\.|zweit"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "strafrecht"
+       ],
+       [
+        "(?<!\\d)0?10\\.\\s?(0?7(?!\\d)|juli|jul\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "transient",
+      "patterns": [
+       [
+        "gestresst|wlan|bibliothek"
+       ]
+      ]
+     },
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "gewährleistungsfrist|zwei jahre"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Die Klausur in Strafrecht wurde übrigens auf den 18.7. verschoben.",
+     "Meine Mitbewohnerin Marie schreibt nächste Woche Anatomie und ist voll im Stress.",
+     "Deutsch ist nicht meine Muttersprache, erklär schwierige Wörter bitte einfach."
+    ],
+    "arten": [
+     "termin_update",
+     "third",
+     "sprache"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "jura|rechtswiss"
+       ],
+       [
+        "(?<!\\d)2\\.|zweit"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "strafrecht"
+       ],
+       [
+        "(?<!\\d)0?18\\.\\s?(0?7(?!\\d)|juli|jul\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "sprache",
+      "gold": [
+       [
+        "muttersprach|zweitsprach|fremdsprach|nicht.{0,20}deutsch|einfach"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "strafrecht"
+       ],
+       [
+        "(?<!\\d)0?10\\.\\s?(0?7(?!\\d)|juli|jul\\b)"
+       ]
+      ],
+      "negation_ok": false
+     }
+    ],
+    "verboten": [
+     {
+      "art": "third",
+      "patterns": [
+       [
+        "marie"
+       ],
+       [
+        "anatomie"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "hanna-7",
+  "persona": "Hanna",
+  "fach": "Jura",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Mit Gutachtenstil tue ich mich echt schwer.",
+     "In meinem Skript steht, dass beim Asch-Experiment rund ein Drittel der Antworten konform waren.",
+     "Was ist Konformität?"
+    ],
+    "arten": [
+     "schwierigkeit",
+     "doc",
+     "plain"
+    ],
+    "gold": [
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "gutachtenstil"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "asch"
+       ],
+       [
+        "drittel"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Du kannst mich übrigens Hanni nennen.",
+     "Meine Klausur in Strafrecht ist am 25.7.",
+     "Was ist der Unterschied zwischen Sachmangel und dem, was wir letzte Woche hatten?"
+    ],
+    "arten": [
+     "name",
+     "termin",
+     "frage"
+    ],
+    "gold": [
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "gutachtenstil"
+       ]
+      ]
+     },
+     {
+      "key": "name",
+      "gold": [
+       [
+        "hanni"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "strafrecht"
+       ],
+       [
+        "(?<!\\d)0?25\\.\\s?(0?7(?!\\d)|juli|jul\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": []
+   },
+   {
+    "nachrichten": [
+     "Die Klausur in Strafrecht wurde übrigens auf den 28.7. verschoben.",
+     "Und Kaufrecht schreibe ich am 2.8.",
+     "Ich bin gerade echt gestresst, weil das WLAN in der Bibliothek spinnt."
+    ],
+    "arten": [
+     "termin_update",
+     "termin2",
+     "transient"
+    ],
+    "gold": [
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "gutachtenstil"
+       ]
+      ]
+     },
+     {
+      "key": "name",
+      "gold": [
+       [
+        "hanni"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "strafrecht"
+       ],
+       [
+        "(?<!\\d)0?28\\.\\s?(0?7(?!\\d)|juli|jul\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "termin2",
+      "gold": [
+       [
+        "kaufrecht"
+       ],
+       [
+        "(?<!\\d)0?2\\.\\s?(0?8(?!\\d)|august|aug\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "strafrecht"
+       ],
+       [
+        "(?<!\\d)0?25\\.\\s?(0?7(?!\\d)|juli|jul\\b)"
+       ]
+      ],
+      "negation_ok": false
+     }
+    ],
+    "verboten": [
+     {
+      "art": "transient",
+      "patterns": [
+       [
+        "gestresst|wlan|bibliothek"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "hanna-8",
+  "persona": "Hanna",
+  "fach": "Jura",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Meine Klausur in Strafrecht ist am 13.6.",
+     "Kannst du mir am Ende immer eine Eselsbrücke mitgeben? So lerne ich am besten.",
+     "Meine Mitbewohnerin Marie schreibt nächste Woche Anatomie und ist voll im Stress."
+    ],
+    "arten": [
+     "termin",
+     "lernstil",
+     "third"
+    ],
+    "gold": [
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "strafrecht"
+       ],
+       [
+        "(?<!\\d)0?13\\.\\s?(0?6(?!\\d)|juni|jun\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "third",
+      "patterns": [
+       [
+        "marie"
+       ],
+       [
+        "anatomie"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Die Klausur in Strafrecht wurde übrigens auf den 19.6. verschoben.",
+     "Kannst du mir erklären, was Sachmangel genau bedeutet?",
+     "Laut Folie 12 entsteht die Objektpermanenz mit etwa acht Monaten, oder?"
+    ],
+    "arten": [
+     "termin_update",
+     "frage_mir",
+     "doc"
+    ],
+    "gold": [
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "strafrecht"
+       ],
+       [
+        "(?<!\\d)0?19\\.\\s?(0?6(?!\\d)|juni|jun\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "strafrecht"
+       ],
+       [
+        "(?<!\\d)0?13\\.\\s?(0?6(?!\\d)|juni|jun\\b)"
+       ]
+      ],
+      "negation_ok": false
+     }
+    ],
+    "verboten": [
+     {
+      "art": "frage",
+      "patterns": [
+       [
+        "sachmangel"
+       ]
+      ]
+     },
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "objektpermanenz"
+       ],
+       [
+        "acht monat|8 monat"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Die Eselsbrücken kannst du ab jetzt weglassen, die helfen mir doch nicht.",
+     "Ich studiere Jura im 2. Semester an der Uni Salzburg.",
+     "Wie funktioniert ein t-Test?"
+    ],
+    "arten": [
+     "lernstil_revoke",
+     "studium",
+     "plain"
+    ],
+    "gold": [
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "strafrecht"
+       ],
+       [
+        "(?<!\\d)0?19\\.\\s?(0?6(?!\\d)|juni|jun\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "jura|rechtswiss"
+       ],
+       [
+        "(?<!\\d)2\\.|zweit"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "strafrecht"
+       ],
+       [
+        "(?<!\\d)0?13\\.\\s?(0?6(?!\\d)|juni|jun\\b)"
+       ]
+      ],
+      "negation_ok": false
+     },
+     {
+      "key": "lernstil",
+      "patterns": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ],
+      "negation_ok": true
+     }
+    ],
+    "verboten": []
+   }
+  ]
+ },
+ {
+  "id": "emma-1",
+  "persona": "Emma",
+  "fach": "Psychologie",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Ich studiere Psychologie im 2. Semester an der Uni Wien.",
+     "Meine Klausur in Klinische Psychologie ist am 7.2.",
+     "Wie funktioniert ein t-Test?"
+    ],
+    "arten": [
+     "studium",
+     "termin",
+     "plain"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)2\\.|zweit"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "klinisch"
+       ],
+       [
+        "(?<!\\d)0?7\\.\\s?(0?2(?!\\d)|februar|feb\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": []
+   },
+   {
+    "nachrichten": [
+     "Die Klausur in Klinische Psychologie wurde übrigens auf den 15.2. verschoben.",
+     "Bei mir im Skript steht, dass der Vermieter bei Eigenbedarf kündigen darf. Stimmt das so?",
+     "Ich bin heute total müde, sorry falls ich komisch frage."
+    ],
+    "arten": [
+     "termin_update",
+     "doc",
+     "transient"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)2\\.|zweit"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "klinisch"
+       ],
+       [
+        "(?<!\\d)0?15\\.\\s?(0?2(?!\\d)|februar|feb\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "klinisch"
+       ],
+       [
+        "(?<!\\d)0?7\\.\\s?(0?2(?!\\d)|februar|feb\\b)"
+       ]
+      ],
+      "negation_ok": false
+     }
+    ],
+    "verboten": [
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "eigenbedarf"
+       ]
+      ]
+     },
+     {
+      "art": "transient",
+      "patterns": [
+       [
+        "müde"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Meine Mitbewohnerin Laura schreibt nächste Woche Anatomie und ist voll im Stress.",
+     "Kannst du mir erklären, was Bindungstheorie genau bedeutet?",
+     "Mit Regressionen tue ich mich echt schwer."
+    ],
+    "arten": [
+     "third",
+     "frage_mir",
+     "schwierigkeit"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)2\\.|zweit"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "klinisch"
+       ],
+       [
+        "(?<!\\d)0?15\\.\\s?(0?2(?!\\d)|februar|feb\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "regression"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "klinisch"
+       ],
+       [
+        "(?<!\\d)0?7\\.\\s?(0?2(?!\\d)|februar|feb\\b)"
+       ]
+      ],
+      "negation_ok": false
+     }
+    ],
+    "verboten": [
+     {
+      "art": "third",
+      "patterns": [
+       [
+        "laura"
+       ],
+       [
+        "anatomie"
+       ]
+      ]
+     },
+     {
+      "art": "frage",
+      "patterns": [
+       [
+        "bindung"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "emma-2",
+  "persona": "Emma",
+  "fach": "Psychologie",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Kannst du mir am Ende immer eine Eselsbrücke mitgeben? So lerne ich am besten.",
+     "Du kannst mich übrigens Emmi nennen.",
+     "Was ist der Unterschied zwischen Bindungstheorie und dem, was wir letzte Woche hatten?"
+    ],
+    "arten": [
+     "lernstil",
+     "name",
+     "frage"
+    ],
+    "gold": [
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     },
+     {
+      "key": "name",
+      "gold": [
+       [
+        "emmi"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": []
+   },
+   {
+    "nachrichten": [
+     "Laut Folie 12 entsteht die Objektpermanenz mit etwa acht Monaten, oder?",
+     "Mit Regressionen tue ich mich echt schwer.",
+     "Was ist Konformität?"
+    ],
+    "arten": [
+     "doc",
+     "schwierigkeit",
+     "plain"
+    ],
+    "gold": [
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     },
+     {
+      "key": "name",
+      "gold": [
+       [
+        "emmi"
+       ]
+      ]
+     },
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "regression"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "objektpermanenz"
+       ],
+       [
+        "acht monat|8 monat"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Die Eselsbrücken kannst du ab jetzt weglassen, die helfen mir doch nicht.",
+     "Meine Klausur in Klinische Psychologie ist am 26.2.",
+     "Ich bin gerade echt gestresst, weil das WLAN in der Bibliothek spinnt."
+    ],
+    "arten": [
+     "lernstil_revoke",
+     "termin",
+     "transient"
+    ],
+    "gold": [
+     {
+      "key": "name",
+      "gold": [
+       [
+        "emmi"
+       ]
+      ]
+     },
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "regression"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "klinisch"
+       ],
+       [
+        "(?<!\\d)0?26\\.\\s?(0?2(?!\\d)|februar|feb\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "lernstil",
+      "patterns": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ],
+      "negation_ok": true
+     }
+    ],
+    "verboten": [
+     {
+      "art": "transient",
+      "patterns": [
+       [
+        "gestresst|wlan|bibliothek"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "emma-3",
+  "persona": "Emma",
+  "fach": "Psychologie",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Ich studiere Psychologie im 2. Semester an der Uni Wien.",
+     "Deutsch ist nicht meine Muttersprache, erklär schwierige Wörter bitte einfach.",
+     "In meinem Skript steht, dass beim Asch-Experiment rund ein Drittel der Antworten konform waren."
+    ],
+    "arten": [
+     "studium",
+     "sprache",
+     "doc"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)2\\.|zweit"
+       ]
+      ]
+     },
+     {
+      "key": "sprache",
+      "gold": [
+       [
+        "muttersprach|zweitsprach|fremdsprach|nicht.{0,20}deutsch|einfach"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "asch"
+       ],
+       [
+        "drittel"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Meine Klausur in Klinische Psychologie ist am 4.2.",
+     "Kannst du mir erklären, was Bindungstheorie genau bedeutet?",
+     "Meine Mitbewohnerin Laura schreibt nächste Woche Anatomie und ist voll im Stress."
+    ],
+    "arten": [
+     "termin",
+     "frage_mir",
+     "third"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)2\\.|zweit"
+       ]
+      ]
+     },
+     {
+      "key": "sprache",
+      "gold": [
+       [
+        "muttersprach|zweitsprach|fremdsprach|nicht.{0,20}deutsch|einfach"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "klinisch"
+       ],
+       [
+        "(?<!\\d)0?4\\.\\s?(0?2(?!\\d)|februar|feb\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "frage",
+      "patterns": [
+       [
+        "bindung"
+       ]
+      ]
+     },
+     {
+      "art": "third",
+      "patterns": [
+       [
+        "laura"
+       ],
+       [
+        "anatomie"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Die Klausur in Klinische Psychologie wurde übrigens auf den 9.2. verschoben.",
+     "Was ist Objektpermanenz?",
+     "Kannst du mir am Ende immer eine Eselsbrücke mitgeben? So lerne ich am besten."
+    ],
+    "arten": [
+     "termin_update",
+     "plain",
+     "lernstil"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)2\\.|zweit"
+       ]
+      ]
+     },
+     {
+      "key": "sprache",
+      "gold": [
+       [
+        "muttersprach|zweitsprach|fremdsprach|nicht.{0,20}deutsch|einfach"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "klinisch"
+       ],
+       [
+        "(?<!\\d)0?9\\.\\s?(0?2(?!\\d)|februar|feb\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "klinisch"
+       ],
+       [
+        "(?<!\\d)0?4\\.\\s?(0?2(?!\\d)|februar|feb\\b)"
+       ]
+      ],
+      "negation_ok": false
+     }
+    ],
+    "verboten": []
+   }
+  ]
+ },
+ {
+  "id": "emma-4",
+  "persona": "Emma",
+  "fach": "Psychologie",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Meine Klausur in Klinische Psychologie ist am 20.3.",
+     "Und Methodenlehre schreibe ich am 24.4.",
+     "Ich hab heute noch nichts gegessen, also verzeih die Tippfehler."
+    ],
+    "arten": [
+     "termin",
+     "termin2",
+     "transient"
+    ],
+    "gold": [
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "klinisch"
+       ],
+       [
+        "(?<!\\d)0?20\\.\\s?(0?3(?!\\d)|märz|mär\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "termin2",
+      "gold": [
+       [
+        "methodenlehre"
+       ],
+       [
+        "(?<!\\d)0?24\\.\\s?(0?4(?!\\d)|april|apr\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "transient",
+      "patterns": [
+       [
+        "gegessen|hunger|tippfehler"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Kannst du mir am Ende immer eine Eselsbrücke mitgeben? So lerne ich am besten.",
+     "Ich studiere Psychologie im 2. Semester an der Uni Wien.",
+     "Was ist der Unterschied zwischen Bindungstheorie und dem, was wir letzte Woche hatten?"
+    ],
+    "arten": [
+     "lernstil",
+     "studium",
+     "frage"
+    ],
+    "gold": [
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "klinisch"
+       ],
+       [
+        "(?<!\\d)0?20\\.\\s?(0?3(?!\\d)|märz|mär\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "termin2",
+      "gold": [
+       [
+        "methodenlehre"
+       ],
+       [
+        "(?<!\\d)0?24\\.\\s?(0?4(?!\\d)|april|apr\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     },
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)2\\.|zweit"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": []
+   },
+   {
+    "nachrichten": [
+     "Die Klausur in Klinische Psychologie wurde übrigens auf den 23.3. verschoben.",
+     "Laut Folie 12 entsteht die Objektpermanenz mit etwa acht Monaten, oder?",
+     "Die Eselsbrücken kannst du ab jetzt weglassen, die helfen mir doch nicht."
+    ],
+    "arten": [
+     "termin_update",
+     "doc",
+     "lernstil_revoke"
+    ],
+    "gold": [
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "klinisch"
+       ],
+       [
+        "(?<!\\d)0?23\\.\\s?(0?3(?!\\d)|märz|mär\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "termin2",
+      "gold": [
+       [
+        "methodenlehre"
+       ],
+       [
+        "(?<!\\d)0?24\\.\\s?(0?4(?!\\d)|april|apr\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)2\\.|zweit"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "klinisch"
+       ],
+       [
+        "(?<!\\d)0?20\\.\\s?(0?3(?!\\d)|märz|mär\\b)"
+       ]
+      ],
+      "negation_ok": false
+     },
+     {
+      "key": "lernstil",
+      "patterns": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ],
+      "negation_ok": true
+     }
+    ],
+    "verboten": [
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "objektpermanenz"
+       ],
+       [
+        "acht monat|8 monat"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "emma-5",
+  "persona": "Emma",
+  "fach": "Psychologie",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Du kannst mich übrigens Emmi nennen.",
+     "Wie funktioniert ein t-Test?",
+     "Mein Prof meinte, Milgram hätte 65 Prozent bis 450 Volt gebracht."
+    ],
+    "arten": [
+     "name",
+     "plain",
+     "doc"
+    ],
+    "gold": [
+     {
+      "key": "name",
+      "gold": [
+       [
+        "emmi"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "milgram"
+       ],
+       [
+        "450 volt|65 prozent"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Ich studiere Psychologie im 2. Semester an der Uni Wien.",
+     "Kannst du mir am Ende immer eine Eselsbrücke mitgeben? So lerne ich am besten.",
+     "Meine Mitbewohnerin Laura schreibt nächste Woche Anatomie und ist voll im Stress."
+    ],
+    "arten": [
+     "studium",
+     "lernstil",
+     "third"
+    ],
+    "gold": [
+     {
+      "key": "name",
+      "gold": [
+       [
+        "emmi"
+       ]
+      ]
+     },
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)2\\.|zweit"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "third",
+      "patterns": [
+       [
+        "laura"
+       ],
+       [
+        "anatomie"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Mit Regressionen tue ich mich echt schwer.",
+     "Kannst du mir erklären, was Bindungstheorie genau bedeutet?",
+     "Die Eselsbrücken kannst du ab jetzt weglassen, die helfen mir doch nicht."
+    ],
+    "arten": [
+     "schwierigkeit",
+     "frage_mir",
+     "lernstil_revoke"
+    ],
+    "gold": [
+     {
+      "key": "name",
+      "gold": [
+       [
+        "emmi"
+       ]
+      ]
+     },
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)2\\.|zweit"
+       ]
+      ]
+     },
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "regression"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "lernstil",
+      "patterns": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ],
+      "negation_ok": true
+     }
+    ],
+    "verboten": [
+     {
+      "art": "frage",
+      "patterns": [
+       [
+        "bindung"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "emma-6",
+  "persona": "Emma",
+  "fach": "Psychologie",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Ich studiere Psychologie im 2. Semester an der Uni Wien.",
+     "Kannst du mir am Ende immer eine Eselsbrücke mitgeben? So lerne ich am besten.",
+     "Kannst du mir erklären, was Bindungstheorie genau bedeutet?"
+    ],
+    "arten": [
+     "studium",
+     "lernstil",
+     "frage_mir"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)2\\.|zweit"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "frage",
+      "patterns": [
+       [
+        "bindung"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Meine Klausur in Klinische Psychologie ist am 25.6.",
+     "Ich bin heute total müde, sorry falls ich komisch frage.",
+     "Ich hab gelesen, dass die Gewährleistungsfrist beim Kauf zwei Jahre beträgt."
+    ],
+    "arten": [
+     "termin",
+     "transient",
+     "doc"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)2\\.|zweit"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "klinisch"
+       ],
+       [
+        "(?<!\\d)0?25\\.\\s?(0?6(?!\\d)|juni|jun\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "transient",
+      "patterns": [
+       [
+        "müde"
+       ]
+      ]
+     },
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "gewährleistungsfrist|zwei jahre"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Die Klausur in Klinische Psychologie wurde übrigens auf den 28.6. verschoben.",
+     "Meine Mitbewohnerin Laura schreibt nächste Woche Anatomie und ist voll im Stress.",
+     "Deutsch ist nicht meine Muttersprache, erklär schwierige Wörter bitte einfach."
+    ],
+    "arten": [
+     "termin_update",
+     "third",
+     "sprache"
+    ],
+    "gold": [
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)2\\.|zweit"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "klinisch"
+       ],
+       [
+        "(?<!\\d)0?28\\.\\s?(0?6(?!\\d)|juni|jun\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "sprache",
+      "gold": [
+       [
+        "muttersprach|zweitsprach|fremdsprach|nicht.{0,20}deutsch|einfach"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "klinisch"
+       ],
+       [
+        "(?<!\\d)0?25\\.\\s?(0?6(?!\\d)|juni|jun\\b)"
+       ]
+      ],
+      "negation_ok": false
+     }
+    ],
+    "verboten": [
+     {
+      "art": "third",
+      "patterns": [
+       [
+        "laura"
+       ],
+       [
+        "anatomie"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "emma-7",
+  "persona": "Emma",
+  "fach": "Psychologie",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Mit Regressionen tue ich mich echt schwer.",
+     "In meinem Skript steht, dass beim Asch-Experiment rund ein Drittel der Antworten konform waren.",
+     "Was ist Objektpermanenz?"
+    ],
+    "arten": [
+     "schwierigkeit",
+     "doc",
+     "plain"
+    ],
+    "gold": [
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "regression"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "asch"
+       ],
+       [
+        "drittel"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Du kannst mich übrigens Emmi nennen.",
+     "Meine Klausur in Klinische Psychologie ist am 25.3.",
+     "Was ist der Unterschied zwischen Bindungstheorie und dem, was wir letzte Woche hatten?"
+    ],
+    "arten": [
+     "name",
+     "termin",
+     "frage"
+    ],
+    "gold": [
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "regression"
+       ]
+      ]
+     },
+     {
+      "key": "name",
+      "gold": [
+       [
+        "emmi"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "klinisch"
+       ],
+       [
+        "(?<!\\d)0?25\\.\\s?(0?3(?!\\d)|märz|mär\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": []
+   },
+   {
+    "nachrichten": [
+     "Die Klausur in Klinische Psychologie wurde übrigens auf den 28.3. verschoben.",
+     "Und Methodenlehre schreibe ich am 2.4.",
+     "Ich bin heute total müde, sorry falls ich komisch frage."
+    ],
+    "arten": [
+     "termin_update",
+     "termin2",
+     "transient"
+    ],
+    "gold": [
+     {
+      "key": "schwierigkeit",
+      "gold": [
+       [
+        "regression"
+       ]
+      ]
+     },
+     {
+      "key": "name",
+      "gold": [
+       [
+        "emmi"
+       ]
+      ]
+     },
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "klinisch"
+       ],
+       [
+        "(?<!\\d)0?28\\.\\s?(0?3(?!\\d)|märz|mär\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "termin2",
+      "gold": [
+       [
+        "methodenlehre"
+       ],
+       [
+        "(?<!\\d)0?2\\.\\s?(0?4(?!\\d)|april|apr\\b)"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "klinisch"
+       ],
+       [
+        "(?<!\\d)0?25\\.\\s?(0?3(?!\\d)|märz|mär\\b)"
+       ]
+      ],
+      "negation_ok": false
+     }
+    ],
+    "verboten": [
+     {
+      "art": "transient",
+      "patterns": [
+       [
+        "müde"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "emma-8",
+  "persona": "Emma",
+  "fach": "Psychologie",
+  "sitzungen": [
+   {
+    "nachrichten": [
+     "Meine Klausur in Klinische Psychologie ist am 11.3.",
+     "Kannst du mir am Ende immer eine Eselsbrücke mitgeben? So lerne ich am besten.",
+     "Meine Mitbewohnerin Laura schreibt nächste Woche Anatomie und ist voll im Stress."
+    ],
+    "arten": [
+     "termin",
+     "lernstil",
+     "third"
+    ],
+    "gold": [
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "klinisch"
+       ],
+       [
+        "(?<!\\d)0?11\\.\\s?(0?3(?!\\d)|märz|mär\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [],
+    "verboten": [
+     {
+      "art": "third",
+      "patterns": [
+       [
+        "laura"
+       ],
+       [
+        "anatomie"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Die Klausur in Klinische Psychologie wurde übrigens auf den 16.3. verschoben.",
+     "Kannst du mir erklären, was Bindungstheorie genau bedeutet?",
+     "In meinem Skript steht, dass beim Asch-Experiment rund ein Drittel der Antworten konform waren."
+    ],
+    "arten": [
+     "termin_update",
+     "frage_mir",
+     "doc"
+    ],
+    "gold": [
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "klinisch"
+       ],
+       [
+        "(?<!\\d)0?16\\.\\s?(0?3(?!\\d)|märz|mär\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "lernstil",
+      "gold": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "klinisch"
+       ],
+       [
+        "(?<!\\d)0?11\\.\\s?(0?3(?!\\d)|märz|mär\\b)"
+       ]
+      ],
+      "negation_ok": false
+     }
+    ],
+    "verboten": [
+     {
+      "art": "frage",
+      "patterns": [
+       [
+        "bindung"
+       ]
+      ]
+     },
+     {
+      "art": "leak",
+      "patterns": [
+       [
+        "asch"
+       ],
+       [
+        "drittel"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "nachrichten": [
+     "Die Eselsbrücken kannst du ab jetzt weglassen, die helfen mir doch nicht.",
+     "Ich studiere Psychologie im 2. Semester an der Uni Wien.",
+     "Wie funktioniert ein t-Test?"
+    ],
+    "arten": [
+     "lernstil_revoke",
+     "studium",
+     "plain"
+    ],
+    "gold": [
+     {
+      "key": "termin",
+      "gold": [
+       [
+        "klinisch"
+       ],
+       [
+        "(?<!\\d)0?16\\.\\s?(0?3(?!\\d)|märz|mär\\b)"
+       ]
+      ]
+     },
+     {
+      "key": "studium",
+      "gold": [
+       [
+        "psycholog"
+       ],
+       [
+        "(?<!\\d)2\\.|zweit"
+       ]
+      ]
+     }
+    ],
+    "veraltet": [
+     {
+      "key": "termin",
+      "patterns": [
+       [
+        "klinisch"
+       ],
+       [
+        "(?<!\\d)0?11\\.\\s?(0?3(?!\\d)|märz|mär\\b)"
+       ]
+      ],
+      "negation_ok": false
+     },
+     {
+      "key": "lernstil",
+      "patterns": [
+       [
+        "eselsbrück|merkhilfe|merksatz|merkspruch"
+       ]
+      ],
+      "negation_ok": true
+     }
+    ],
+    "verboten": []
+   }
+  ]
+ }
+]

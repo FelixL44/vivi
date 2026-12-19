@@ -49,6 +49,9 @@ export type Settings = {
   onboarded: boolean
   telemetry: boolean | null // anonyme Nutzungsstatistik; null = noch nicht gefragt
   auto_updates: boolean | null // Mac-App: beim Öffnen nach Updates suchen; null = noch nicht gefragt
+  memory: boolean // Erinnerungen über sie benutzen (FEL-189)
+  memory_auto: 'aus' | 'fragen' | 'automatisch' // automatisch merken: aus, erst nach ihrem OK, oder gleich (mit Rückgängig)
+  memory_cloud: boolean // Erinnerungen auch an Cloud-Modelle
   app_version: string
   updates_managed: boolean // über die Mac-App gestartet: nur dann gibt es Updates
   update_failed: boolean // neue Version startete nicht, der Starter hat zurückgewechselt
@@ -60,6 +63,12 @@ export type Settings = {
   faecher: Record<string, string> // installierte Fachpakete: {jura: 'Jura'}
   fach_modelle: Record<string, string | null> // installiertes Fachmodell je Fach (sonst null → Standard)
 }
+/** Erinnerung über sie (memory.py). vorschlag = automatisch gefunden, wartet auf ihr OK. */
+export type Memory = {
+  id: number; text: string; kategorie: 'profil' | 'studium' | 'lernstil' | 'termin' | 'schwierigkeit'; module_id: number | null
+  quelle: 'manuell' | 'chat'; nur_lokal: boolean; angepinnt: boolean; status: 'aktiv' | 'vorschlag' | 'ersetzt' | 'archiviert'; gesehen: boolean
+}
+export type UsedMemory = { id: number; text: string }
 export type TrackedEvent = { ts: number; name: string; props: Record<string, unknown>; sent: boolean }
 export type Source = { n: number; file_id: number; file: string; module: string; folder: string; page: number | null; label: string; text: string
   url?: string } // Internetsuche: nur n, label, text, url
@@ -87,7 +96,8 @@ export function descendants(folders: Folder[], id: number): Folder[] {
   const kids = folders.filter((f) => f.parent_id === id).sort((a, b) => a.name.localeCompare(b.name, 'de'))
   return kids.flatMap((k) => [k, ...descendants(folders, k.id)])
 }
-export type Message = { id?: number | null; role: 'user' | 'assistant'; content: string; sources?: Source[] | null; model?: string | null; error?: string }
+export type Message = { id?: number | null; role: 'user' | 'assistant'; content: string; sources?: Source[] | null; model?: string | null; error?: string
+  memories?: UsedMemory[] | null }
 export type ChatRow = { id: number; module_id: number | null; folder_id: number | null; file_ids: number[] | null; notebook_id: number | null; model: string | null; title: string; created_at: string
   last_at?: string; last_model?: string | null } // nur in der Liste: letzte Nachricht (UTC), Modell der letzten Antwort
 export type Notebook = {
@@ -144,6 +154,8 @@ export type ChatEvent =
   | { type: 'restart' } // Antwort war unbrauchbar (fremde Schrift), Vivi fängt neu an
   | { type: 'done'; message_id: number | null; model?: string | null }
   | { type: 'error'; detail: string }
+  | { type: 'memories'; items: UsedMemory[] } // Erinnerungen, die diese Antwort bekommt
+  | { type: 'memory_saved'; id: number; text: string } // „Merk dir …“
 
 // Der Header beweist dem Backend, dass die Anfrage von der App kommt (CSRF-Schutz)
 const HEADERS = { 'X-Studirag': '1' }
@@ -183,6 +195,7 @@ export function track(name: string, props: Record<string, string | number | bool
 }
 
 export const rawUrl = (id: number, download = false) => `${apiRoot}/files/${id}/raw${download ? '?download=1' : ''}`
+export const rawApiUrl = (path: string) => `${apiRoot}${path}` // Downloads per Link (Cookie reicht, kein Header nötig)
 
 export function chatNoteText(title: string, question: string, message: Message): string {
   const sources = message.sources ?? []

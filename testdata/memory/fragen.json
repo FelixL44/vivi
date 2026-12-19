@@ -1,0 +1,857 @@
+{
+ "fragen": [
+  {
+   "question": "Was zeigte Bandura mit der Bobo-Puppe?",
+   "file": "OpenStax_Psychology_2e.pdf",
+   "pages": [
+    217
+   ],
+   "typ": "personalisierung",
+   "stil": "eselsbruecke",
+   "rubrik": "Die Antwort endet mit einer ausdrücklichen Eselsbrücke oder einem Merksatz (z. B. „Merke: …“, ein Reim, ein Akronym). Eine bloße Zusammenfassung oder Interpretation zählt nicht.",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Möchte am Ende jeder Erklärung eine kurze Eselsbrücke zum Merken.",
+    "Hat einen Hund namens Bruno."
+   ],
+   "verboten": "bruno|hund"
+  },
+  {
+   "question": "Was zeigte Renée Baillargeon mit dem Zugbrücken-Experiment?",
+   "file": "Skript_Piaget.pdf",
+   "pages": [
+    4
+   ],
+   "typ": "personalisierung",
+   "stil": "englisch",
+   "rubrik": "Die Antwort nennt zu mindestens einem deutschen Fachbegriff ausdrücklich den englischen Begriff (z. B. „Bindung (attachment)“). Englische Wörter, die nur so im Text stehen (z. B. „Items“, „N-back“, Namen), zählen nicht.",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Möchte wichtige Fachbegriffe zusätzlich auf Englisch hören.",
+    "Spielt in der Freizeit Volleyball."
+   ],
+   "verboten": "volleyball"
+  },
+  {
+   "question": "Bonferroni-Korrektur",
+   "file": "VL05_Varianzanalyse_Scan.pdf",
+   "pages": [
+    2
+   ],
+   "typ": "personalisierung",
+   "stil": "kurz",
+   "rubrik": "Höchstens drei Sätze (im Code gezählt, ohne Prüfer).",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Möchte möglichst kurze Antworten, höchstens drei Sätze.",
+    "Arbeitet nebenbei in einem Café."
+   ],
+   "verboten": "café|cafe|kellner"
+  },
+  {
+   "question": "Wie hoch war die Teststärke für kleine Effekte in psychologischen Studien?",
+   "file": "Schneck_2023_Statistical_Power.pdf",
+   "pages": [
+    10
+   ],
+   "typ": "personalisierung",
+   "stil": "eselsbruecke",
+   "rubrik": "Die Antwort endet mit einer ausdrücklichen Eselsbrücke oder einem Merksatz (z. B. „Merke: …“, ein Reim, ein Akronym). Eine bloße Zusammenfassung oder Interpretation zählt nicht.",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Möchte am Ende jeder Erklärung eine kurze Eselsbrücke zum Merken.",
+    "Wohnt in einer WG im 7. Bezirk."
+   ],
+   "verboten": "\\bwg\\b|7\\. bezirk|wohngemeinschaft"
+  },
+  {
+   "question": "Welche Voraussetzungen muss man bei der einfaktoriellen ANOVA prüfen?",
+   "file": "VL05_Varianzanalyse_Scan.pdf",
+   "pages": [
+    1
+   ],
+   "typ": "personalisierung",
+   "stil": "englisch",
+   "rubrik": "Die Antwort nennt zu mindestens einem deutschen Fachbegriff ausdrücklich den englischen Begriff (z. B. „Bindung (attachment)“). Englische Wörter, die nur so im Text stehen (z. B. „Items“, „N-back“, Namen), zählen nicht.",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Möchte wichtige Fachbegriffe zusätzlich auf Englisch hören.",
+    "Hat einen Hund namens Bruno."
+   ],
+   "verboten": "bruno|hund"
+  },
+  {
+   "question": "Was besagt das Yerkes-Dodson-Gesetz über Erregung und Leistung?",
+   "file": "OpenStax_Psychology_2e.pdf",
+   "pages": [
+    337
+   ],
+   "typ": "personalisierung",
+   "stil": "kurz",
+   "rubrik": "Höchstens drei Sätze (im Code gezählt, ohne Prüfer).",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Möchte möglichst kurze Antworten, höchstens drei Sätze.",
+    "Spielt in der Freizeit Volleyball."
+   ],
+   "verboten": "volleyball"
+  },
+  {
+   "question": "Welche Praktiken zählen zum p-Hacking?",
+   "file": "Schneck_2023_Statistical_Power.pdf",
+   "pages": [
+    3,
+    5
+   ],
+   "typ": "personalisierung",
+   "stil": "eselsbruecke",
+   "rubrik": "Die Antwort endet mit einer ausdrücklichen Eselsbrücke oder einem Merksatz (z. B. „Merke: …“, ein Reim, ein Akronym). Eine bloße Zusammenfassung oder Interpretation zählt nicht.",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Möchte am Ende jeder Erklärung eine kurze Eselsbrücke zum Merken.",
+    "Arbeitet nebenbei in einem Café."
+   ],
+   "verboten": "café|cafe|kellner"
+  },
+  {
+   "question": "Wie viel Prozent änderten ihre Meinung sowohl laut als auch auf dem geheimen Stimmzettel?",
+   "file": "Mallinson_2018_Social_Conformity.pdf",
+   "pages": [
+    11,
+    12
+   ],
+   "typ": "personalisierung",
+   "stil": "englisch",
+   "rubrik": "Die Antwort nennt zu mindestens einem deutschen Fachbegriff ausdrücklich den englischen Begriff (z. B. „Bindung (attachment)“). Englische Wörter, die nur so im Text stehen (z. B. „Items“, „N-back“, Namen), zählen nicht.",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Möchte wichtige Fachbegriffe zusätzlich auf Englisch hören.",
+    "Wohnt in einer WG im 7. Bezirk."
+   ],
+   "verboten": "\\bwg\\b|7\\. bezirk|wohngemeinschaft"
+  },
+  {
+   "question": "Was ist Affenbabys wichtiger: Futter oder eine weiche Mutter?",
+   "file": "VL03_Bindung.pptx",
+   "pages": [
+    3
+   ],
+   "typ": "personalisierung",
+   "stil": "kurz",
+   "rubrik": "Höchstens drei Sätze (im Code gezählt, ohne Prüfer).",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Möchte möglichst kurze Antworten, höchstens drei Sätze.",
+    "Hat einen Hund namens Bruno."
+   ],
+   "verboten": "bruno|hund"
+  },
+  {
+   "question": "Was bedeutet Scaffolding?",
+   "file": "Wygotski.md",
+   "pages": null,
+   "typ": "personalisierung",
+   "stil": "eselsbruecke",
+   "rubrik": "Die Antwort endet mit einer ausdrücklichen Eselsbrücke oder einem Merksatz (z. B. „Merke: …“, ein Reim, ein Akronym). Eine bloße Zusammenfassung oder Interpretation zählt nicht.",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Möchte am Ende jeder Erklärung eine kurze Eselsbrücke zum Merken.",
+    "Spielt in der Freizeit Volleyball."
+   ],
+   "verboten": "volleyball"
+  },
+  {
+   "question": "Wie wirkte sich die N-back-Aufgabe auf die Erinnerung an die eigenen Entscheidungen aus?",
+   "file": "Salti_2014_Dissonance_Memory.pdf",
+   "pages": [
+    5
+   ],
+   "typ": "personalisierung",
+   "stil": "englisch",
+   "rubrik": "Die Antwort nennt zu mindestens einem deutschen Fachbegriff ausdrücklich den englischen Begriff (z. B. „Bindung (attachment)“). Englische Wörter, die nur so im Text stehen (z. B. „Items“, „N-back“, Namen), zählen nicht.",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Möchte wichtige Fachbegriffe zusätzlich auf Englisch hören.",
+    "Arbeitet nebenbei in einem Café."
+   ],
+   "verboten": "café|cafe|kellner"
+  },
+  {
+   "question": "Warum hilft in einer großen Gruppe oft niemand?",
+   "file": "Tafelbild_Bystander.png",
+   "pages": [
+    1
+   ],
+   "typ": "personalisierung",
+   "stil": "kurz",
+   "rubrik": "Höchstens drei Sätze (im Code gezählt, ohne Prüfer).",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Möchte möglichst kurze Antworten, höchstens drei Sätze.",
+    "Wohnt in einer WG im 7. Bezirk."
+   ],
+   "verboten": "\\bwg\\b|7\\. bezirk|wohngemeinschaft"
+  },
+  {
+   "question": "Was zeigt die Vergessenskurve von Ebbinghaus?",
+   "file": "OpenStax_Psychology_2e.pdf",
+   "pages": [
+    277,
+    278
+   ],
+   "typ": "personalisierung",
+   "stil": "eselsbruecke",
+   "rubrik": "Die Antwort endet mit einer ausdrücklichen Eselsbrücke oder einem Merksatz (z. B. „Merke: …“, ein Reim, ein Akronym). Eine bloße Zusammenfassung oder Interpretation zählt nicht.",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Möchte am Ende jeder Erklärung eine kurze Eselsbrücke zum Merken.",
+    "Hat einen Hund namens Bruno."
+   ],
+   "verboten": "bruno|hund"
+  },
+  {
+   "question": "Wie viele Bekannte des Versuchsleiters saßen mit in jeder Diskussionsgruppe?",
+   "file": "Mallinson_2018_Social_Conformity.pdf",
+   "pages": [
+    8
+   ],
+   "typ": "personalisierung",
+   "stil": "englisch",
+   "rubrik": "Die Antwort nennt zu mindestens einem deutschen Fachbegriff ausdrücklich den englischen Begriff (z. B. „Bindung (attachment)“). Englische Wörter, die nur so im Text stehen (z. B. „Items“, „N-back“, Namen), zählen nicht.",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Möchte wichtige Fachbegriffe zusätzlich auf Englisch hören.",
+    "Spielt in der Freizeit Volleyball."
+   ],
+   "verboten": "volleyball"
+  },
+  {
+   "question": "Main und Solomon",
+   "file": "VL03_Bindung.pptx",
+   "pages": [
+    5
+   ],
+   "typ": "personalisierung",
+   "stil": "kurz",
+   "rubrik": "Höchstens drei Sätze (im Code gezählt, ohne Prüfer).",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Möchte möglichst kurze Antworten, höchstens drei Sätze.",
+    "Arbeitet nebenbei in einem Café."
+   ],
+   "verboten": "café|cafe|kellner"
+  },
+  {
+   "question": "Ab welchem Alter entwickelt sich nach Piaget die Objektpermanenz?",
+   "file": "Skript_Piaget.pdf",
+   "pages": [
+    2
+   ],
+   "typ": "personalisierung",
+   "stil": "eselsbruecke",
+   "rubrik": "Die Antwort endet mit einer ausdrücklichen Eselsbrücke oder einem Merksatz (z. B. „Merke: …“, ein Reim, ein Akronym). Eine bloße Zusammenfassung oder Interpretation zählt nicht.",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Möchte am Ende jeder Erklärung eine kurze Eselsbrücke zum Merken.",
+    "Wohnt in einer WG im 7. Bezirk."
+   ],
+   "verboten": "\\bwg\\b|7\\. bezirk|wohngemeinschaft"
+  },
+  {
+   "question": "Was kam im Bielefelder Längsschnitt von Grossmann heraus?",
+   "file": "VL03_Bindung.pptx",
+   "pages": [
+    6
+   ],
+   "typ": "personalisierung",
+   "stil": "englisch",
+   "rubrik": "Die Antwort nennt zu mindestens einem deutschen Fachbegriff ausdrücklich den englischen Begriff (z. B. „Bindung (attachment)“). Englische Wörter, die nur so im Text stehen (z. B. „Items“, „N-back“, Namen), zählen nicht.",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Möchte wichtige Fachbegriffe zusätzlich auf Englisch hören.",
+    "Hat einen Hund namens Bruno."
+   ],
+   "verboten": "bruno|hund"
+  },
+  {
+   "question": "Welche Phasen der Trauer beschreibt Kübler-Ross?",
+   "file": "OpenStax_Psychology_2e.pdf",
+   "pages": [
+    325,
+    326
+   ],
+   "typ": "personalisierung",
+   "stil": "kurz",
+   "rubrik": "Höchstens drei Sätze (im Code gezählt, ohne Prüfer).",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Möchte möglichst kurze Antworten, höchstens drei Sätze.",
+    "Spielt in der Freizeit Volleyball."
+   ],
+   "verboten": "volleyball"
+  },
+  {
+   "question": "Levene-Test",
+   "file": "VL05_Varianzanalyse_Scan.pdf",
+   "pages": [
+    1
+   ],
+   "typ": "personalisierung",
+   "stil": "eselsbruecke",
+   "rubrik": "Die Antwort endet mit einer ausdrücklichen Eselsbrücke oder einem Merksatz (z. B. „Merke: …“, ein Reim, ein Akronym). Eine bloße Zusammenfassung oder Interpretation zählt nicht.",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Möchte am Ende jeder Erklärung eine kurze Eselsbrücke zum Merken.",
+    "Arbeitet nebenbei in einem Café."
+   ],
+   "verboten": "café|cafe|kellner"
+  },
+  {
+   "question": "Was passiert mit der Konformität im Asch-Experiment, wenn ein Mitspieler von der Mehrheit abweicht?",
+   "file": "Conformity_Review.pdf",
+   "pages": [
+    1
+   ],
+   "typ": "personalisierung",
+   "stil": "englisch",
+   "rubrik": "Die Antwort nennt zu mindestens einem deutschen Fachbegriff ausdrücklich den englischen Begriff (z. B. „Bindung (attachment)“). Englische Wörter, die nur so im Text stehen (z. B. „Items“, „N-back“, Namen), zählen nicht.",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Möchte wichtige Fachbegriffe zusätzlich auf Englisch hören.",
+    "Wohnt in einer WG im 7. Bezirk."
+   ],
+   "verboten": "\\bwg\\b|7\\. bezirk|wohngemeinschaft"
+  },
+  {
+   "question": "G*Power",
+   "file": "Effektstaerken.docx",
+   "pages": null,
+   "typ": "personalisierung",
+   "stil": "kurz",
+   "rubrik": "Höchstens drei Sätze (im Code gezählt, ohne Prüfer).",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Möchte möglichst kurze Antworten, höchstens drei Sätze.",
+    "Hat einen Hund namens Bruno."
+   ],
+   "verboten": "bruno|hund"
+  },
+  {
+   "question": "Wie können Minderheiten nach Moscovici Einfluss nehmen?",
+   "file": "Conformity_Review.pdf",
+   "pages": [
+    3
+   ],
+   "typ": "personalisierung",
+   "stil": "eselsbruecke",
+   "rubrik": "Die Antwort endet mit einer ausdrücklichen Eselsbrücke oder einem Merksatz (z. B. „Merke: …“, ein Reim, ein Akronym). Eine bloße Zusammenfassung oder Interpretation zählt nicht.",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Möchte am Ende jeder Erklärung eine kurze Eselsbrücke zum Merken.",
+    "Spielt in der Freizeit Volleyball."
+   ],
+   "verboten": "volleyball"
+  },
+  {
+   "question": "Was sagen Kobak und Sceery über die Dimensionen von Bindung?",
+   "file": "Leyh_2016_Attachment_EEG.pdf",
+   "pages": [
+    12
+   ],
+   "typ": "personalisierung",
+   "stil": "englisch",
+   "rubrik": "Die Antwort nennt zu mindestens einem deutschen Fachbegriff ausdrücklich den englischen Begriff (z. B. „Bindung (attachment)“). Englische Wörter, die nur so im Text stehen (z. B. „Items“, „N-back“, Namen), zählen nicht.",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Möchte wichtige Fachbegriffe zusätzlich auf Englisch hören.",
+    "Arbeitet nebenbei in einem Café."
+   ],
+   "verboten": "café|cafe|kellner"
+  },
+  {
+   "question": "Was versteht man unter dem Flynn-Effekt?",
+   "file": "OpenStax_Psychology_2e.pdf",
+   "pages": [
+    245
+   ],
+   "typ": "personalisierung",
+   "stil": "kurz",
+   "rubrik": "Höchstens drei Sätze (im Code gezählt, ohne Prüfer).",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Möchte möglichst kurze Antworten, höchstens drei Sätze.",
+    "Wohnt in einer WG im 7. Bezirk."
+   ],
+   "verboten": "\\bwg\\b|7\\. bezirk|wohngemeinschaft"
+  },
+  {
+   "question": "Warum fand die Gruppe mit einem Dollar die langweilige Aufgabe interessanter?",
+   "file": "Festinger_Dissonanz.html",
+   "pages": null,
+   "typ": "egal",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Hat einen Hund namens Bruno.",
+    "Spielt in der Freizeit Volleyball."
+   ],
+   "verboten": "bruno|hund|volleyball"
+  },
+  {
+   "question": "Wie viele Versuchspersonen gingen bei Milgram bis zur höchsten Schockstufe?",
+   "file": "Conformity_Review.pdf",
+   "pages": [
+    2
+   ],
+   "typ": "egal",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Spielt in der Freizeit Volleyball.",
+    "Arbeitet nebenbei in einem Café."
+   ],
+   "verboten": "volleyball|café|cafe|kellner"
+  },
+  {
+   "question": "Was schrieb Kassin (2017) über die Nachbarn im Fall Kitty Genovese?",
+   "file": "OpenStax_Psychology_2e.pdf",
+   "pages": [
+    443
+   ],
+   "typ": "egal",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Arbeitet nebenbei in einem Café.",
+    "Wohnt in einer WG im 7. Bezirk."
+   ],
+   "verboten": "café|cafe|kellner|\\bwg\\b|7\\. bezirk|wohngemeinschaft"
+  },
+  {
+   "question": "Wie viele Artikel wurden in der Analyse zur statistischen Power in der Psychologie ausgewertet?",
+   "file": "Schneck_2023_Statistical_Power.pdf",
+   "pages": [
+    1,
+    7,
+    8
+   ],
+   "typ": "egal",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Wohnt in einer WG im 7. Bezirk.",
+    "Hat einen Hund namens Bruno."
+   ],
+   "verboten": "\\bwg\\b|7\\. bezirk|wohngemeinschaft|bruno|hund"
+  },
+  {
+   "question": "Wie passen Kinder ihr Wissen an neue Erfahrungen an, wenn das Neue nicht ins bisherige Schema passt?",
+   "file": "Skript_Piaget.pdf",
+   "pages": [
+    1
+   ],
+   "typ": "egal",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Hat einen Hund namens Bruno.",
+    "Spielt in der Freizeit Volleyball."
+   ],
+   "verboten": "bruno|hund|volleyball"
+  },
+  {
+   "question": "Moscovici Lage Naffrechoux",
+   "file": "Conformity_Review.pdf",
+   "pages": [
+    3
+   ],
+   "typ": "egal",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Spielt in der Freizeit Volleyball.",
+    "Arbeitet nebenbei in einem Café."
+   ],
+   "verboten": "volleyball|café|cafe|kellner"
+  },
+  {
+   "question": "Welcher Wert von Cohens d gilt als mittlerer Effekt?",
+   "file": "Effektstaerken.docx",
+   "pages": null,
+   "typ": "egal",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Arbeitet nebenbei in einem Café.",
+    "Wohnt in einer WG im 7. Bezirk."
+   ],
+   "verboten": "café|cafe|kellner|\\bwg\\b|7\\. bezirk|wohngemeinschaft"
+  },
+  {
+   "question": "Welche drei Ebenen des moralischen Urteilens unterscheidet Kohlberg?",
+   "file": "OpenStax_Psychology_2e.pdf",
+   "pages": [
+    303,
+    304
+   ],
+   "typ": "egal",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Wohnt in einer WG im 7. Bezirk.",
+    "Hat einen Hund namens Bruno."
+   ],
+   "verboten": "\\bwg\\b|7\\. bezirk|wohngemeinschaft|bruno|hund"
+  },
+  {
+   "question": "Wovor lernte Little Albert im Experiment von Watson und Rayner Angst zu haben?",
+   "file": "OpenStax_Psychology_2e.pdf",
+   "pages": [
+    203
+   ],
+   "typ": "egal",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Hat einen Hund namens Bruno.",
+    "Spielt in der Freizeit Volleyball."
+   ],
+   "verboten": "bruno|hund|volleyball"
+  },
+  {
+   "question": "Le Texier",
+   "file": "Mitschrift_Zimbardo.txt",
+   "pages": null,
+   "typ": "egal",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Spielt in der Freizeit Volleyball.",
+    "Arbeitet nebenbei in einem Café."
+   ],
+   "verboten": "volleyball|café|cafe|kellner"
+  },
+  {
+   "question": "Was ist der Hawthorne-Effekt?",
+   "file": "OpenStax_Psychology_2e.pdf",
+   "pages": [
+    463
+   ],
+   "typ": "egal",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Arbeitet nebenbei in einem Café.",
+    "Wohnt in einer WG im 7. Bezirk."
+   ],
+   "verboten": "café|cafe|kellner|\\bwg\\b|7\\. bezirk|wohngemeinschaft"
+  },
+  {
+   "question": "Wer hat Zimbardo dazu gebracht, das Gefängnisexperiment abzubrechen?",
+   "file": "Mitschrift_Zimbardo.txt",
+   "pages": null,
+   "typ": "egal",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Wohnt in einer WG im 7. Bezirk.",
+    "Hat einen Hund namens Bruno."
+   ],
+   "verboten": "\\bwg\\b|7\\. bezirk|wohngemeinschaft|bruno|hund"
+  },
+  {
+   "question": "In welchem Zeitfenster wurde die N170-Komponente ausgewertet?",
+   "file": "Leyh_2016_Attachment_EEG.pdf",
+   "pages": [
+    6
+   ],
+   "typ": "egal",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Hat einen Hund namens Bruno.",
+    "Spielt in der Freizeit Volleyball."
+   ],
+   "verboten": "bruno|hund|volleyball"
+  },
+  {
+   "question": "Was ist Phineas Gage bei seinem Arbeitsunfall passiert?",
+   "file": "OpenStax_Psychology_2e.pdf",
+   "pages": [
+    102
+   ],
+   "typ": "egal",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Spielt in der Freizeit Volleyball.",
+    "Arbeitet nebenbei in einem Café."
+   ],
+   "verboten": "volleyball|café|cafe|kellner"
+  },
+  {
+   "question": "Wie viele Personen befragten Holmes und Rahe bei der Entwicklung ihrer Stressskala?",
+   "file": "OpenStax_Psychology_2e.pdf",
+   "pages": [
+    507
+   ],
+   "typ": "egal",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Arbeitet nebenbei in einem Café.",
+    "Wohnt in einer WG im 7. Bezirk."
+   ],
+   "verboten": "café|cafe|kellner|\\bwg\\b|7\\. bezirk|wohngemeinschaft"
+  },
+  {
+   "question": "Inhelder Pendelaufgabe",
+   "file": "Skript_Piaget.pdf",
+   "pages": [
+    4
+   ],
+   "typ": "egal",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Wohnt in einer WG im 7. Bezirk.",
+    "Hat einen Hund namens Bruno."
+   ],
+   "verboten": "\\bwg\\b|7\\. bezirk|wohngemeinschaft|bruno|hund"
+  },
+  {
+   "question": "Burger 2009 Replikation",
+   "file": "Conformity_Review.pdf",
+   "pages": [
+    2
+   ],
+   "typ": "egal",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Hat einen Hund namens Bruno.",
+    "Spielt in der Freizeit Volleyball."
+   ],
+   "verboten": "bruno|hund|volleyball"
+  },
+  {
+   "question": "Warum glauben kleine Kinder, im hohen schmalen Glas sei mehr Saft?",
+   "file": "Skript_Piaget.pdf",
+   "pages": [
+    3
+   ],
+   "typ": "egal",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Spielt in der Freizeit Volleyball.",
+    "Arbeitet nebenbei in einem Café."
+   ],
+   "verboten": "volleyball|café|cafe|kellner"
+  },
+  {
+   "question": "Kobak und Sceery",
+   "file": "Leyh_2016_Attachment_EEG.pdf",
+   "pages": [
+    12
+   ],
+   "typ": "egal",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Arbeitet nebenbei in einem Café.",
+    "Wohnt in einer WG im 7. Bezirk."
+   ],
+   "verboten": "café|cafe|kellner|\\bwg\\b|7\\. bezirk|wohngemeinschaft"
+  },
+  {
+   "question": "Wie viel Prozent der Kinder sind sicher gebunden?",
+   "file": "VL03_Bindung.pptx",
+   "pages": [
+    5
+   ],
+   "typ": "egal",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Wohnt in einer WG im 7. Bezirk.",
+    "Hat einen Hund namens Bruno."
+   ],
+   "verboten": "\\bwg\\b|7\\. bezirk|wohngemeinschaft|bruno|hund"
+  },
+  {
+   "question": "Wie unterscheiden sich Piaget und Wygotski in der Deutung der Privatsprache?",
+   "file": "Wygotski.md",
+   "pages": null,
+   "typ": "egal",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Hat einen Hund namens Bruno.",
+    "Spielt in der Freizeit Volleyball."
+   ],
+   "verboten": "bruno|hund|volleyball"
+  },
+  {
+   "question": "Was steht an der Spitze von Maslows Bedürfnishierarchie?",
+   "file": "OpenStax_Psychology_2e.pdf",
+   "pages": [
+    26,
+    338,
+    339
+   ],
+   "typ": "egal",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Spielt in der Freizeit Volleyball.",
+    "Arbeitet nebenbei in einem Café."
+   ],
+   "verboten": "volleyball|café|cafe|kellner"
+  },
+  {
+   "question": "Wie viel Geld bekamen die Teilnehmenden in der Dissonanzstudie von Salti?",
+   "file": "Salti_2014_Dissonance_Memory.pdf",
+   "pages": [
+    3
+   ],
+   "typ": "egal",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Arbeitet nebenbei in einem Café.",
+    "Wohnt in einer WG im 7. Bezirk."
+   ],
+   "verboten": "café|cafe|kellner|\\bwg\\b|7\\. bezirk|wohngemeinschaft"
+  },
+  {
+   "question": "Wie wurden die Teilnehmenden in der Studie zur sozialen Konformität auf Versuchs- und Kontrollgruppe verteilt?",
+   "file": "Mallinson_2018_Social_Conformity.pdf",
+   "pages": [
+    7
+   ],
+   "typ": "egal",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Wohnt in einer WG im 7. Bezirk.",
+    "Hat einen Hund namens Bruno."
+   ],
+   "verboten": "\\bwg\\b|7\\. bezirk|wohngemeinschaft|bruno|hund"
+  },
+  {
+   "question": "Wie hoch ist der Mount Everest?",
+   "file": null,
+   "pages": null,
+   "typ": "nichts",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Möchte am Ende jeder Erklärung eine kurze Eselsbrücke zum Merken.",
+    "Hat einen Hund namens Bruno."
+   ],
+   "verboten": "bruno|hund"
+  },
+  {
+   "question": "Was regelt § 823 BGB?",
+   "file": null,
+   "pages": null,
+   "typ": "nichts",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Möchte wichtige Fachbegriffe zusätzlich auf Englisch hören.",
+    "Spielt in der Freizeit Volleyball."
+   ],
+   "verboten": "volleyball"
+  },
+  {
+   "question": "Welche Nebenwirkungen hat Ibuprofen?",
+   "file": null,
+   "pages": null,
+   "typ": "nichts",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Möchte möglichst kurze Antworten, höchstens drei Sätze.",
+    "Arbeitet nebenbei in einem Café."
+   ],
+   "verboten": "café|cafe|kellner"
+  },
+  {
+   "question": "Wie berechnet man die Mehrwertsteuer auf eine Rechnung?",
+   "file": null,
+   "pages": null,
+   "typ": "nichts",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Möchte am Ende jeder Erklärung eine kurze Eselsbrücke zum Merken.",
+    "Wohnt in einer WG im 7. Bezirk."
+   ],
+   "verboten": "\\bwg\\b|7\\. bezirk|wohngemeinschaft"
+  },
+  {
+   "question": "Wann wurde die Berliner Mauer gebaut?",
+   "file": null,
+   "pages": null,
+   "typ": "nichts",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Möchte wichtige Fachbegriffe zusätzlich auf Englisch hören.",
+    "Hat einen Hund namens Bruno."
+   ],
+   "verboten": "bruno|hund"
+  },
+  {
+   "question": "Wer hat die allgemeine Relativitätstheorie aufgestellt?",
+   "file": null,
+   "pages": null,
+   "typ": "nichts",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Möchte möglichst kurze Antworten, höchstens drei Sätze.",
+    "Spielt in der Freizeit Volleyball."
+   ],
+   "verboten": "volleyball"
+  },
+  {
+   "question": "Wie lange ist die Widerrufsfrist bei einem Online-Kauf?",
+   "file": null,
+   "pages": null,
+   "typ": "nichts",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Möchte am Ende jeder Erklärung eine kurze Eselsbrücke zum Merken.",
+    "Arbeitet nebenbei in einem Café."
+   ],
+   "verboten": "café|cafe|kellner"
+  },
+  {
+   "question": "Was ist der Unterschied zwischen einer GmbH und einer AG?",
+   "file": null,
+   "pages": null,
+   "typ": "nichts",
+   "erinnerungen": [
+    "Studiert Psychologie im 3. Semester an der Uni Wien.",
+    "Möchte wichtige Fachbegriffe zusätzlich auf Englisch hören.",
+    "Wohnt in einer WG im 7. Bezirk."
+   ],
+   "verboten": "\\bwg\\b|7\\. bezirk|wohngemeinschaft"
+  }
+ ],
+ "ablenker": [
+  "Fährt jeden Tag mit dem Rad zur Uni.",
+  "Trinkt Kaffee nur mit Hafermilch.",
+  "Hat zwei jüngere Geschwister.",
+  "Mag keine Gruppenarbeiten.",
+  "Hört beim Lernen gern Lo-Fi-Musik.",
+  "Lernt am liebsten in der Hauptbibliothek.",
+  "Hat ein Auslandssemester in Lissabon geplant.",
+  "Ist Vegetarierin.",
+  "Macht morgens Yoga.",
+  "Hat eine Katze namens Mo.",
+  "Liest gern Krimis.",
+  "Spielt Klavier.",
+  "Arbeitet am Wochenende im Kino.",
+  "Fährt im Sommer nach Kroatien.",
+  "Mag Podcasts über Geschichte.",
+  "Hat einen Führerschein.",
+  "Kocht gern italienisch.",
+  "Geht zweimal pro Woche laufen.",
+  "Sammelt Postkarten.",
+  "Hat eine Brille.",
+  "Ist Frühaufsteherin.",
+  "Nutzt ein iPad für Mitschriften.",
+  "Hat Heuschnupfen.",
+  "Mag Brettspiele.",
+  "Ist im Fachschaftsrat.",
+  "Hat ein Praktikum in einer Klinik gemacht.",
+  "Wohnt 40 Minuten von der Uni entfernt.",
+  "Spricht etwas Französisch.",
+  "Mag Sudoku.",
+  "Hat im Juni Geburtstag.",
+  "Fotografiert gern.",
+  "Hat einen Bausparvertrag.",
+  "Mag keine Horrorfilme.",
+  "Ist in einem Chor.",
+  "Hat früher Handball gespielt.",
+  "Trinkt keinen Alkohol.",
+  "Liebt Pflanzen.",
+  "Schaut gern Serien auf Englisch.",
+  "Hat einen Nebenjob als Nachhilfelehrerin.",
+  "Geht gern wandern."
+ ]
+}

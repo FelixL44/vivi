@@ -127,7 +127,10 @@ EVENTS: dict[str, dict[str, Callable]] = {
         "erstes_wort_ms": _int, "gesamt_ms": _int, "quellen": _int, "belege": _int, "schnellmodus": _bool, "internet": _bool,
         "modell": _model, "anbieter": choice("lokal", *ANBIETER, other="andere"),
         "nichts_gefunden": _bool, "neustart": _bool, "abgebrochen": _bool, "fehler": _bool,
+        "erinnerungen": _int,  # wie viele Erinnerungen mitgingen (nie welche)
     },
+    "memory_added": {"quelle": choice("manuell", "automatisch")},
+    "memory_deleted": {"quelle": choice("manuell", "automatisch", "rueckgaengig")},
     "source_clicked": {"herkunft": choice("chat", "suche", "karte", "glossar", "abfrage", "internet"), "position": _int},
     "answer_rated": {"bewertung": choice("up", "down"), "grund": choice("falsch", "unvollstaendig", "falsche_quelle", "zu_langsam", "sprache")},
     "search": {"treffer": _int},

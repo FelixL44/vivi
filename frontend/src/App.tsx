@@ -397,7 +397,7 @@ export default function App() {
         <div className="min-h-0 flex-1">
           {view === 'notebooks' && (fileModule ? <Notebooks key={fileModule.id} tree={tree} module={fileModule} name={name}
             reloadTree={load} openFile={(file) => setViewing({ file })} openSource={(s) => openSource(s, 'chat', s.n)} openNote={openNote}
-            fastMode={settings?.fast_mode ?? false} setFastMode={setFastMode} web={web} onBusy={setAnswering} canRate={settings?.telemetry === true} modelLabels={settings?.model_labels} />
+            fastMode={settings?.fast_mode ?? false} setFastMode={setFastMode} web={web} onBusy={setAnswering} canRate={settings?.telemetry === true} memoryOn={settings?.memory ?? false} modelLabels={settings?.model_labels} />
             : <p className="mt-24 text-center text-gray-600">Lege zuerst links ein Modul an. Darin kannst du Notebooks für deine Themen erstellen.</p>)}
           {view === 'files' &&
             (fileModule ? (
@@ -438,6 +438,7 @@ export default function App() {
               onNoteCreated={openNote}
               reloadTree={load}
               openConnections={() => { setSettingsSection('verbindungen'); setView('settings') }}
+              memoryOn={settings?.memory ?? false}
               onBusy={setAnswering}
               canRate={settings?.telemetry === true}
               modelLabels={settings?.model_labels}

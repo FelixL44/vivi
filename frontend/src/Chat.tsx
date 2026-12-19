@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { api, byName, chatNoteText, copyText, descendants, effectiveShare, folderPaths, send, streamChat, track, type ChatModel, type ChatRow, type Message, type Notebook, type Source, type Tree, type WebSearch } from './api'
+import { api, byName, chatNoteText, copyText, descendants, effectiveShare, folderPaths, send, streamChat, track, type ChatModel, type ChatRow, type Memory, type Message, type Notebook, type Source, type Tree, type WebSearch } from './api'
 import { CardEditor, fileOptions } from './Cards'
 import { useDialog } from './Dialog'
 import { Markdown } from './Markdown'
@@ -23,9 +23,10 @@ type Props = {
   fach?: string // Fachpaket des Moduls („Jura“): sucht zusätzlich mit Beispielfragen
   reloadTree?: () => void // nach einer Freigabe im Chat
   openConnections?: () => void // Einstellungen → Verbindungen
+  memoryOn?: boolean // Erinnerungen an (FEL-189): Merken-Knopf und Hinweise
 }
 
-export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCreated, fastMode, setFastMode, web, onBusy, canRate, notebook, modelLabels, fach, reloadTree, openConnections }: Props) {
+export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCreated, fastMode, setFastMode, web, onBusy, canRate, notebook, modelLabels, fach, reloadTree, openConnections, memoryOn = false }: Props) {
   const notebookId = notebook?.id ?? null
   const [chats, setChats] = useState<ChatRow[]>([])
   const [chatId, setChatId] = useState<number | null>(null)
@@ -319,6 +320,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
       setMessages((m) => [...m, { role: 'user', content }, { role: 'assistant', content: '' }])
       await streamChat(id, content, (e) => {
         if (e.type === 'sources') update((last) => ({ ...last, sources: e.sources, model: e.model ?? last.model }))
+        if (e.type === 'memories') update((last) => ({ ...last, memories: e.items }))
         if (e.type === 'token') {
           replied = true
           waitingSince = null
@@ -507,8 +509,9 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
           )}
           {messages.map((m, i) =>
             m.role === 'user' ? (
-              <div key={i} className="ml-auto max-w-[80%] whitespace-pre-wrap rounded-lg bg-blue-600 px-4 py-2.5 text-white">
-                {m.content}
+              <div key={i} className="group ml-auto flex max-w-[80%] flex-col items-end">
+                <div className="whitespace-pre-wrap rounded-lg bg-blue-600 px-4 py-2.5 text-white">{m.content}</div>
+                {memoryOn && <RememberButton text={m.content} chatId={chatId} />}
               </div>
             ) : (
               <Answer
@@ -558,6 +561,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
           <div ref={end} />
         </div>
 
+        {memoryOn && <MemoryNotes refresh={messages.length + (busy ? 0 : 1)} />}
         {error && (
           <div role="alert" className="mx-5 mb-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-red-800">
             {error}
@@ -807,6 +811,56 @@ function ModelPicker({ models, active, disabled, onPick }: { models: ChatModel[]
   )
 }
 
+/** „Merken“ an ihrer eigenen Nachricht: legt sie unverändert als Erinnerung an. */
+function RememberButton({ text, chatId }: { text: string; chatId: number | null }) {
+  const [state, setState] = useState<'idle' | 'saved' | 'error'>('idle')
+  return (
+    <button type="button" disabled={state === 'saved'}
+      onClick={() => send('POST', '/memories', { text: text.slice(0, 300), chat_id: chatId }).then(() => setState('saved'), () => setState('error'))}
+      className={`mt-1 text-xs text-gray-500 hover:text-blue-700 ${state === 'idle' ? 'opacity-0 focus:opacity-100 group-hover:opacity-100' : ''}`}>
+      {state === 'saved' ? 'Gemerkt ✓' : state === 'error' ? 'Ging nicht, nochmal?' : 'Merken'}
+    </button>
+  )
+}
+
+/** Hinweis, wenn Vivi sich selbst etwas gemerkt (oder vergessen) hat: bestätigen oder rückgängig machen (FEL-192).
+ *  Gemerkt wird im Hintergrund etwas nach der Antwort; deshalb schaut der Hinweis eine Weile regelmäßig nach. */
+function MemoryNotes({ refresh }: { refresh: number }) {
+  const [notes, setNotes] = useState<Memory[]>([])
+  useEffect(() => {
+    let alive = true
+    let rounds = 0
+    const load = () => api<Memory[]>('/memories/neu').then((n) => { if (alive) setNotes(n) }).catch(() => {})
+    load()
+    const timer = setInterval(() => { if (++rounds > 30) clearInterval(timer); else load() }, 10_000) // ~5 min nach der letzten Antwort
+    return () => { alive = false; clearInterval(timer) }
+  }, [refresh])
+  const done = (id: number, action: Promise<unknown>) => action.finally(() => setNotes((n) => n.filter((m) => m.id !== id)))
+  if (!notes.length) return null
+  return (
+    <div role="status" className="mx-5 mb-2 space-y-1.5">
+      {notes.map((m) => (
+        <div key={m.id} className="flex flex-wrap items-center gap-2 rounded-md bg-blue-50 px-3 py-2 text-sm">
+          <span className="flex-1">
+            {m.status === 'vorschlag' ? 'Soll ich mir merken' : m.status === 'archiviert' ? 'Vivi hat vergessen' : 'Vivi hat sich gemerkt'}: „{m.text}“
+          </span>
+          {m.status === 'vorschlag' ? (
+            <>
+              <button className="rounded-full bg-blue-600 px-3 py-1 text-white hover:bg-blue-700" onClick={() => done(m.id, send('PATCH', `/memories/${m.id}`, { status: 'aktiv' }))}>Merken</button>
+              <button className="text-gray-600 underline" onClick={() => done(m.id, send('DELETE', `/memories/${m.id}`))}>Nicht merken</button>
+            </>
+          ) : (
+            <>
+              <button className="rounded-full bg-blue-600 px-3 py-1 text-white hover:bg-blue-700" onClick={() => done(m.id, send('PATCH', `/memories/${m.id}`, { gesehen: true }))}>Passt ✓</button>
+              <button className="text-gray-600 underline" onClick={() => done(m.id, send('POST', `/memories/${m.id}/undo`))}>Rückgängig</button>
+            </>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 const iconButton = 'grid h-9 w-9 shrink-0 place-items-center rounded-full text-gray-600 hover:bg-mint hover:text-ink disabled:opacity-40'
 const chip = (on: boolean) => `flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[13px] ${
   on ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-gray-200 text-gray-600 hover:border-gray-400'}`
@@ -874,6 +928,12 @@ function Answer({ message, modelName, canRate, onSource, onSaveCard, onSaveNote,
         </p>
       )}
       {message.error && <p className="mt-2 text-red-700">Die Antwort wurde abgebrochen: {message.error}</p>}
+      {message.memories && message.memories.length > 0 && (
+        <details className="mt-3 text-sm text-gray-600">
+          <summary className="cursor-pointer">Benutzte Erinnerungen: {message.memories.length}</summary>
+          <ul className="mt-1 list-disc pl-5">{message.memories.map((m) => <li key={m.id}>{m.text}</li>)}</ul>
+        </details>
+      )}
       {cited.length > 0 && (
         <>
           <p className="smallcaps mt-4 border-b border-gray-900 pb-1.5 text-gray-600">Quellen</p>

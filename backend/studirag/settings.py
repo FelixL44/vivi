@@ -79,6 +79,11 @@ DEFAULTS = {
     "auto_updates": None,  # Mac-App: beim Öffnen nach Updates suchen; None = noch nicht gefragt (updates.py)
     "update_checked": 0.0,  # wann zuletzt im Netz nachgesehen (intern, höchstens einmal am Tag)
     "update_manifest": None,  # zuletzt geladene, signierte latest.json (intern)
+    # Erinnerungen über sie (memory.py, FEL-189)
+    "memory": True,  # Erinnerungen benutzen und anlegen
+    "memory_auto": "automatisch",  # aus | fragen (erst nach ihrem OK) | automatisch (mit Rückgängig); Wahl per Eval
+    "memory_cloud": True,  # auch an Cloud-Modelle (Claude, Gemini, ChatGPT) mitgeben; pro Erinnerung „nur lokal“
+    "memory_placement": "user",  # user | system: nur für die Eval (scripts/eval_memory.py), nicht in der Oberfläche
 }
 
 router = APIRouter(prefix="/api")
@@ -128,6 +133,9 @@ class SettingsIn(BaseModel):
     onboarded: bool | None = None
     telemetry: bool | None = None
     auto_updates: bool | None = None
+    memory: bool | None = None
+    memory_auto: str | None = Field(default=None, pattern="^(aus|fragen|automatisch)$")
+    memory_cloud: bool | None = None
     confirm_reindex: bool = False  # Wechsel des Embedding-Modells bewusst bestätigen
 
 

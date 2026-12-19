@@ -17,7 +17,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import exa, fach, jobs, notebooks
+from . import exa, fach, jobs, memory, notebooks
 from .api import store
 from .db import connect
 from .providers import (
@@ -68,7 +68,8 @@ FAST_RULE = "\n- Fasse dich kurz: Kernaussage und höchstens vier weitere Sätze
 
 
 def build_messages(question: str, sources: list[dict], history: list[dict], fast: bool = False, notebook: dict | None = None,
-                   fach_name: str | None = None, web: bool = False) -> list[dict]:
+                   fach_name: str | None = None, web: bool = False, memories: list[dict] | None = None,
+                   placement: str = "user") -> list[dict]:
     context = "\n\n".join(f"[{s['n']}] {s['label']}\n{s['text']}" for s in sources)
     # Frühere Antworten bewusst nicht mitschicken: qwen2.5:7b schrieb sie bei neuen Fragen ab und ergänzte Wissen von
     # außen (Pilot 25.10.2026; Testdaten, je 5 Läufe: Wiederholung 3 → 0, erfundene Formel 5 → 0, Rückfragen 8/10 → 10/10)
@@ -82,10 +83,14 @@ def build_messages(question: str, sources: list[dict], history: list[dict], fast
     system = system_prompt(fach_name)
     if web:  # gleiche Regeln, nur die Herkunft der Quellen stimmt dann
         system = system.replace("aus ihren Unterlagen", "aus einer Internetsuche").replace(NOTHING_FOUND, WEB_NOTHING_FOUND)
+    # Erinnerungen über sie (FEL-189) in ihrer Nachricht, nicht im Systemprompt: Fachmodelle sind auf dessen Wortlaut
+    # trainiert. „system“ nur für den Vergleich in scripts/eval_memory.py.
+    about = memory.block(memories) + "\n\n" if memories else ""
+    in_system = "\n\n" + about.strip() if about and placement == "system" else ""
     return [
-        {"role": "system", "content": project + system + (FAST_RULE if fast else "")},
+        {"role": "system", "content": project + system + (FAST_RULE if fast else "") + in_system},
         # Sprache auch ganz am Ende: kleine Modelle halten sich am stärksten an das zuletzt Gelesene (Qwen → Chinesisch)
-        {"role": "user", "content": f"Quellen:\n\n{context}\n\n{asked}\n\nAntworte auf Deutsch."},
+        {"role": "user", "content": f"{'' if in_system else about}Quellen:\n\n{context}\n\n{asked}\n\nAntworte auf Deutsch."},
     ]
 
 
@@ -188,8 +193,10 @@ def create_chat(body: ChatIn, s: Store = Depends(store)):
 
 @router.get("/chats/{chat_id}")
 def get_chat(chat_id: int, s: Store = Depends(store)):
-    rows = s.conn.execute("SELECT id, role, content, sources, model, created_at FROM messages WHERE chat_id = ? ORDER BY id", (chat_id,))
-    messages = [{**dict(r), "sources": json.loads(r["sources"]) if r["sources"] else None} for r in rows]
+    rows = s.conn.execute("SELECT id, role, content, sources, model, memories, created_at FROM messages WHERE chat_id = ? ORDER BY id",
+                          (chat_id,))
+    messages = [{**dict(r), "sources": json.loads(r["sources"]) if r["sources"] else None,
+                 "memories": json.loads(r["memories"]) if r["memories"] else None} for r in rows]
     return {**_chat(s, chat_id), "messages": messages}
 
 
@@ -373,6 +380,8 @@ def ask(chat_id: int, body: MessageIn, request: Request, s: Store = Depends(stor
     chat = _chat(s, chat_id)
     book = notebooks.notebook(s, chat["notebook_id"], writable=True) if chat["notebook_id"] is not None else None
     settings = load(s.conn)
+    if (fakt := memory.explicit(body.content)) is not None:  # „Merk dir …“: sofort speichern, ohne Modell
+        return StreamingResponse(_remember(request.app, s, chat, body.content, fakt, settings), media_type="application/x-ndjson")
     chosen = short(body.model) if body.model is not None else chat["model"]
     model = chosen or _chat_model(s, settings, chat["module_id"])
     if not model:
@@ -413,11 +422,13 @@ def ask(chat_id: int, body: MessageIn, request: Request, s: Store = Depends(stor
             for n, h in enumerate(hits, 1)
         ]
     answer_model = None
+    used: list[dict] = []
     if sources:
+        used = memory.for_prompt(s.conn, settings, chat["module_id"], anbieter, request.app.state.embed, body.content, fast)
         fach_name = fach.FAECHER.get(module["fach"] or "", {}).get("name") if module else None
         # Name/Beschreibung des Notebooks gehören zu keinem freigegebenen Ordner: an Cloud-Anbieter gehen sie nicht mit
         messages = build_messages(body.content, sources, history, fast=fast, notebook=book if anbieter is None else None,
-                                  fach_name=fach_name, web=web)
+                                  fach_name=fach_name, web=web, memories=used, placement=settings["memory_placement"])
         provider = CLOUD_PROVIDERS[anbieter](settings) if anbieter else get_provider(settings)
         start = partial(provider.chat_stream, model, messages)
         answer_model = model
@@ -436,9 +447,36 @@ def ask(chat_id: int, body: MessageIn, request: Request, s: Store = Depends(stor
     question = (chat_id, body.content, chat["title"] == NEW_TITLE)
     track = partial(request.app.state.track, modell=model, anbieter=anbieter or "lokal", schnellmodus=fast, internet=web)
     return StreamingResponse(
-        _stream(request.app.state.db_path, question, sources, start, track, model=answer_model),
+        _stream(request.app.state.db_path, question, sources, start, track, model=answer_model, memories=used,
+                after=partial(memory.schedule, request.app, chat_id)),
         media_type="application/x-ndjson",
     )
+
+
+REMEMBERED = "Okay, das merke ich mir: „{fakt}“. Du findest es unter Einstellungen → Erinnerungen."
+MEMORY_OFF = "Erinnerungen sind gerade ausgeschaltet. Du kannst sie unter Einstellungen → Erinnerungen einschalten."
+
+
+def _remember(app, s: Store, chat: dict, content: str, fakt: str, settings: dict) -> Iterator[str]:
+    """„Merk dir …“: Erinnerung sofort anlegen (ohne Modell) und wie eine Antwort im Chat zeigen.
+    Alles wird hier schon gespeichert: die Verbindung der Anfrage ist beim Streamen geschlossen."""
+    memory_id = None
+    if settings["memory"]:
+        fakt = fakt[0].upper() + fakt[1:]
+        memory_id = memory.add(s.conn, fakt, quelle="manuell", chat_id=chat["id"])
+        app.state.track("memory_added", quelle="manuell")
+        reply = REMEMBERED.format(fakt=fakt.rstrip(". "))
+    else:
+        reply = MEMORY_OFF
+    with s.conn:
+        s.conn.execute("INSERT INTO messages (chat_id, role, content, memory_checked) VALUES (?, 'user', ?, 1)", (chat["id"], content))
+        message_id = s.conn.execute("INSERT INTO messages (chat_id, role, content) VALUES (?, 'assistant', ?)", (chat["id"], reply)).lastrowid
+        if chat["title"] == NEW_TITLE:
+            s.conn.execute("UPDATE chats SET title = ? WHERE id = ?", (content[:80], chat["id"]))
+    lines = [_line(type="sources", sources=[], model=None)]
+    if memory_id is not None:
+        lines.append(_line(type="memory_saved", id=memory_id, text=fakt))
+    return iter([*lines, _line(type="token", text=reply), _line(type="done", message_id=message_id, model=None)])
 
 
 def _chat_model(s: Store, settings: dict, module_id: int | None) -> str:
@@ -492,6 +530,8 @@ def _stream(
     track: Callable[..., object] = lambda *a, **k: None,
     *,
     model: str | None = None,
+    memories: list[dict] | None = None,
+    after: Callable[[], object] = lambda: None,
 ) -> Iterator[str]:
     """Erst die gefundenen Stellen (sofort), dann die Antwort.
 
@@ -513,12 +553,14 @@ def _stream(
         saved = True
         return _execute(
             db_path,
-            "INSERT INTO messages (chat_id, role, content, sources, model) VALUES (?, 'assistant', ?, ?, ?)",
-            (chat_id, text, json.dumps(sources, ensure_ascii=False), model),
+            "INSERT INTO messages (chat_id, role, content, sources, model, memories) VALUES (?, 'assistant', ?, ?, ?, ?)",
+            (chat_id, text, json.dumps(sources, ensure_ascii=False), model, json.dumps(memories, ensure_ascii=False) if memories else None),
         )
 
     try:
         yield _line(type="sources", sources=sources, model=model)
+        if memories:
+            yield _line(type="memories", items=memories)
         for attempt in (1, 2):
             tokens = start()  # Verbindungs- und Modellfehler fallen hier auf, noch vor dem ersten Wort
             for text in _stop_after_nothing_found(tokens) if sources else tokens:
@@ -553,8 +595,10 @@ def _stream(
         track(
             "chat_answer", **outcome, quellen=len(sources), belege=len(set(re.findall(r"\[(\d+)\]", text))),
             nichts_gefunden=text.startswith((NOTHING_FOUND, WEB_NOTHING_FOUND)), gesamt_ms=round((time.monotonic() - began) * 1000),
-            erstes_wort_ms=round((first - began) * 1000) if first else None,
+            erstes_wort_ms=round((first - began) * 1000) if first else None, erinnerungen=len(memories or []),
         )  # fmt: skip
+        if asked:
+            after()  # Erinnerungen: ihre neue Nachricht später im Hintergrund prüfen
 
 
 def _stop_after_nothing_found(tokens: Iterator[str]) -> Iterator[str]:
