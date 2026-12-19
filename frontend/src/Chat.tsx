@@ -36,6 +36,21 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
   const [pending, setPending] = useState<{ model: ChatModel; kind: 'connect' | 'share' } | null>(null)
   const [shareIds, setShareIds] = useState<number[]>([])
   const [input, setInput] = useState('')
+  const [listHidden, setListHidden] = useState(() => localStorage.getItem('vivi-chatliste') === 'aus')
+  const [chatQuery, setChatQuery] = useState('')
+  useEffect(() => {
+    localStorage.setItem('vivi-chatliste', listHidden ? 'aus' : 'an')
+  }, [listHidden])
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === '\\') {
+        e.preventDefault()
+        setListHidden((h) => !h)
+      }
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [])
   // Aus dem Chat angehängte Dateien: liegen danach normal im Modul (bzw. Eingang/Notebook), der Chip zeigt, ob sie eingelesen sind
   const [attached, setAttached] = useState<number[]>([])
   const fileInput = useRef<HTMLInputElement>(null)
@@ -346,42 +361,73 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
       ? `Ordner ${paths.get(current.folder_id)}`
       : moduleName
     : null
-  const localModels = chatModels.filter((m) => m.anbieter === null)
-  const cloudGroups = Array.from(
-    chatModels.reduce((acc, m) => {
-      if (m.anbieter) acc.set(m.anbieter, { label: m.anbieter_label ?? m.anbieter, items: [...(acc.get(m.anbieter)?.items ?? []), m] })
-      return acc
-    }, new Map<string, { label: string; items: ChatModel[] }>()).values(),
-  )
+  const isCloudModel = (id: string) => Boolean(chatModels.find((m) => m.model === id)?.anbieter) || id.startsWith('claude/')
+  const q = chatQuery.trim().toLocaleLowerCase('de')
+  const shownChats = q ? chats.filter((c) => c.title.toLocaleLowerCase('de').includes(q)) : chats
 
   return (
     <div className="flex h-full min-h-0 gap-6">
-      {notebookId === null && <aside className="flex w-60 shrink-0 flex-col">
-        <button disabled={busy} onClick={newChat} className="mb-3 rounded-full bg-blue-600 px-3 py-2 font-medium text-white hover:bg-blue-700 disabled:opacity-50">
-          + Neuer Chat
-        </button>
+      {notebookId === null && !listHidden && <aside className="flex w-72 shrink-0 flex-col">
+        <div className="mb-2 flex items-center gap-0.5">
+          <label className="flex min-w-0 flex-1 items-center gap-2 rounded-sm px-2 py-1.5 text-gray-500 focus-within:bg-white focus-within:shadow-sm">
+            <Icon name="search" scale={1.5} />
+            <input value={chatQuery} onChange={(e) => setChatQuery(e.target.value)} placeholder="Chats durchsuchen" aria-label="Chats durchsuchen"
+              className="min-w-0 flex-1 bg-transparent text-sm text-gray-900 outline-none placeholder:text-gray-500" />
+          </label>
+          <button disabled={busy} onClick={newChat} aria-label="Neuer Chat" title="Neuer Chat" className={iconButton}><Icon name="compose" /></button>
+          <button onClick={() => setListHidden(true)} aria-label="Chatliste ausblenden" title="Chatliste ausblenden (⌘\)" className={iconButton}><Icon name="sidebar" /></button>
+        </div>
         <nav aria-label="Chats" className="min-h-0 flex-1 overflow-auto">
-          {chats.length === 0 && <p className="px-2 text-sm text-gray-500">Noch keine Chats in „{moduleName}“.</p>}
-          {chats.map((c) => (
-            <div key={c.id} className={`group flex items-center rounded-md ${c.id === chatId ? 'bg-blue-50' : 'hover:bg-gray-100'}`}>
-              <button disabled={busy} onClick={() => openChat(c.id).catch((e) => setError(e.message))} aria-current={c.id === chatId} className="min-w-0 flex-1 truncate px-3 py-2 text-left disabled:opacity-50">
-                {c.title}
-              </button>
-              <button
-                disabled={busy}
-                onClick={() => removeChat(c)}
-                aria-label={`Chat „${c.title}“ löschen`}
-                className="px-2 text-gray-400 opacity-0 hover:text-red-700 group-hover:opacity-100 focus:opacity-100"
-              >
-                ✕
-              </button>
-            </div>
-          ))}
+          {chats.length === 0 && <p className="px-3 text-sm text-gray-500">Noch keine Chats in „{moduleName}“.</p>}
+          {chats.length > 0 && shownChats.length === 0 && <p className="px-3 text-sm text-gray-500">Kein Chat passt zu „{chatQuery.trim()}“.</p>}
+          {shownChats.map((c, i) => {
+            const at = c.last_at ?? c.created_at
+            const group = whenGroup(at)
+            const model = c.last_model ?? c.model
+            const moduleLabel = c.module_id === null ? 'Alle Module' : paths.get(c.module_id) ?? ''
+            const area = c.file_ids !== null ? `${c.file_ids.length} ${c.file_ids.length === 1 ? 'Datei' : 'Dateien'}`
+              : c.folder_id !== null ? `Ordner ${tree.folders.find((f) => f.id === c.folder_id)?.name ?? ''}`
+              : c.module_id !== null ? 'Ganzes Modul' : 'Alle Module'
+            return (
+              <div key={c.id}>
+                {(i === 0 || whenGroup(shownChats[i - 1].last_at ?? shownChats[i - 1].created_at) !== group) && (
+                  <p className="smallcaps mx-3 mb-1 mt-3 text-gray-500 first:mt-0">{group}</p>
+                )}
+                <div className={`group relative mb-0.5 rounded-md ${c.id === chatId ? 'bg-white shadow-sm' : 'hover:bg-gray-100'}`}>
+                  <button disabled={busy} onClick={() => openChat(c.id).catch((e) => setError(e.message))} aria-current={c.id === chatId}
+                    className="block w-full px-3 py-2.5 text-left disabled:opacity-50">
+                    <span className="flex items-center gap-2 text-[13px] text-gray-500">
+                      <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-sm font-mono text-[10px] font-semibold ${BADGES[(c.module_id ?? 0) % BADGES.length]}`}>
+                        {initials(moduleLabel)}
+                      </span>
+                      <span className="min-w-0 truncate">{moduleLabel}</span>
+                      <span className="ml-auto shrink-0 tabular-nums group-hover:invisible">{ago(at)}</span>
+                    </span>
+                    <span className="my-1 block truncate font-medium">{c.title}</span>
+                    <span className="flex items-center gap-2 text-xs text-gray-500">
+                      <span className="min-w-0 truncate">{area}</span>
+                      {model && <span className="ml-auto flex shrink-0 items-center gap-1.5"><ModelDot cloud={isCloudModel(model)} />{formatModel(model)}</span>}
+                    </span>
+                  </button>
+                  <button disabled={busy} onClick={() => removeChat(c)} aria-label={`Chat „${c.title}“ löschen`}
+                    className="absolute right-2 top-2 px-1 text-gray-400 opacity-0 hover:text-red-700 group-hover:opacity-100 focus:opacity-100">
+                    <Icon name="close" scale={1.5} />
+                  </button>
+                </div>
+              </div>
+            )
+          })}
         </nav>
       </aside>}
 
       <section className="flex min-w-0 flex-1 flex-col rounded-lg border border-gray-200 bg-white">
         <header className="flex flex-wrap items-center gap-3 border-b border-gray-200 px-5 py-3">
+          {notebookId === null && listHidden && (
+            <div className="-ml-2 flex">
+              <button onClick={() => setListHidden(false)} aria-label="Chatliste einblenden" title="Chatliste einblenden (⌘\)" className={iconButton}><Icon name="sidebar" /></button>
+              <button disabled={busy} onClick={newChat} aria-label="Neuer Chat" title="Neuer Chat" className={iconButton}><Icon name="compose" /></button>
+            </div>
+          )}
           <h2 className="mr-auto text-lg font-semibold">{current?.title ?? 'Neuer Chat'}</h2>
           {fach && <span className="tag text-gray-700" title="Sucht zusätzlich mit dem Fachpaket (Gesetze und Beispielfragen)">Fach: {fach}</span>}
           {notebookId !== null && <>
@@ -577,39 +623,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
                 </button>
               )}
               <span className="flex-1" />
-              {chatModels.length > 0 && (
-                <label className="relative flex items-center rounded-full text-gray-700 hover:bg-gray-100 focus-within:outline-2 focus-within:outline-blue-500">
-                  <select
-                    aria-label="Modell"
-                    disabled={busy}
-                    value={activeModel?.model ?? ''}
-                    onChange={(e) => pickModel(e.target.value)}
-                    className="max-w-52 cursor-pointer appearance-none truncate bg-transparent py-1.5 pl-3 pr-7 text-[13px] font-medium outline-none disabled:opacity-50"
-                  >
-                    {cloudGroups.length > 0 ? (
-                      <>
-                        {localModels.length > 0 && (
-                          <optgroup label="Lokal">
-                            {localModels.map((m) => <option key={m.model} value={m.model}>{m.label}</option>)}
-                          </optgroup>
-                        )}
-                        {cloudGroups.map((g) => (
-                          <optgroup key={g.label} label={g.label.split(' (')[0]}>
-                            {g.items.map((m) => (
-                              <option key={m.model} value={m.model}>
-                                {m.label}{!m.connected ? ' · verbinden' : !m.allowed ? ' · nicht freigegeben' : ''}
-                              </option>
-                            ))}
-                          </optgroup>
-                        ))}
-                      </>
-                    ) : (
-                      localModels.map((m) => <option key={m.model} value={m.model}>{m.label}</option>)
-                    )}
-                  </select>
-                  <Icon name="chevronDown" scale={1} className="pointer-events-none absolute right-3" />
-                </label>
-              )}
+              {chatModels.length > 0 && <ModelPicker models={chatModels} active={activeModel} disabled={busy} onPick={pickModel} />}
               <button type="button" onClick={toggleMic} disabled={mic === 'busy'} aria-pressed={mic === 'rec'}
                 aria-label={mic === 'rec' ? 'Aufnahme beenden' : 'Frage einsprechen'} title="Frage einsprechen (wird auf diesem Rechner abgeschrieben)"
                 className={`${iconButton} ${mic === 'rec' ? 'animate-pulse bg-red-50 text-red-800' : ''}`}>
@@ -683,6 +697,112 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
         />
       )}
       {dialog}
+    </div>
+  )
+}
+
+const BADGES = ['bg-blue-50 text-blue-700', 'bg-green-50 text-green-700', 'bg-amber-50 text-amber-900', 'bg-gray-100 text-gray-700']
+const initials = (name: string) => {
+  const words = name.split(/\s+/).filter(Boolean)
+  return (words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2)).toUpperCase()
+}
+const sinceMs = (utc: string) => Date.now() - Date.parse(utc.replace(' ', 'T') + (utc.endsWith('Z') ? '' : 'Z')) // SQLite: UTC ohne Zone
+
+function ago(utc: string) {
+  const min = Math.round(sinceMs(utc) / 60000)
+  if (min < 1) return 'jetzt'
+  if (min < 60) return `${min} Min.`
+  const h = Math.round(min / 60)
+  if (h < 24) return `${h} Std.`
+  const d = Math.round(h / 24)
+  return d < 14 ? `${d} T.` : d < 60 ? `${Math.round(d / 7)} Wo.` : `${Math.round(d / 30)} Mon.`
+}
+
+function whenGroup(utc: string) {
+  const at = new Date(Date.now() - sinceMs(utc))
+  if (at.toDateString() === new Date().toDateString()) return 'Heute'
+  return sinceMs(utc) < 7 * 86_400_000 ? 'Diese Woche' : 'Älter'
+}
+
+const ModelDot = ({ cloud }: { cloud: boolean }) => <span aria-hidden className={`h-2 w-2 shrink-0 rounded-[2px] ${cloud ? 'bg-amber-600' : 'bg-mint'}`} />
+
+/** Modellwahl am Eingabefeld: aufklappendes Fenster mit Suche, lokale Modelle zuerst, dann je Cloud-Anbieter. */
+function ModelPicker({ models, active, disabled, onPick }: { models: ChatModel[]; active?: ChatModel; disabled: boolean; onPick: (model: string) => void }) {
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !box.current?.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('mousedown', close)
+    document.addEventListener('keydown', close)
+    return () => {
+      document.removeEventListener('mousedown', close)
+      document.removeEventListener('keydown', close)
+    }
+  }, [open])
+
+  const q = query.trim().toLocaleLowerCase('de')
+  const matches = (m: ChatModel) => !q || `${m.label} ${m.model}`.toLocaleLowerCase('de').includes(q)
+  const groups = new Map<string, ChatModel[]>([['Lokal', []]])
+  for (const m of models.filter(matches)) {
+    // Gruppe nach Modellfamilie („Claude Sonnet“ → „Claude“), so wie die Modelle im Chat heißen
+    const key = m.anbieter ? m.label.split(' ')[0] : 'Lokal'
+    groups.set(key, [...(groups.get(key) ?? []), m])
+  }
+  const tag = (m: ChatModel) => !m.connected ? 'verbinden' : !m.allowed ? 'nicht freigegeben'
+    : m.coverage?.partial ? `${m.coverage.shared} von ${m.coverage.total} ${m.coverage.unit}` : null
+
+  return (
+    <div ref={box} className="relative">
+      <button type="button" disabled={disabled} aria-haspopup="listbox" aria-expanded={open} aria-label={`Modell: ${active?.label ?? 'keins'}`}
+        onClick={() => {
+          setOpen(!open)
+          setQuery('')
+        }}
+        className={`flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50 ${open ? 'bg-gray-100' : ''}`}>
+        {active && <ModelDot cloud={Boolean(active.anbieter)} />}
+        <span className="max-w-44 truncate">{active?.label ?? 'Modell wählen'}</span>
+        <Icon name="chevronDown" scale={1} />
+      </button>
+      {open && (
+        <div className="absolute bottom-full right-0 z-20 mb-2 w-80 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-xl">
+          <label className="flex items-center gap-2 border-b border-gray-200 px-3 py-2.5 text-gray-500">
+            <Icon name="search" scale={1.5} />
+            <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Modell suchen …" aria-label="Modell suchen"
+              className="min-w-0 flex-1 bg-transparent text-sm text-gray-900 outline-none placeholder:text-gray-500" />
+          </label>
+          <div role="listbox" aria-label="Modell" className="max-h-[min(30rem,65vh)] overflow-auto">
+            {[...groups].filter(([, items]) => items.length > 0).map(([label, items]) => (
+              <div key={label} className="border-b border-dotted border-gray-200 p-1.5 last:border-0">
+                <p className="smallcaps px-2 pb-1 pt-1.5 text-gray-500">{label}</p>
+                {items.map((m) => {
+                  const on = m.model === active?.model
+                  return (
+                    <button key={m.model} type="button" role="option" aria-selected={on}
+                      onClick={() => {
+                        onPick(m.model)
+                        setOpen(false)
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-sm px-2 py-2 text-left hover:bg-blue-50 focus-visible:bg-blue-50 focus-visible:outline-none">
+                      <ModelDot cloud={Boolean(m.anbieter)} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm">{m.label}</span>
+                        {!m.anbieter && m.label !== m.model && <span className="block truncate text-xs text-gray-500">{m.model}</span>}
+                      </span>
+                      {tag(m) && <span className="tag text-gray-500">{tag(m)}</span>}
+                      <Icon name="check" scale={1.5} className={on ? 'text-blue-600' : 'invisible'} />
+                    </button>
+                  )
+                })}
+              </div>
+            ))}
+            {models.every((m) => !matches(m)) && <p className="px-3 py-3 text-sm text-gray-500">Kein Modell passt zu „{query.trim()}“.</p>}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

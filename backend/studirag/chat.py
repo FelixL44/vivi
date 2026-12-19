@@ -157,7 +157,13 @@ def _scope(s: Store, folder_id: int | None) -> tuple[int | None, int | None]:
 
 @router.get("/chats")
 def list_chats(s: Store = Depends(store)):
-    return _with_files(s, s.conn.execute("SELECT * FROM chats ORDER BY id DESC").fetchall())
+    # Für die Chatliste: zuletzt benutzt zuerst, mit Zeit der letzten Nachricht und dem Modell der letzten Antwort
+    return _with_files(s, s.conn.execute("""
+        SELECT c.*, COALESCE(MAX(m.created_at), c.created_at) AS last_at,
+               (SELECT model FROM messages WHERE chat_id = c.id AND role = 'assistant' AND model IS NOT NULL
+                ORDER BY id DESC LIMIT 1) AS last_model
+        FROM chats c LEFT JOIN messages m ON m.chat_id = c.id
+        GROUP BY c.id ORDER BY last_at DESC, c.id DESC""").fetchall())
 
 
 @router.post("/chats")

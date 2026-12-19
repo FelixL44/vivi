@@ -88,7 +88,8 @@ export function descendants(folders: Folder[], id: number): Folder[] {
   return kids.flatMap((k) => [k, ...descendants(folders, k.id)])
 }
 export type Message = { id?: number | null; role: 'user' | 'assistant'; content: string; sources?: Source[] | null; model?: string | null; error?: string }
-export type ChatRow = { id: number; module_id: number | null; folder_id: number | null; file_ids: number[] | null; notebook_id: number | null; model: string | null; title: string; created_at: string }
+export type ChatRow = { id: number; module_id: number | null; folder_id: number | null; file_ids: number[] | null; notebook_id: number | null; model: string | null; title: string; created_at: string
+  last_at?: string; last_model?: string | null } // nur in der Liste: letzte Nachricht (UTC), Modell der letzten Antwort
 export type Notebook = {
   id: number; module_id: number; name: string; description: string; archived: boolean; created_at: string
   source_count?: number; note_count?: number

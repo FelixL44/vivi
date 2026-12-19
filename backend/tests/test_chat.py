@@ -8,6 +8,7 @@ import pytest
 
 from conftest import folder, upload
 from studirag import chat, providers, search
+from studirag.db import connect
 from studirag.providers import ProviderError
 from test_providers import lines
 
@@ -282,6 +283,18 @@ def test_chats_can_be_listed_renamed_rescoped_and_deleted(c):
     assert [ch["id"] for ch in c.get("/api/chats").json()] == [chat_id]
     assert c.delete(f"/api/chats/{chat_id}").status_code == 200
     assert c.get(f"/api/chats/{chat_id}").status_code == 404
+
+
+def test_chat_list_shows_last_used_first_with_time_and_model(c):
+    module = folder(c, "Entwicklungspsychologie")
+    older, newer = new_chat(c, module)["id"], new_chat(c, module)["id"]
+    ask(c, older, "Wann entwickelt sich Objektpermanenz?")
+    with connect(c.app.state.db_path) as conn:  # die Antwort ist eine Minute jünger als der leere Chat
+        conn.execute("UPDATE messages SET created_at = datetime('now', '+1 minute') WHERE chat_id = ?", (older,))
+    listed = c.get("/api/chats").json()
+    assert [ch["id"] for ch in listed] == [older, newer]
+    assert listed[0]["last_model"] == "qwen2.5:7b" and listed[1]["last_model"] is None
+    assert listed[0]["last_at"] > listed[1]["last_at"]
 
 
 def test_deleting_a_module_deletes_its_chats(c):
