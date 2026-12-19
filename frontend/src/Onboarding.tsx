@@ -1,14 +1,17 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { api, send, type Settings, type SetupStatus } from './api'
 import type { LearnTab, View } from './App'
+import type { SettingsSection } from './Settings'
 
-export type Stage = 'hello' | 'consent' | 'updates' | 'speed' | 'setup' | 'tour'
+export type Stage = 'hello' | 'consent' | 'updates' | 'speed' | 'setup' | 'tour' | 'news'
+/** Stand des Rundgangs. Neue Schritte bekommen `since: TOUR_VERSION`; wer einen älteren gesehen hat, bekommt sie einmal als „Neu in Vivi“. */
+export const TOUR_VERSION = 2
 type Mood = 'idle' | 'talk' | 'happy' | 'idea' | 'think' | 'nod' | 'surprised' | 'angry' | 'sad'
 type Props = {
   stage: Stage
   settings: Settings
   onSaved: (s: Settings) => void
-  go: (view: View, tab?: LearnTab) => void
+  go: (view: View, tab?: LearnTab, section?: SettingsSection) => void
   onClose: () => void
 }
 
@@ -31,7 +34,7 @@ export function Onboarding({ stage: first, settings, onSaved, go, onClose }: Pro
   const [stage, setStage] = useState(first)
 
   async function finish() {
-    if (!settings.onboarded) onSaved(await send<Settings>('PUT', '/settings', { onboarded: true }))
+    if (!settings.onboarded || settings.tour_version < TOUR_VERSION) onSaved(await send<Settings>('PUT', '/settings', { onboarded: true, tour_version: TOUR_VERSION }))
     go('files')
     onClose()
   }
@@ -46,7 +49,9 @@ export function Onboarding({ stage: first, settings, onSaved, go, onClose }: Pro
   if (stage === 'updates') return <AskUpdates onSaved={onSaved} next={alone ? onClose : toSetup} />
   if (stage === 'speed') return <AskSpeed onSaved={onSaved} next={() => setStage('setup')} />
   if (stage === 'setup') return <Setup name={settings.user_name} next={() => setStage('tour')} skip={finish} />
-  return <Tour name={settings.user_name} go={go} done={finish} />
+  // tour_version 0 = vor dieser Zählung eingerichtet, kannte also Rundgang 1
+  if (stage === 'news') return <Tour title="Neu in Vivi" steps={[...STEPS.filter((s) => (s.since ?? 1) > Math.max(settings.tour_version, 1)), NEWS_END]} name={settings.user_name} go={go} done={finish} />
+  return <Tour title="Vivi" steps={STEPS} name={settings.user_name} go={go} done={finish} />
 }
 
 function Modal({ label, children }: { label: string; children: ReactNode }) {
@@ -334,7 +339,7 @@ function Check({ ok, busy, label, hint, progress }: { ok: boolean; busy?: boolea
   )
 }
 
-type Step = { view: View; tab?: LearnTab; target?: string; mood: Mood; text: (name: string) => string }
+type Step = { view: View; tab?: LearnTab; section?: SettingsSection; target?: string; mood: Mood; since?: number; text: (name: string) => string }
 
 // target = data-tour-Attribut des Elements, das hervorgehoben wird
 const STEPS: Step[] = [
@@ -357,7 +362,23 @@ const STEPS: Step[] = [
     target: 'nav-chat',
     mood: 'talk',
     text: () =>
-      'Im Chat beantworte ich deine Fragen, und zwar nur aus deinen Unterlagen. Die kleinen Zahlen hinter meinen Sätzen sind die Belege: Ein Klick öffnet die Datei genau an der Stelle. Dauert es dir zu lange, schalte oben den Schnellmodus ein.',
+      'Im Chat beantworte ich deine Fragen, und zwar nur aus deinen Unterlagen. Die kleinen Zahlen hinter meinen Sätzen sind die Belege: Ein Klick öffnet die Datei genau an der Stelle.',
+  },
+  {
+    view: 'chat',
+    target: 'composer',
+    mood: 'idea',
+    since: 2,
+    text: () =>
+      'Unten schreibst du deine Frage. Mit der Büroklammer hängst du eine Datei an, sie landet im passenden Ordner. Mit dem Mikrofon sprichst du die Frage ein, ich schreibe sie hier auf deinem Laptop ab. Dauert dir eine Antwort zu lange, schalte „Schnell“ ein.',
+  },
+  {
+    view: 'chat',
+    target: 'model-picker',
+    mood: 'talk',
+    since: 2,
+    text: () =>
+      'Hier wählst du, wer antwortet. Standard bin ich, mit einem Sprachmodell auf deinem Laptop. Hast du Claude, Gemini oder ChatGPT verbunden, kannst du sie hier wählen. Sie sehen nur Ausschnitte aus Ordnern, die du für sie freigegeben hast.',
   },
   {
     view: 'chat',
@@ -390,10 +411,29 @@ const STEPS: Step[] = [
   },
   {
     view: 'settings',
+    section: 'erinnerungen',
+    target: 'settings-erinnerungen',
+    mood: 'nod',
+    since: 2,
+    text: () =>
+      'Ich merke mir, was du mir über dich erzählst, zum Beispiel wann deine Prüfung ist oder dass du Eselsbrücken magst. Sagst du „Merk dir …“, speichere ich es sofort. Hier siehst du alles, was ich mir gemerkt habe, und kannst es ändern oder löschen.',
+  },
+  {
+    view: 'settings',
+    section: 'verbindungen',
+    target: 'settings-verbindungen',
+    mood: 'idea',
+    since: 2,
+    text: () =>
+      'Unter „Verbindungen“ kannst du mehr anschließen, wenn du magst: Claude, Gemini oder ChatGPT mit deinem eigenen Abo, Exa für die Internetsuche, Groq zum schnellen Abschreiben eigener Aufnahmen und dein Uni-Moodle. Jede Kachel führt dich Schritt für Schritt. Nötig ist nichts davon: Ohne Verbindung bleibt alles auf deinem Laptop.',
+  },
+  {
+    view: 'settings',
+    section: 'allgemein',
     target: 'nav-settings',
     mood: 'talk',
     text: () =>
-      'Unter dem Zahnrad findest du die Einstellungen: hell oder dunkel, deinen Namen und welches Sprachmodell ich benutze. Dort kannst du diesen Rundgang auch noch einmal starten.',
+      'Unter dem Zahnrad findest du auch alles andere: hell oder dunkel, deinen Namen und welches Sprachmodell ich benutze. Dort kannst du diesen Rundgang noch einmal starten.',
   },
   {
     view: 'files',
@@ -402,14 +442,21 @@ const STEPS: Step[] = [
   },
 ]
 
-function Tour({ name, go, done }: { name: string; go: Props['go']; done: () => void }) {
+// Schluss von „Neu in Vivi“ (nach einem Update)
+const NEWS_END: Step = {
+  view: 'chat',
+  mood: 'happy',
+  text: (name) => `Das war alles Neue${name ? `, ${name}` : ''}! Den ganzen Rundgang kannst du jederzeit unter Einstellungen → Allgemein noch einmal starten.`,
+}
+
+function Tour({ title, steps, name, go, done }: { title: string; steps: Step[]; name: string; go: Props['go']; done: () => void }) {
   const [index, setIndex] = useState(0)
   const [rect, setRect] = useState<DOMRect | null>(null)
-  const step = STEPS[index]
-  const last = index === STEPS.length - 1
+  const step = steps[index]
+  const last = index === steps.length - 1
 
   useEffect(() => {
-    go(step.view, step.tab)
+    go(step.view, step.tab, step.section)
     const measure = () => setRect(step.target ? (document.querySelector(`[data-tour="${step.target}"]`)?.getBoundingClientRect() ?? null) : null)
     const timer = setTimeout(measure, 50) // erst messen, wenn die neue Ansicht steht
     window.addEventListener('resize', measure)
@@ -439,9 +486,9 @@ function Tour({ name, go, done }: { name: string; go: Props['go']; done: () => v
         <div className="flex items-center gap-3">
           <Vivi mood={step.mood} className="h-16 shrink-0" />
           <div>
-            <p className="font-semibold">Vivi</p>
+            <p className="font-semibold">{title}</p>
             <p className="text-sm text-gray-500">
-              {index + 1} von {STEPS.length}
+              {index + 1} von {steps.length}
             </p>
           </div>
         </div>
@@ -468,7 +515,7 @@ function Tour({ name, go, done }: { name: string; go: Props['go']; done: () => v
   )
 }
 
-const CARD = { width: 352, height: 280 } // ungefähr; reicht, um die Karte im Fenster zu halten
+const CARD = { width: 352, height: 340 } // ungefähr (längster Schritt); reicht, um die Karte im Fenster und neben dem Ziel zu halten
 
 /** Rechts neben schmalen Zielen (Seitenleiste), sonst darunter oder darüber; ohne Ziel in der Mitte. */
 function place(rect: DOMRect | null): CSSProperties {

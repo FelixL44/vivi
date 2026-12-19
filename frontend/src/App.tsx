@@ -9,7 +9,7 @@ import { Glossary } from './Glossary'
 import { Inbox } from './Inbox'
 import { Notes } from './Notes'
 import { Notebooks } from './Notebooks'
-import { Onboarding, type Stage } from './Onboarding'
+import { Onboarding, TOUR_VERSION, type Stage } from './Onboarding'
 import { Quiz } from './Quiz'
 import { setSound } from './reward'
 import { Search } from './Search'
@@ -69,6 +69,7 @@ export default function App() {
         if (!s.onboarded) setOnboarding('hello') // erster Start: Vivi stellt sich vor
         else if (s.telemetry === null) setOnboarding('consent') // nach einem Update: einmal nach der Statistik fragen
         else if (s.updates_managed && s.auto_updates === null) setOnboarding('updates') // erste Mac-App nach ZIP: einmal fragen
+        else if (s.tour_version < TOUR_VERSION) setOnboarding('news') // nach einem Update: einmal die neuen Schritte des Rundgangs
         else askFeedback('start')
       })
       .catch((e) => setError(e.message))
@@ -486,9 +487,10 @@ export default function App() {
           stage={onboarding}
           settings={settings}
           onSaved={setSettings}
-          go={(v, tab) => {
+          go={(v, tab, section) => {
             setView(v)
             if (tab) setLearnTab(tab)
+            if (section) setSettingsSection(section)
           }}
           onClose={() => setOnboarding(null)}
         />

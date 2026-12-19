@@ -42,6 +42,7 @@ export function SettingsPage({ tree, settings, busy, onSaved, reloadTree, onTour
         {visible.map(([id, label]) => (
           <button
             key={id}
+            data-tour={`settings-${id}`}
             onClick={() => setSection(id)}
             aria-current={current === id ? 'page' : undefined}
             className={`block w-full border-b border-dotted border-gray-300 px-3 py-2 text-left ${current === id ? 'border-l-2 border-l-blue-600 bg-blue-50 font-medium text-blue-700' : 'hover:bg-gray-100'}`}

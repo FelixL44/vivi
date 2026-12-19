@@ -568,6 +568,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
           </div>
         )}
         <form
+          data-tour="composer"
           className="px-5 pb-4 pt-2"
           onSubmit={(e) => {
             e.preventDefault()
@@ -760,7 +761,7 @@ function ModelPicker({ models, active, disabled, onPick }: { models: ChatModel[]
     : m.coverage?.partial ? `${m.coverage.shared} von ${m.coverage.total} ${m.coverage.unit}` : null
 
   return (
-    <div ref={box} className="relative">
+    <div ref={box} data-tour="model-picker" className="relative">
       <button type="button" disabled={disabled} aria-haspopup="listbox" aria-expanded={open} aria-label={`Modell: ${active?.label ?? 'keins'}`}
         onClick={() => {
           setOpen(!open)

@@ -69,6 +69,7 @@ DEFAULTS = {
     "sound": "retro",  # Ton bei richtigen Antworten und geschafften Runden (frontend/src/reward.ts); off = aus
     "user_name": "",  # so spricht Vivi sie an
     "onboarded": False,  # Begrüßung, Einrichtung und Rundgang einmal durchlaufen
+    "tour_version": 0,  # zuletzt gesehener Rundgang (Onboarding.tsx TOUR_VERSION); kleiner = „Neu in Vivi“ zeigt nur die neuen Schritte
     "sessions": 0,  # Anzahl App-Starts (nur intern, nicht über die API änderbar)
     "first_start": 0.0,  # Unix-Zeit des ersten Starts (intern)
     "feedback_last": 0.0,  # wann Vivi zuletzt nach Rückmeldung gefragt hat (intern, höchstens 1× pro Woche)
@@ -131,6 +132,7 @@ class SettingsIn(BaseModel):
     sound: str | None = Field(default=None, pattern="^(pling|glocke|marimba|retro|off)$")
     user_name: str | None = Field(default=None, max_length=40)
     onboarded: bool | None = None
+    tour_version: int | None = Field(default=None, ge=0, le=100)
     telemetry: bool | None = None
     auto_updates: bool | None = None
     memory: bool | None = None
