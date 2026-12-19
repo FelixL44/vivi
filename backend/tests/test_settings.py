@@ -123,7 +123,7 @@ def test_fine_tuned_models_get_a_name_and_no_pull_hint(client):
     from studirag.telemetry import error_code
 
     assert client.get("/api/settings").json()["model_labels"]["felix-jura:7b"] == "Jura-Modell"
-    assert settings.label(settings.RECOMMENDED_CHAT_MODEL) == "Standard-Modell" and settings.label("llama3.1:8b") == "llama3.1:8b"
+    assert settings.label(settings.RECOMMENDED_CHAT_MODEL) == "Vivi" and settings.label("llama3.1:8b") == "llama3.1:8b"
     hint = settings._missing("felix-jura:7b", "Das Chat-Modell")
     assert hint["title"] == "Das Chat-Modell „Jura-Modell“ fehlt" and "ollama pull" not in hint["help"]
     assert "ollama pull qwen2.5:7b" in settings._missing("qwen2.5:7b", "Das Chat-Modell")["help"]

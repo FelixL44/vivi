@@ -27,7 +27,7 @@ RECOMMENDED_CHAT_MODEL = "qwen3.5:9b"
 # Anzeigenamen in der Oberfläche (Ollama-Name ohne „:latest“ → Name für sie). Fachmodelle („felix-…“) sind eigene
 # Fine-Tunes, die mit „ollama create“ angelegt werden (training/); unbekannte Modelle zeigen ihren echten Namen.
 MODEL_LABELS = {
-    RECOMMENDED_CHAT_MODEL: "Standard-Modell",
+    RECOMMENDED_CHAT_MODEL: "Vivi",
     "felix-jura:7b": "Jura-Modell",
     "claude/opus": "Claude Opus", "claude/sonnet": "Claude Sonnet", "claude/haiku": "Claude Haiku",
     "gemini/pro": "Gemini Pro", "gemini/flash": "Gemini Flash", "chatgpt/standard": "ChatGPT",
@@ -42,7 +42,7 @@ def _missing(model: str, title: str) -> dict:
     """Hinweis für ein fehlendes Modell; Fachmodelle gibt es nicht zum Herunterladen."""
     if short(model).startswith("felix-"):
         return {"title": f"{title} „{label(model)}“ fehlt", "help": "Fachmodelle werden auf diesem Rechner mit „ollama create“ "
-                "angelegt (siehe training/). Bis dahin ein anderes Modell wählen, z. B. das Standard-Modell."}
+                "angelegt (siehe training/). Bis dahin ein anderes Modell wählen, z. B. „Vivi“."}
     return {"title": f"{title} „{model}“ fehlt", "help": f"Vivi lädt es von selbst, sobald Ollama läuft (Fortschritt unten links). "
             f"Falls nicht: im Programm „Terminal“ eingeben und Enter drücken: ollama pull {model}"}
 
