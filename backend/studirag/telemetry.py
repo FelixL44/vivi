@@ -87,7 +87,7 @@ def list_of(item: Callable) -> Callable:
 
 
 MODELS = ("qwen2.5:7b", "qwen2.5:3b", "qwen2.5:1.5b", "qwen3:4b", "qwen3.5:9b", "qwen3.5:4b", "gemma4:e4b", "llama3.1:8b", "llama3.2:3b", "bge-m3", "felix-jura:7b",
-          "claude/opus", "claude/sonnet", "claude/haiku")
+          "claude/opus", "claude/sonnet", "claude/haiku", "gemini/pro", "gemini/flash", "chatgpt/standard")
 _model_choice = choice(*MODELS, other="andere")
 
 
@@ -102,7 +102,8 @@ ERROR = choice(
     "einlesen_datei_fehlt", "einlesen_lesefehler", "einlesen_absturz", "einlesen_unerwartet",
     "ollama_aus", "lesemodelle_fehlen",
     "modell_nicht_erreichbar", "modell_fehlt", "modell_fehler", "unerwartet",
-    "claude_nicht_angemeldet", "claude_kontingent",
+    "claude_nicht_angemeldet", "claude_kontingent", "gemini_nicht_angemeldet", "gemini_kontingent",
+    "chatgpt_nicht_angemeldet", "chatgpt_kontingent",
     "aktion_fehlgeschlagen", "oberflaeche_absturz",
 )  # fmt: skip
 # Vivi fragt nach: abwechselnd, nach zwei Wochen einmal die Frage „Wie enttäuscht wärst du …“ (sehr/etwas/gar nicht)
@@ -343,10 +344,11 @@ def _ram_gb() -> int | None:
 def error_code(exc: Exception) -> str:
     """Fester Code statt Meldung (Meldungen können Pfade und Modellnamen enthalten)."""
     text = str(exc)
-    if "Claude ist nicht angemeldet" in text:  # providers.CLI_LOGIN / CLI_LIMIT
-        return "claude_nicht_angemeldet"
-    if "Claude-Kontingent" in text:
-        return "claude_kontingent"
+    for label in ("Claude", "Gemini", "ChatGPT"):  # feste Meldungen der CLI-Anbieter (providers.CliProvider)
+        if f"{label} ist nicht angemeldet" in text:
+            return f"{label.lower()}_nicht_angemeldet"
+        if f"{label}-Kontingent" in text:
+            return f"{label.lower()}_kontingent"
     if "nicht erreichbar" in text:
         return "modell_nicht_erreichbar"
     if "nicht installiert" in text or "nicht gefunden" in text:

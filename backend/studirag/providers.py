@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import tempfile
 import threading
+import time
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -27,9 +28,14 @@ SLOW_TIMEOUT = httpx.Timeout(1800, connect=5)  # Antworten ohne Streaming (Karte
 EMBEDDING_FAMILIES = {"bert", "nomic-bert", "xlm-roberta"}  # gehören nicht ins Chat-Modell-Dropdown
 # Cloud-Anbieter, denen sie Ordner freigeben kann (folders.freigabe). Pro Anbieter statt pro Modell, weil die Ausschnitte
 # an die Firma gehen; der Serverstandort steht im Namen, damit sie danach entscheiden kann (z. B. EU ja, USA nein).
-ANBIETER = {"anthropic": "Claude (Anthropic, USA)", "mistral": "Mistral (EU)"}
+ANBIETER = {"anthropic": "Claude (Anthropic, USA)", "google": "Gemini (Google, USA)", "openai": "ChatGPT (OpenAI, USA)",
+            "mistral": "Mistral (EU)"}
 # Cloud-Modelle: Vivi-Name → (Anbieter, Modellname der CLI). Fester Präfix, damit kein Ollama-Name verwechselt wird.
-CLOUD_MODELS = {"claude/opus": ("anthropic", "opus"), "claude/sonnet": ("anthropic", "sonnet"), "claude/haiku": ("anthropic", "haiku")}
+CLOUD_MODELS = {
+    "claude/opus": ("anthropic", "opus"), "claude/sonnet": ("anthropic", "sonnet"), "claude/haiku": ("anthropic", "haiku"),
+    "gemini/pro": ("google", "pro"), "gemini/flash": ("google", "flash"),  # Aliasse der Gemini-CLI: immer das aktuelle Modell
+    "chatgpt/standard": ("openai", None),  # Standardmodell der Codex-CLI für ihr ChatGPT-Abo
+}
 CLOUD = ("Dieses Modell läuft in der Ollama-Cloud, nicht auf diesem Rechner: Ollama würde deine Unterlagen an ollama.com "
          "schicken. Vivi nutzt nur lokale Modelle. Bitte in den Einstellungen ein lokales Modell wählen.")
 
@@ -393,17 +399,129 @@ CLI_ONLY_CHAT = "Claude ist in Vivi nur für den Chat freigeschaltet. Karteikart
 CLI_WORKDIR = Path(tempfile.gettempdir()) / "vivi-cli"  # leer: dort findet die CLI keine CLAUDE.md und keine Dateien
 
 
-class ClaudeCLI:
-    """Claude über die installierte Claude-Code-CLI mit ihrer eigenen Anmeldung (wie T3 Code/OpenCode). Nur Chat.
+class CliProvider:
+    """Cloud-Modell über eine installierte Anbieter-CLI mit deren eigener Anmeldung (Abo). Nur Chat.
 
-    Ausschnitte bekommt sie nur aus für „anthropic“ freigegebenen Ordnern (search.search anbieter=…, FEL-166).
-    Die CLI ist ein Agent: ohne Werkzeuge (--tools "") könnte sie ~/StudiRAG selbst lesen. Geprüft 13.12.2026
-    (Claude Code 2.1.322): tools/mcp_servers leer, CLAUDE.md eines Elternordners wird mit --setting-sources "" nicht gelesen.
-    --bare ginge nicht: liest dann nur ANTHROPIC_API_KEY, nicht das Abo-Login.
+    Ausschnitte bekommt sie nur aus für ihren Anbieter freigegebenen Ordnern (search.search anbieter=…, FEL-166).
+    Die CLIs sind Agenten: jede Unterklasse muss Werkzeuge, Kontextdateien und Sitzungsspeicher abschalten, sonst
+    könnten sie ~/StudiRAG selbst lesen. Systemprompt per Datei (0600), Frage + Quellen per stdin: nichts in argv.
     """
 
+    anbieter = ""
+    exe_name = ""
+    label = ""  # „Gemini“: steht in den festen Fehlermeldungen, telemetry.error_code ordnet sie darüber zu
+
     def __init__(self, settings: dict | None = None):
-        self.exe = shutil.which("claude")
+        self.exe = shutil.which(self.exe_name)
+
+    @property
+    def missing(self) -> str:
+        return f"{self.label} ist auf diesem Rechner nicht eingerichtet. Bitte unter Einstellungen → Verbindungen einrichten."
+
+    @property
+    def login(self) -> str:
+        return f"{self.label} ist nicht angemeldet. Bitte unter Einstellungen → Verbindungen anmelden."
+
+    @property
+    def limit(self) -> str:
+        return f"Dein {self.label}-Kontingent ist gerade aufgebraucht. Bitte später noch einmal versuchen oder ein lokales Modell wählen."
+
+    def logged_in(self) -> bool:
+        raise NotImplementedError
+
+    def command(self, model: str, system_file: str) -> tuple[list[str], dict | None]:
+        """(argv, env); env None = wie Vivi."""
+        raise NotImplementedError
+
+    def read(self, event: dict, state: dict) -> Iterator[str]:
+        """Text aus einem Ereignis der CLI; setzt state["done"] am Ende, wirft ProviderError mit fester Meldung."""
+        raise NotImplementedError
+
+    def cleanup(self, started: float) -> None:
+        """Nach jedem Aufruf: was die CLI trotz allem lokal mitgeschrieben hat, wieder entfernen."""
+
+    def error(self, status: int | None, text: str) -> ProviderError:
+        """Feste Meldung aus Status/Fehlertext der CLI; der Text selbst erscheint nie (kann Pfade, Inhalte enthalten)."""
+        text = text.lower()
+        if status == 429 or any(w in text for w in ("429", "quota", "rate limit", "resource_exhausted", "usage limit")):
+            return ProviderError(self.limit)
+        if status in (401, 403) or any(w in text for w in ("401", "403", "login", "log in", "auth", "credential", "unauthenticated")):
+            return ProviderError(self.login)
+        return ProviderError(f"{self.label} meldet einen Fehler{f' (HTTP {status})' if status else ''}. Bitte noch einmal versuchen.")
+
+    def list_models(self) -> list[str]:
+        return [m for m, (anbieter, _) in CLOUD_MODELS.items() if anbieter == self.anbieter] if self.logged_in() else []
+
+    def complete_json(self, model: str, messages: list[dict], schema: dict) -> dict:
+        raise ProviderError(f"{self.label} ist in Vivi nur für den Chat freigeschaltet. Karteikarten, Glossar und Abfragen laufen lokal.")
+
+    def chat_stream(self, model: str, messages: list[dict]) -> Iterator[str]:
+        if not self.exe:
+            raise ProviderError(self.missing)
+        if CLOUD_MODELS.get(model, ("",))[0] != self.anbieter:
+            raise ProviderError(not_installed(model))
+        CLI_WORKDIR.mkdir(mode=0o700, exist_ok=True)
+        started = time.time()
+        system = tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", dir=CLI_WORKDIR, delete=False)
+        with system:
+            system.write("\n\n".join(m["content"] for m in messages if m["role"] == "system"))
+        prompt = "\n\n".join(m["content"] for m in messages if m["role"] != "system")
+        try:
+            cmd, env = self.command(model, system.name)
+            # stderr verworfen: Fehler kommen als Ereignis; ein voller stderr-Puffer würde sonst blockieren
+            proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                    cwd=CLI_WORKDIR, env=env, text=True, encoding="utf-8")
+            proc.stdin.write(prompt)
+            proc.stdin.close()
+        except OSError:
+            os.unlink(system.name)
+            raise ProviderError(self.missing) from None
+        watchdog = threading.Timer(TIMEOUT.read, proc.kill)  # hängt die CLI, endet die Antwort wie bei Ollama
+        watchdog.start()
+
+        def tokens():
+            state = {"done": False, "has_text": False}
+            try:
+                for line in proc.stdout:
+                    try:
+                        event = json.loads(line)
+                    except ValueError:
+                        continue
+                    if not isinstance(event, dict):
+                        continue
+                    for text in self.read(event, state):
+                        if state["has_text"] or text.strip():  # Leerraum vor dem ersten Wort nicht als Antwort
+                            state["has_text"] = True
+                            yield text
+                    if state["done"]:
+                        break
+                if not state["done"]:
+                    if state.get("error_text") is not None:
+                        raise self.error(None, state["error_text"])
+                    raise ProviderError(self.limit if state.get("limited") else INCOMPLETE_REPLY)
+                if not state["has_text"]:
+                    raise ProviderError(EMPTY_REPLY)
+            finally:
+                watchdog.cancel()
+                if proc.poll() is None:
+                    proc.kill()  # abgebrochen (Browser zu, Chinesisch-Neustart) oder fertig gelesen
+                proc.wait()
+                proc.stdout.close()
+                os.unlink(system.name)
+                self.cleanup(started)
+
+        return tokens()
+
+
+class ClaudeCLI(CliProvider):
+    """Claude über die Claude-Code-CLI (wie T3 Code/OpenCode).
+
+    Geprüft 13.12.2026 (Claude Code 2.1.322): tools/mcp_servers leer, CLAUDE.md eines Elternordners wird mit
+    --setting-sources "" nicht gelesen. --bare ginge nicht: liest dann nur ANTHROPIC_API_KEY, nicht das Abo-Login.
+    """
+
+    anbieter, exe_name, label = "anthropic", "claude", "Claude"
+    missing, login, limit = CLI_MISSING, CLI_LOGIN, CLI_LIMIT
 
     def logged_in(self) -> bool:
         if not self.exe:
@@ -414,87 +532,187 @@ class ClaudeCLI:
         except (OSError, subprocess.TimeoutExpired, ValueError):
             return False
 
-    def list_models(self) -> list[str]:
-        return [m for m, (anbieter, _) in CLOUD_MODELS.items() if anbieter == "anthropic"] if self.logged_in() else []
-
     def complete_json(self, model: str, messages: list[dict], schema: dict) -> dict:
         raise ProviderError(CLI_ONLY_CHAT)
 
-    def chat_stream(self, model: str, messages: list[dict]) -> Iterator[str]:
-        if not self.exe:
-            raise ProviderError(CLI_MISSING)
-        if CLOUD_MODELS.get(model, ("",))[0] != "anthropic":
-            raise ProviderError(not_installed(model))
-        CLI_WORKDIR.mkdir(mode=0o700, exist_ok=True)
-        # Systemprompt per Datei (0600), Frage + Quellen per stdin: nichts davon in der Prozessliste
-        system = tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", dir=CLI_WORKDIR, delete=False)
-        with system:
-            system.write("\n\n".join(m["content"] for m in messages if m["role"] == "system"))
-        prompt = "\n\n".join(m["content"] for m in messages if m["role"] != "system")
-        cmd = [
+    def command(self, model: str, system_file: str) -> tuple[list[str], dict | None]:
+        return [
             self.exe, "-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
             "--tools", "", "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
-            "--no-session-persistence", "--setting-sources", "", "--system-prompt-file", system.name,
+            "--no-session-persistence", "--setting-sources", "", "--system-prompt-file", system_file,
             "--model", CLOUD_MODELS[model][1],
-        ]  # fmt: skip
-        try:
-            # stderr verworfen: Fehler kommen als result-Ereignis; ein voller stderr-Puffer würde sonst blockieren
-            proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                                    cwd=CLI_WORKDIR, text=True, encoding="utf-8")
-            proc.stdin.write(prompt)
-            proc.stdin.close()
-        except OSError:
-            os.unlink(system.name)
-            raise ProviderError(CLI_MISSING) from None
-        watchdog = threading.Timer(TIMEOUT.read, proc.kill)  # hängt die CLI, endet die Antwort wie bei Ollama
-        watchdog.start()
+        ], None  # fmt: skip
 
-        def tokens():
-            finished = has_text = limited = False
+    def read(self, event: dict, state: dict) -> Iterator[str]:
+        kind = event.get("type")
+        if kind == "stream_event":
+            e = event.get("event") or {}
+            delta = e.get("delta") or {}
+            if e.get("type") == "content_block_delta" and delta.get("type") == "text_delta" and delta.get("text"):
+                yield delta["text"]  # Gedanken (thinking_delta) werden verworfen
+        elif kind == "rate_limit_event":
+            state["limited"] = (event.get("rate_limit_info") or {}).get("status") == "rejected"
+        elif kind == "result":
+            if event.get("is_error"):
+                if state.get("limited"):
+                    raise ProviderError(CLI_LIMIT)
+                raise self.error(event.get("api_error_status"), str(event.get("result", "")))
+            _check_finish(event.get("stop_reason"))
+            state["done"] = True
+
+
+def _own_profile(name: str, links: dict[Path, str]) -> Path:
+    """Eigenes, leeres CLI-Profil (0700) im Temp-Ordner; nur die Anmeldedateien zeigen auf die echten.
+
+    So lesen Gemini/Codex keine globalen Kontextdateien (GEMINI.md, AGENTS.md), Skills, Erweiterungen und MCP-Server
+    der Nutzerin. Verlinkt statt kopiert: erneuert die CLI ihr Token, landet es in der echten Datei.
+    """
+    home = Path(tempfile.gettempdir()) / name
+    home.mkdir(mode=0o700, exist_ok=True)
+    for real, inside in links.items():
+        link = home / inside
+        link.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if link.is_symlink() or link.exists():
+            link.unlink()
+        if real.exists():
+            link.symlink_to(real)
+    return home
+
+
+# Gemini-CLI: jede Werkzeugnutzung verbieten. Globale deny-Regeln nehmen die Werkzeuge ganz aus der Anfrage.
+GEMINI_DENY_ALL = '[[rule]]\ntoolName = "*"\ndecision = "deny"\npriority = 999\n'
+GEMINI_SETTINGS = {
+    "security": {"auth": {"selectedType": "oauth-personal"}, "folderTrust": {"enabled": False}},
+    # Kontextdatei mit einem Namen, den es nicht gibt; keine Suche in Elternordnern, kein Ordnerbaum in der Anfrage
+    "context": {"fileName": ["VIVI_KEIN_KONTEXT.md"], "memoryBoundaryMarkers": [], "includeDirectoryTree": False},
+    "telemetry": {"enabled": False}, "privacy": {"usageStatisticsEnabled": False},
+    "general": {"checkpointing": {"enabled": False}},
+}
+
+
+class GeminiCLI(CliProvider):
+    """Gemini über die Gemini-CLI mit ihrem Google-Konto.
+
+    Geprüft 19.12.2026 (Gemini CLI 0.74.1) gegen einen lokalen Fake-Server (GOOGLE_GEMINI_BASE_URL), Anfrage
+    mitgeschnitten: Systemanweisung = nur Vivis Prompt (GEMINI_SYSTEM_MD ersetzt den eingebauten), functionDeclarations
+    leer (--admin-policy, deny "*"), keine GEMINI.md aus dem Elternordner oder ~/.gemini, kein Ordnerbaum, Datei im
+    Elternordner nicht gelesen. Grenzen: Systemeinstellungen per GEMINI_CLI_SYSTEM_SETTINGS_PATH nimmt die CLI nur von
+    root, deshalb eigenes Profil (GEMINI_CLI_HOME). Liegt eine Admin-Policy in den Systemordnern, ignoriert die CLI
+    --admin-policy (dann gälte deren Regel). Sitzungen schreibt die CLI immer mit: cleanup löscht sie.
+    """
+
+    anbieter, exe_name, label = "google", "gemini", "Gemini"
+
+    @staticmethod
+    def _real() -> Path:
+        return Path.home() / ".gemini"
+
+    def logged_in(self) -> bool:
+        return bool(self.exe) and (self._real() / "oauth_creds.json").exists()
+
+    def command(self, model: str, system_file: str) -> tuple[list[str], dict | None]:
+        home = _own_profile("vivi-gemini", {self._real() / f: f".gemini/{f}" for f in ("oauth_creds.json", "google_accounts.json")})
+        (home / ".gemini/settings.json").write_text(json.dumps(GEMINI_SETTINGS), encoding="utf-8")
+        policy = home / "deny-all.toml"
+        policy.write_text(GEMINI_DENY_ALL, encoding="utf-8")
+        env = {**os.environ, "GEMINI_CLI_HOME": str(home), "GEMINI_SYSTEM_MD": system_file}
+        return [
+            self.exe, "-p", "", "--output-format", "stream-json", "--model", CLOUD_MODELS[model][1],
+            "--admin-policy", str(policy), "--allowed-mcp-server-names", "vivi-keine", "--extensions", "none",
+        ], env  # fmt: skip
+
+    def read(self, event: dict, state: dict) -> Iterator[str]:
+        kind = event.get("type")
+        if kind == "message" and event.get("role") == "assistant" and isinstance(event.get("content"), str):
+            yield event["content"]
+        elif kind == "result":
+            if event.get("status") != "success":
+                err = event.get("error") or {}
+                raise self.error(err.get("code") if isinstance(err.get("code"), int) else None, str(err.get("message", "")))
+            state["done"] = True
+
+    def cleanup(self, started: float) -> None:
+        home = Path(tempfile.gettempdir()) / "vivi-gemini" / ".gemini"
+        for d in ("tmp", "history"):  # mitgeschriebene Sitzungen (Frage + Quellen)
+            shutil.rmtree(home / d, ignore_errors=True)
+        # Fehlerberichte der CLI enthalten die ganze Anfrage
+        for f in Path(tempfile.gettempdir()).glob("gemini-client-error-*.json"):
             try:
-                for line in proc.stdout:
-                    try:
-                        event = json.loads(line)
-                    except ValueError:
-                        continue
-                    kind = event.get("type")
-                    if kind == "stream_event":
-                        e = event.get("event") or {}
-                        delta = e.get("delta") or {}
-                        if e.get("type") == "content_block_delta" and delta.get("type") == "text_delta" and delta.get("text"):
-                            if has_text or delta["text"].strip():  # Leerraum vor dem ersten Wort nicht als Antwort
-                                has_text = True
-                                yield delta["text"]
-                    elif kind == "rate_limit_event":
-                        limited = (event.get("rate_limit_info") or {}).get("status") == "rejected"
-                    elif kind == "result":
-                        if event.get("is_error"):
-                            status, text = event.get("api_error_status"), str(event.get("result", "")).lower()
-                            if limited or status == 429:
-                                raise ProviderError(CLI_LIMIT)
-                            if status in (401, 403) or "login" in text:
-                                raise ProviderError(CLI_LOGIN)
-                            raise ProviderError(f"Claude meldet einen Fehler{f' (HTTP {status})' if status else ''}. Bitte noch einmal versuchen.")
-                        _check_finish(event.get("stop_reason"))
-                        finished = True
-                        break
-                if not finished:
-                    raise ProviderError(CLI_LIMIT if limited else INCOMPLETE_REPLY)
-                if not has_text:
-                    raise ProviderError(EMPTY_REPLY)
-            finally:
-                watchdog.cancel()
-                if proc.poll() is None:
-                    proc.kill()  # abgebrochen (Browser zu, Chinesisch-Neustart) oder fertig gelesen
-                proc.wait()
-                proc.stdout.close()
-                os.unlink(system.name)
+                if f.stat().st_mtime >= started - 1:
+                    f.unlink()
+            except OSError:
+                pass
 
-        return tokens()
+
+# Codex: alle Werkzeuge aus, die lesen, ausführen, browsen oder nachladen könnten (Namen aus „codex features list“)
+CODEX_DISABLE = ("shell_tool", "unified_exec", "view_image", "image_generation", "browser_use", "browser_use_external",
+                 "computer_use", "apps", "plugins", "multi_agent", "goals", "sleep_tool", "hooks", "memories",
+                 "tool_suggest", "in_app_browser", "remote_plugin", "skill_mcp_dependency_install")
+CODEX_CONFIG = ('web_search="disabled"', "project_doc_max_bytes=0", 'approval_policy="never"',
+                "include_permissions_instructions=false", "include_apps_instructions=false",
+                "include_collaboration_mode_instructions=false", "include_environment_context=false",
+                "skills.bundled.enabled=false", "features.tool_search=false", 'model_reasoning_effort="low"')
+
+
+class CodexCLI(CliProvider):
+    """ChatGPT über die Codex-CLI mit ihrem ChatGPT-Abo.
+
+    Geprüft 19.12.2026 (codex-cli 0.179.0) gegen einen lokalen Fake-Server (eigener model_provider), Anfrage
+    mitgeschnitten: Eingabe = nur Vivis Prompt + Frage; keine AGENTS.md, keine Skills, keine Umgebungsangaben.
+    Übrig bleiben die Werkzeuge apply_patch (schreibt nur; die read-only-Sandbox verbietet das, Rückfragen gibt es mit
+    approval_policy never nicht) und tool_search (findet nur „message_user“). Keine Shell, kein Dateilesen.
+    --ephemeral: keine Sitzungsdateien. Unbekannte Schalter lässt die CLI scheitern (fail closed).
+    Eigenes HOME/CODEX_HOME, weil Skills aus ~/.agents und AGENTS.md aus ~/.codex sonst mitgingen.
+    """
+
+    anbieter, exe_name, label = "openai", "codex", "ChatGPT"
+
+    @staticmethod
+    def _real() -> Path:
+        return Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
+
+    def logged_in(self) -> bool:
+        if not self.exe:
+            return False
+        try:
+            out = subprocess.run([self.exe, "login", "status"], capture_output=True, text=True, timeout=15)
+            return out.returncode == 0 and "not logged in" not in (out.stdout + out.stderr).lower()
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+
+    def command(self, model: str, system_file: str) -> tuple[list[str], dict | None]:
+        home = _own_profile("vivi-codex", {self._real() / "auth.json": ".codex/auth.json"})
+        env = {**os.environ, "HOME": str(home), "CODEX_HOME": str(home / ".codex")}
+        cmd = [self.exe, "exec", "--json", "--ephemeral", "--skip-git-repo-check", "--ignore-user-config", "--ignore-rules",
+               "--sandbox", "read-only", "--no-subagents"]
+        for feature in CODEX_DISABLE:
+            cmd += ["--disable", feature]
+        for setting in (*CODEX_CONFIG, f"model_instructions_file={json.dumps(system_file)}"):
+            cmd += ["-c", setting]
+        if CLOUD_MODELS[model][1]:
+            cmd += ["--model", CLOUD_MODELS[model][1]]
+        return cmd, env
+
+    def read(self, event: dict, state: dict) -> Iterator[str]:
+        kind = event.get("type")
+        item = event.get("item") or {}
+        if kind in ("item.updated", "item.completed") and item.get("type") == "agent_message":
+            text = str(item.get("text") or "")
+            sent = state.setdefault("sent", {})
+            done = sent.get(item.get("id"), "")
+            if text.startswith(done) and len(text) > len(done):  # nur der neue Teil, falls die CLI Zwischenstände schickt
+                sent[item.get("id")] = text
+                yield text[len(done):]
+        elif kind == "turn.completed":
+            state["done"] = True
+        elif kind == "error":  # kann auch ein Hinweis auf einen neuen Versuch sein; zählt erst, wenn die Runde scheitert
+            state["error_text"] = str(event.get("message") or "")
+        elif kind == "turn.failed":
+            raise self.error(None, str((event.get("error") or {}).get("message") or state.get("error_text") or ""))
 
 
 PROVIDERS = {"ollama": Ollama, "openai": OpenAICompatible}
-CLOUD_PROVIDERS = {"anthropic": ClaudeCLI}
+CLOUD_PROVIDERS = {"anthropic": ClaudeCLI, "google": GeminiCLI, "openai": CodexCLI}
 
 
 def get_provider(settings: dict):

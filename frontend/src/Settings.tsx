@@ -19,7 +19,8 @@ const SECTIONS: [SettingsSection, string][] = [
 ]
 
 type Problem = { title: string; help: string }
-type Connections = { claude: { installed: boolean; logged_in: boolean }; exa: boolean; groq: boolean; moodle: boolean }
+type CliState = { installed: boolean; logged_in: boolean }
+type Connections = { claude: CliState; gemini: CliState; chatgpt: CliState; exa: boolean; groq: boolean; moodle: boolean }
 type Props = {
   tree: Tree; settings: Settings; busy: boolean; onSaved: (s: Settings) => void; reloadTree: () => void; onTour: () => void
   section: SettingsSection; setSection: (s: SettingsSection) => void
@@ -276,8 +277,8 @@ const TILES: Tile[] = [
   { id: 'moodle', mark: 'Mo', color: '#f98012', name: 'Moodle', meta: 'Deine Uni', cat: 'uni' },
   { id: 'groq', mark: 'Gq', color: '#f55036', name: 'Groq', meta: 'Aufnahmen · USA', cat: 'audio' },
   { id: 'mistral', mark: 'Mi', color: '#fa7a1e', name: 'Mistral', meta: 'EU', cat: 'ki', soon: true },
-  { id: 'chatgpt', mark: 'Gp', color: '#10a37f', name: 'ChatGPT', meta: 'OpenAI · USA', cat: 'ki', soon: true },
-  { id: 'gemini', mark: 'Ge', color: '#4b7bec', name: 'Gemini', meta: 'Google · USA', cat: 'ki', soon: true },
+  { id: 'chatgpt', mark: 'Gp', color: '#10a37f', name: 'ChatGPT', meta: 'OpenAI · USA', cat: 'ki' },
+  { id: 'gemini', mark: 'Ge', color: '#4b7bec', name: 'Gemini', meta: 'Google · USA', cat: 'ki' },
 ]
 const CATS = [['alle', 'Alle'], ['ki', 'KI-Modelle'], ['suche', 'Suche'], ['audio', 'Aufnahmen'], ['uni', 'Uni']] as const
 
@@ -293,7 +294,7 @@ function ConnectionsPage({ tree, reloadTree, settings, onSaved, toShares }: {
     load()
   }, [settings.exa_api_key_set, settings.groq_api_key_set])
 
-  const connected = (id: string) => (id === 'claude' ? !!conns?.claude.logged_in : id === 'exa' ? settings.exa_api_key_set : id === 'groq' ? settings.groq_api_key_set : id === 'moodle' ? settings.moodle_connected : false)
+  const connected = (id: string) => (id in CLI_STEPS ? !!conns?.[id as keyof typeof CLI_STEPS].logged_in : id === 'exa' ? settings.exa_api_key_set : id === 'groq' ? settings.groq_api_key_set : id === 'moodle' ? settings.moodle_connected : false)
   const shown = TILES.filter((t) => (cat === 'alle' || t.cat === cat) && `${t.name} ${t.meta}`.toLowerCase().includes(query.toLowerCase()))
   const groups: [string, Tile[]][] = [
     ['Verbunden', shown.filter((t) => !t.soon && connected(t.id))],
@@ -343,7 +344,7 @@ function ConnectionsPage({ tree, reloadTree, settings, onSaved, toShares }: {
               <div><p className="text-xl">{tile.name}</p><p className="smallcaps text-gray-500">{tile.meta}</p></div>
               <button className={`${button} ml-auto`} onClick={() => setOpen(null)}>Schließen</button>
             </div>
-            {tile.id === 'claude' && conns && <ClaudeSteps conns={conns} reload={load} toShares={toShares} />}
+            {tile.id in CLI_STEPS && conns && <CliSteps id={tile.id as keyof typeof CLI_STEPS} state={conns[tile.id as keyof typeof CLI_STEPS]} reload={load} toShares={toShares} />}
             {tile.id === 'exa' && (
               <div className="space-y-3">
                 <ApiKey name="exa_api_key" isSet={settings.exa_api_key_set} placeholder="Exa-Schlüssel" onSaved={onSaved} />
@@ -476,25 +477,31 @@ function MoodleSteps({ tree, reloadTree, settings, onSaved }: { tree: Tree; relo
   )
 }
 
-const INSTALL = 'curl -fsSL https://claude.ai/install.sh | bash'
+// Cloud-Modelle über die CLI des Anbieters mit ihrem eigenen Abo (providers.CliProvider): installieren, anmelden, freigeben
+const CLI_STEPS = {
+  claude: { tool: 'Claude Code', install: 'curl -fsSL https://claude.ai/install.sh | bash', note: '', login: 'Mit deinem Claude-Abo anmelden' },
+  gemini: { tool: 'die Gemini CLI', install: 'npm install -g @google/gemini-cli', note: 'Braucht Node.js (nodejs.org). ', login: 'Mit deinem Google-Konto anmelden' },
+  chatgpt: { tool: 'die Codex CLI', install: 'curl -fsSL https://chatgpt.com/codex/install.sh | sh', note: '', login: 'Mit deinem ChatGPT-Abo anmelden' },
+}
 
-function ClaudeSteps({ conns, reload, toShares }: { conns: Connections; reload: () => void; toShares: () => void }) {
+function CliSteps({ id, state, reload, toShares }: { id: keyof typeof CLI_STEPS; state: { installed: boolean; logged_in: boolean }; reload: () => void; toShares: () => void }) {
   const [error, setError] = useState<string | null>(null)
-  const step = !conns.claude.installed ? 0 : !conns.claude.logged_in ? 1 : 2
+  const cli = CLI_STEPS[id]
+  const step = !state.installed ? 0 : !state.logged_in ? 1 : 2
   const steps: [string, ReactNode][] = [
-    ['Claude Code installieren', (
+    [`${cli.tool[0].toUpperCase()}${cli.tool.slice(1)} installieren`, (
       <>
-        <code className="my-1.5 block rounded bg-gray-100 px-2 py-1.5 text-xs">{INSTALL}</code>
-        <span className="text-sm text-gray-600">Im Programm „Terminal“ einfügen, dann Vivi neu öffnen.</span>
+        <code className="my-1.5 block rounded bg-gray-100 px-2 py-1.5 text-xs">{cli.install}</code>
+        <span className="text-sm text-gray-600">{cli.note}Im Programm „Terminal“ einfügen, dann Vivi neu öffnen.</span>
         <div className="mt-2 flex gap-2">
-          <button className={button} onClick={() => copyText(INSTALL)}>Kopieren</button>
+          <button className={button} onClick={() => copyText(cli.install)}>Kopieren</button>
           <button className={button} onClick={reload}>Erneut prüfen</button>
         </div>
       </>
     )],
-    ['Mit deinem Abo anmelden', (
+    [cli.login, (
       <div className="mt-2 flex gap-2">
-        <button className={primary} onClick={() => send('POST', '/connections/claude/login').catch((e) => setError(e.message))}>Anmelden</button>
+        <button className={primary} onClick={() => send('POST', `/connections/${id}/login`).catch((e) => setError(e.message))}>Anmelden</button>
         <button className={button} onClick={reload}>Erneut prüfen</button>
       </div>
     )],

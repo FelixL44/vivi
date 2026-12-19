@@ -38,6 +38,10 @@ def env(client, monkeypatch):
     claude = FakeClaude()
     monkeypatch.setattr(chat, "get_provider", local)
     monkeypatch.setitem(providers.CLOUD_PROVIDERS, "anthropic", claude)
+    for anbieter in ("google", "openai"):  # Gemini/ChatGPT: nicht angemeldet, ohne echte CLI
+        other = FakeClaude()
+        other.logged_in = False
+        monkeypatch.setitem(providers.CLOUD_PROVIDERS, anbieter, other)
     upload(
         client,
         {
@@ -71,8 +75,8 @@ def test_chat_models_always_list_claude_but_allow_it_only_when_logged_in_and_sha
     models = c.get(f"/api/chat/models?folder_id={soz}").json()
     assert [m["model"] for m in models if m["anbieter"] is None] == ["llama3.2:3b", "qwen2.5:7b"]
     assert next(m for m in models if m["default"])["model"] == "qwen2.5:7b"
-    assert set(cloud(soz)) == {"claude/opus", "claude/sonnet", "claude/haiku"}
-    assert all(m["connected"] and not m["allowed"] and m["coverage"] is None for m in cloud(soz).values())
+    assert set(cloud(soz)) == {"claude/opus", "claude/sonnet", "claude/haiku", "gemini/pro", "gemini/flash", "chatgpt/standard"}
+    assert all(m["connected"] == m["model"].startswith("claude/") and not m["allowed"] and m["coverage"] is None for m in cloud(soz).values())
 
     share(c, "Sozialpsychologie", ["anthropic"])
     sonnet = cloud(soz)["claude/sonnet"]
@@ -84,19 +88,28 @@ def test_chat_models_always_list_claude_but_allow_it_only_when_logged_in_and_sha
     assert all(not m["connected"] and not m["allowed"] for m in cloud(soz).values())
 
 
-def test_connections_report_claude_and_keys_without_revealing_them(client, monkeypatch):
+def test_connections_report_clis_and_keys_without_revealing_them(client, monkeypatch):
+    from studirag import providers
     from studirag import settings as settings_mod
 
     class Cli:
-        exe, logged_in = "/usr/local/bin/claude", (lambda self: True)
+        exe, label, exe_name, logged_in = "/usr/local/bin/claude", "Claude", "claude", (lambda self: True)
 
-    monkeypatch.setattr(settings_mod, "ClaudeCLI", Cli)
+    class Missing:
+        exe, label, exe_name, logged_in = None, "Gemini", "gemini", (lambda self: False)
+
+    monkeypatch.setitem(settings_mod.CLI_LOGINS, "claude", Cli)
+    monkeypatch.setitem(settings_mod.CLI_LOGINS, "gemini", Missing)
+    monkeypatch.setitem(settings_mod.CLI_LOGINS, "chatgpt", Missing)
     client.put("/api/settings", json={"exa_api_key": "geheim-exa"})
     r = client.get("/api/connections").json()
-    assert r == {"claude": {"installed": True, "logged_in": True}, "exa": True, "groq": False, "moodle": False}
+    assert r == {"claude": {"installed": True, "logged_in": True}, "gemini": {"installed": False, "logged_in": False},
+                 "chatgpt": {"installed": False, "logged_in": False}, "exa": True, "groq": False, "moodle": False}
     assert "geheim" not in json.dumps(r)
-    monkeypatch.setattr(settings_mod.shutil, "which", lambda name: None)
-    assert client.post("/api/connections/claude/login").status_code == 400  # nicht installiert: feste Meldung
+    r = client.post("/api/connections/gemini/login")  # nicht installiert: feste Meldung
+    assert r.status_code == 400 and "Gemini ist noch nicht installiert" in r.json()["detail"]
+    assert client.post("/api/connections/irgendwas/login").status_code == 404
+    assert providers.CLOUD_PROVIDERS.keys() >= {"anthropic", "google", "openai"}
 
 
 def test_partial_coverage_hints_for_folders_modules_and_notebooks(env):

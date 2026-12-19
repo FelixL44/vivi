@@ -16,8 +16,8 @@ from pydantic import BaseModel, Field
 
 from . import fach, updates
 from .api import store
-from .providers import ANBIETER, ClaudeCLI, Ollama, ProviderError, get_provider, local_url, short
-from .storage import Conflict, Store, UserError
+from .providers import ANBIETER, ClaudeCLI, CodexCLI, GeminiCLI, Ollama, ProviderError, get_provider, local_url, short
+from .storage import Conflict, NotFound, Store, UserError
 from .telemetry import feedback_question, system_info
 
 # Modellvergleich FEL-160 (13.12.2026): bestes Modell bei Belegen und „nichts gefunden“ (vorher qwen2.5:7b).
@@ -30,6 +30,7 @@ MODEL_LABELS = {
     RECOMMENDED_CHAT_MODEL: "Standard-Modell",
     "felix-jura:7b": "Jura-Modell",
     "claude/opus": "Claude Opus", "claude/sonnet": "Claude Sonnet", "claude/haiku": "Claude Haiku",
+    "gemini/pro": "Gemini Pro", "gemini/flash": "Gemini Flash", "chatgpt/standard": "ChatGPT",
 }
 
 
@@ -265,24 +266,33 @@ def feedback_prompt(body: PromptIn, s: Store = Depends(store)):
 @router.get("/connections")
 def connections(s: Store = Depends(store)):
     """Status der Verbindungen (Einstellungen → Verbindungen); Schlüssel werden nie zurückgegeben."""
-    cfg, claude = load(s.conn), ClaudeCLI()
+    cfg = load(s.conn)
+    clis = {name: cli() for name, cli in CLI_LOGINS.items()}
     return {
-        "claude": {"installed": bool(claude.exe), "logged_in": claude.logged_in()},
+        **{name: {"installed": bool(cli.exe), "logged_in": cli.logged_in()} for name, cli in clis.items()},
         "exa": bool(cfg["exa_api_key"]),
         "groq": bool(cfg["groq_api_key"]),
         "moodle": bool(cfg["moodle_token"]),
     }
 
 
-@router.post("/connections/claude/login")
-def claude_login():
-    """Öffnet das Terminal mit „claude auth login“ (Anmeldung mit ihrem Abo im Browser). Fester Befehl, kein Text von außen."""
-    exe = shutil.which("claude")
-    if not exe:
-        raise UserError("Claude Code ist noch nicht installiert.")
-    if sys.platform != "darwin" or any(c in exe for c in "'\"\\"):
-        raise UserError("Bitte im Terminal eingeben: claude auth login")
-    script = f"tell application \"Terminal\" to do script \"'{exe}' auth login\""
+# Anmelden im Terminal mit ihrem Abo: Gemini fragt beim ersten Start nach dem Google-Konto, Codex mit „login“
+CLI_LOGINS = {"claude": ClaudeCLI, "gemini": GeminiCLI, "chatgpt": CodexCLI}
+LOGIN_ARGS = {"claude": "auth login", "gemini": "", "chatgpt": "login"}
+
+
+@router.post("/connections/{name}/login")
+def cli_login(name: str):
+    """Öffnet das Terminal mit dem Anmeldebefehl der CLI (Anmeldung im Browser). Fester Befehl, kein Text von außen."""
+    if name not in CLI_LOGINS:
+        raise NotFound("Diese Verbindung gibt es nicht.")
+    cli = CLI_LOGINS[name]()
+    command = f"{cli.exe_name} {LOGIN_ARGS[name]}".strip()
+    if not cli.exe:
+        raise UserError(f"{cli.label} ist noch nicht installiert.")
+    if sys.platform != "darwin" or any(c in cli.exe for c in "'\"\\"):
+        raise UserError(f"Bitte im Terminal eingeben: {command}")
+    script = f"tell application \"Terminal\" to do script \"'{cli.exe}' {LOGIN_ARGS[name]}\""
     subprocess.run(["osascript", "-e", script, "-e", 'tell application "Terminal" to activate'], timeout=10, check=False)
     return {"ok": True}
 

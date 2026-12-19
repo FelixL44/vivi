@@ -361,7 +361,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
       ? `Ordner ${paths.get(current.folder_id)}`
       : moduleName
     : null
-  const isCloudModel = (id: string) => Boolean(chatModels.find((m) => m.model === id)?.anbieter) || id.startsWith('claude/')
+  const isCloudModel = (id: string) => Boolean(chatModels.find((m) => m.model === id)?.anbieter) || /^(claude|gemini|chatgpt)\//.test(id)
   const q = chatQuery.trim().toLocaleLowerCase('de')
   const shownChats = q ? chats.filter((c) => c.title.toLocaleLowerCase('de').includes(q)) : chats
 
