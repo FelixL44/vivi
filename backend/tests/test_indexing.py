@@ -241,3 +241,29 @@ def test_recording_labels_show_the_time():
     assert label("VL04.m4a", 1, "Zeit 00:00:00") == "VL04.m4a, ab 0:00"
     assert label("VL04.m4a", 13, "Zeit 00:12:00") == "VL04.m4a, ab 12:00"
     assert label("VL04.mp4", 76, "Zeit 01:15:00") == "VL04.mp4, ab 1:15:00"
+
+
+# --- Chat: Frage einsprechen, Datei anhängen ------------------------------------
+
+
+def test_spoken_question_is_transcribed_locally(client, monkeypatch):
+    monkeypatch.setattr(indexing, "_whisper", FakeWhisper([(0, 2, " Was ist "), (2, 4, "Objektpermanenz? ")]))
+    r = client.post("/api/transcribe", files={"audio": ("frage", b"audio")})
+    assert r.json() == {"text": "Was ist Objektpermanenz?"}
+
+    monkeypatch.setattr(indexing, "_whisper", FakeWhisper([(0, 2, " ")]))
+    r = client.post("/api/transcribe", files={"audio": ("frage", b"audio")})
+    assert r.status_code == 400 and "nichts verstanden" in r.json()["detail"]
+
+
+def test_file_from_chat_is_sorted_into_the_module(client):
+    mid = client.post("/api/folders", json={"name": "Sozialpsychologie"}).json()["id"]
+    r = client.post("/api/files", data={"folder_id": mid, "sort": "true"},
+                    files=[("files", ("VL03 Konformität.pptx", b"x")), ("files", ("Mitschrift.md", b"# M"))])
+    tree = client.get("/api/tree").json()
+    folder = {f["id"]: f["name"] for f in tree["folders"]}
+    placed = {f["name"]: folder[f["folder_id"]] for f in tree["files"] if f["id"] in r.json()["ids"]}
+    assert placed == {"VL03 Konformität.pptx": "Vorlesungsfolien", "Mitschrift.md": "Notizen"}
+
+    r = client.post("/api/files", data={"sort": "true"}, files=[("files", ("a.pdf", b"x"))])
+    assert r.status_code == 400

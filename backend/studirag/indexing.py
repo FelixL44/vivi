@@ -18,6 +18,7 @@ from collections.abc import Callable
 from concurrent.futures import Executor, ProcessPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
 from io import BytesIO
+from typing import BinaryIO
 from pathlib import Path
 
 from .db import connect
@@ -98,8 +99,7 @@ def _load_tools():
 _whisper = None
 
 
-def _local_segments(path: Path, report):
-    """(Start, Text) aus der lokalen Spracherkennung, als Generator (Fortschritt je Segment)."""
+def _whisper_model():
     global _whisper
     if _whisper is None:
         import psutil
@@ -110,8 +110,32 @@ def _local_segments(path: Path, report):
         except Exception:
             log.exception("Spracherkennung nicht ladbar")
             raise IndexingError("Für Aufnahmen fehlt die Spracherkennung. Bitte die Einrichtung noch einmal ausführen (Einrichten.command).") from None
+    return _whisper
+
+
+_spoken_lock = threading.Lock()
+
+
+def transcribe_question(audio: BinaryIO) -> str:
+    """Eingesprochene Chat-Frage → Text, lokal im App-Prozess (der Lese-Kindprozess kann gerade lange beschäftigt sein).
+    shortcut: das Modell (~1 GB) bleibt nach dem ersten Mal geladen; wird der RAM auf dem i9 knapp, nach Leerlauf freigeben."""
+    with _spoken_lock:
+        model = _whisper_model()
+        try:
+            segments, _ = model.transcribe(audio, language="de", vad_filter=True, condition_on_previous_text=False)
+            text = " ".join(t for seg in segments if (t := seg.text.strip()))
+        except Exception:
+            log.exception("Eingesprochene Frage nicht lesbar")
+            raise IndexingError("Die Aufnahme konnte nicht gelesen werden. Bitte noch einmal versuchen.") from None
+    if not text:
+        raise IndexingError("Ich habe nichts verstanden. Sprich bitte noch einmal.")
+    return text
+
+
+def _local_segments(path: Path, report):
+    """(Start, Text) aus der lokalen Spracherkennung, als Generator (Fortschritt je Segment)."""
     # VAD überspringt Pausen; ohne Bezug auf den vorigen Satz verfängt sich Whisper bei langen Aufnahmen nicht in Wiederholungen
-    segments, info = _whisper.transcribe(str(path), vad_filter=True, condition_on_previous_text=False)
+    segments, info = _whisper_model().transcribe(str(path), vad_filter=True, condition_on_previous_text=False)
     for seg in segments:
         report(min(seg.end / max(info.duration, 1), 1))
         yield seg.start, seg.text

@@ -36,6 +36,16 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
   const [pending, setPending] = useState<{ model: ChatModel; kind: 'connect' | 'share' } | null>(null)
   const [shareIds, setShareIds] = useState<number[]>([])
   const [input, setInput] = useState('')
+  // Aus dem Chat angehängte Dateien: liegen danach normal im Modul (bzw. Eingang/Notebook), der Chip zeigt, ob sie eingelesen sind
+  const [attached, setAttached] = useState<number[]>([])
+  const fileInput = useRef<HTMLInputElement>(null)
+  const [mic, setMic] = useState<'idle' | 'rec' | 'busy'>('idle') // Frage einsprechen: aufnehmen, dann lokal mit Whisper abschreiben
+  const recorder = useRef<MediaRecorder | null>(null)
+  const leaving = useRef(false)
+  useEffect(() => () => {
+    leaving.current = true // Chat geschlossen: Mikrofon aus, nichts mehr abschreiben
+    recorder.current?.stop()
+  }, [])
   const [scope, setScope] = useState('') // '' = ganzes Modul bzw. alle Module
   const [selectedFiles, setSelectedFiles] = useState<number[] | null>(initialFileId === null ? null : [initialFileId])
   const [busy, setBusy] = useState(false)
@@ -168,6 +178,71 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
     setSelectedFiles(null)
   }
 
+  async function attach(list: FileList | null) {
+    if (!list?.length) return
+    setError(null)
+    try {
+      const form = new FormData()
+      let path = '/files'
+      if (notebookId !== null) path = `/notebooks/${notebookId}/files` // wird Quelle des Notebooks
+      else {
+        form.append('folder_id', String(moduleId ?? (await send<{ id: number }>('POST', '/inbox')).id))
+        if (moduleId !== null) form.append('sort', 'true') // Ordner im Modul nach Dateiart, wie beim Eingang
+      }
+      for (const f of Array.from(list)) form.append('files', f)
+      const { ids } = await api<{ ids: number[] }>(path, { method: 'POST', body: form })
+      setAttached((a) => [...new Set([...a, ...ids])])
+      if (chatId === null && notebookId === null) {
+        // Neuer Chat: nur in den angehängten Dateien suchen (wie „Nur ausgewählte Dateien verwenden“)
+        setScope('')
+        setSelectedFiles((sel) => [...new Set([...(sel ?? []), ...ids])])
+      }
+      reloadTree?.()
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      if (fileInput.current) fileInput.current.value = ''
+    }
+  }
+
+  function detach(id: number) {
+    setAttached((a) => a.filter((i) => i !== id))
+    if (chatId === null) setSelectedFiles((sel) => (sel === null ? null : sel.filter((i) => i !== id)))
+  }
+
+  async function toggleMic() {
+    if (recorder.current) return recorder.current.stop()
+    setError(null)
+    let stream: MediaStream
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    } catch {
+      return setError('Vivi darf das Mikrofon nicht benutzen. Erlaube es unter Systemeinstellungen → Datenschutz & Sicherheit → Mikrofon und versuche es noch einmal.')
+    }
+    const chunks: Blob[] = []
+    const rec = new MediaRecorder(stream)
+    recorder.current = rec
+    rec.ondataavailable = (e) => chunks.push(e.data)
+    rec.onstop = async () => {
+      stream.getTracks().forEach((t) => t.stop())
+      recorder.current = null
+      if (leaving.current) return
+      setMic('busy')
+      try {
+        const form = new FormData()
+        form.append('audio', new Blob(chunks, { type: rec.mimeType }), 'frage')
+        const { text } = await api<{ text: string }>('/transcribe', { method: 'POST', body: form })
+        setInput((i) => (i.trim() ? `${i.trimEnd()} ${text}` : text))
+      } catch (e) {
+        setError((e as Error).message)
+      } finally {
+        setMic('idle')
+      }
+    }
+    rec.start()
+    setMic('rec')
+  }
+
   function update(change: (last: Message) => Message) {
     setMessages((m) => [...m.slice(0, -1), change(m[m.length - 1])])
   }
@@ -207,7 +282,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
 
   async function submit() {
     const content = input.trim()
-    if (!content || busy || (chatId === null && selectedFiles?.length === 0)) return
+    if (!canSend) return // auch per Enter: nicht, solange eine angehängte Datei noch eingelesen wird
     setBusy(true)
     setError(null)
     setInput('')
@@ -244,6 +319,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
         if (e.type === 'error') update((last) => ({ ...last, error: e.detail }))
         if (e.type === 'done') update((last) => ({ ...last, id: e.message_id, model: e.model ?? last.model }))
       }, selectedModel)
+      setAttached([])
     } catch (e) {
       // Fehler vor dem ersten Wort (z. B. Ollama aus oder Freigabe entzogen): nichts wurde gespeichert → Frage zurück ins Eingabefeld
       setMessages((m) => (m.at(-1)?.role === 'assistant' && !m.at(-1)?.content ? m.slice(0, -2) : m))
@@ -259,6 +335,9 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
   }
 
   const current = chats.find((c) => c.id === chatId)
+  const fileById = new Map(tree.files.map((f) => [f.id, f]))
+  const reading = attached.some((id) => ['pending', 'processing'].includes(fileById.get(id)?.status ?? ''))
+  const canSend = !busy && !reading && input.trim() !== '' && !(chatId === null && selectedFiles?.length === 0)
   const options = fileOptions(tree, current ? current.folder_id ?? current.module_id : scope ? Number(scope) : moduleId)
   const availableFiles = new Set(options.map((o) => Number(o.value)))
   const fileNames = new Map(tree.files.map((f) => [f.id, `${paths.get(f.folder_id)} / ${f.name}`]))
@@ -315,24 +394,6 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
             <button disabled={busy} onClick={newChat} className="text-sm text-blue-700 underline">+ Neuer Chat</button>
             {current && <button disabled={busy} onClick={() => removeChat(current).catch((e) => setError(e.message))} className="text-sm text-gray-500 underline">Chat löschen</button>}
           </>}
-          {!isCloud && (
-            <label
-              className="flex items-center gap-2 text-sm text-gray-600"
-              title="3 statt 5 Quellen und knappe Antworten: auf älteren Laptops spürbar schneller"
-            >
-              <input type="checkbox" checked={fastMode} onChange={(e) => setFastMode(e.target.checked)} />
-              Schnellmodus
-            </label>
-          )}
-          {web && (
-            <label
-              className="flex items-center gap-2 text-sm text-gray-600"
-              title="Sucht bei Exa im Internet statt in deinen Unterlagen. Dafür geht deine Frage an Exa (USA); deine Dateien bleiben hier."
-            >
-              <input type="checkbox" checked={web.on} onChange={(e) => web.set(e.target.checked)} />
-              Internetsuche
-            </label>
-          )}
           {web?.on ? <span className="text-sm text-gray-500">Sucht im Internet, nicht in deinen Unterlagen.</span> : notebookId !== null ? <span className="text-sm text-gray-500">Sucht nur in den eingeschlossenen Notebook-Quellen und fertigen Notizen.</span> : current ? (
             <span className="text-sm text-gray-500">Sucht in: {current.file_ids === null ? scopeLabel : `${current.file_ids.length} ausgewählten ${current.file_ids.length === 1 ? 'Datei' : 'Dateien'}`}</span>
           ) : (
@@ -440,7 +501,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
                     {isCloud ? 'Lies ruhig schon in den Stellen oben.' : (
                       <>
                         Auf älteren Laptops kann die erste Antwort eine Minute dauern. Lies ruhig schon in den Stellen oben.
-                        {!fastMode && ' Mit dem Schnellmodus oben rechts geht es schneller.'}
+                        {!fastMode && ' Mit „Schnell“ am Eingabefeld geht es schneller.'}
                       </>
                     )}
                   </span>
@@ -457,13 +518,31 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
           </div>
         )}
         <form
-          className="border-t border-gray-200 p-4"
+          className="px-5 pb-4 pt-2"
           onSubmit={(e) => {
             e.preventDefault()
             submit()
           }}
         >
-          <div className="flex gap-2">
+          <div className={`mx-auto max-w-3xl rounded-2xl border bg-white focus-within:border-blue-600 ${web?.on ? 'border-blue-300' : 'border-gray-300'}`}>
+            {attached.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 px-3 pt-2.5">
+                {attached.map((id) => {
+                  const f = fileById.get(id)
+                  const state = !f ? 'gelöscht' : f.status === 'done' ? 'eingelesen' : f.status === 'error' ? 'Fehler' : f.status === 'unsupported' ? 'nicht lesbar' : 'wird eingelesen …'
+                  return (
+                    <span key={id} title={f ? `Liegt in ${paths.get(f.folder_id)}` : undefined} className="flex items-center gap-1.5 rounded-sm border border-gray-200 py-0.5 pl-2 pr-1 text-sm">
+                      <Icon name="file" scale={1} />
+                      {f?.name ?? 'Datei'}
+                      <span className={f?.status === 'error' ? 'text-red-700' : 'text-gray-500'}>{state}</span>
+                      <button type="button" onClick={() => detach(id)} aria-label={`${f?.name ?? 'Datei'} nicht mehr anhängen`} className="p-1 text-gray-500 hover:text-ink">
+                        <Icon name="close" scale={1} />
+                      </button>
+                    </span>
+                  )
+                })}
+              </div>
+            )}
             <textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -475,49 +554,81 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
               }}
               rows={2}
               aria-label="Frage"
-              placeholder="Frage eingeben … (Enter sendet, Umschalt+Enter für neue Zeile)"
-              className="min-w-0 flex-1 resize-none rounded-md border border-gray-300 px-3 py-2 focus:outline-2 focus:outline-blue-500"
+              placeholder={web?.on ? 'Frag Vivi, sie sucht im Internet …' : 'Frag Vivi zu deinen Unterlagen …'}
+              className="block max-h-48 w-full resize-none bg-transparent px-4 pb-1 pt-3 outline-none placeholder:text-gray-400"
             />
-            <button type="submit" disabled={busy || !input.trim() || (chatId === null && selectedFiles?.length === 0)} className="self-end rounded-full bg-blue-600 px-5 py-2.5 font-medium text-white hover:bg-blue-700 disabled:opacity-50">
-              Senden
-            </button>
-          </div>
-          {chatModels.length > 0 && (
-            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-600">
-              <select
-                aria-label="Modell"
-                disabled={busy}
-                value={activeModel?.model ?? ''}
-                onChange={(e) => pickModel(e.target.value)}
-                className="rounded border border-gray-300 bg-white px-2 py-1 text-xs text-gray-700 focus:outline-2 focus:outline-blue-500 disabled:opacity-50"
-              >
-                {cloudGroups.length > 0 ? (
-                  <>
-                    {localModels.length > 0 && (
-                      <optgroup label="Lokal">
-                        {localModels.map((m) => <option key={m.model} value={m.model}>{m.label}</option>)}
-                      </optgroup>
-                    )}
-                    {cloudGroups.map((g) => (
-                      <optgroup key={g.label} label={g.label.split(' (')[0]}>
-                        {g.items.map((m) => (
-                          <option key={m.model} value={m.model}>
-                            {m.label}{!m.connected ? ' · verbinden' : !m.allowed ? ' · nicht freigegeben' : ''}
-                          </option>
+            <div className="flex items-center gap-1.5 px-2 pb-2">
+              <input ref={fileInput} type="file" multiple tabIndex={-1} className="sr-only" onChange={(e) => attach(e.target.files)} />
+              <button type="button" disabled={busy} onClick={() => fileInput.current?.click()} aria-label="Dokument hinzufügen"
+                title={notebookId !== null ? 'Dokument als Quelle hinzufügen' : moduleId !== null ? `Dokument zu „${moduleName}“ hinzufügen` : 'Dokument in den Eingang legen'}
+                className={iconButton}>
+                <Icon name="clip" />
+              </button>
+              {web && (
+                <button type="button" aria-pressed={web.on} onClick={() => web.set(!web.on)} className={chip(web.on)}
+                  title="Sucht bei Exa im Internet statt in deinen Unterlagen. Dafür geht deine Frage an Exa (USA); deine Dateien bleiben hier.">
+                  <Icon name="globe" scale={1} />Internet
+                </button>
+              )}
+              {!isCloud && (
+                <button type="button" aria-pressed={fastMode} onClick={() => setFastMode(!fastMode)} className={chip(fastMode)}
+                  title="3 statt 5 Quellen und knappe Antworten: auf älteren Laptops spürbar schneller">
+                  <Icon name="bolt" scale={1} />Schnell
+                </button>
+              )}
+              <span className="flex-1" />
+              {chatModels.length > 0 && (
+                <label className="relative flex items-center rounded-full text-gray-700 hover:bg-gray-100 focus-within:outline-2 focus-within:outline-blue-500">
+                  <select
+                    aria-label="Modell"
+                    disabled={busy}
+                    value={activeModel?.model ?? ''}
+                    onChange={(e) => pickModel(e.target.value)}
+                    className="max-w-52 cursor-pointer appearance-none truncate bg-transparent py-1.5 pl-3 pr-7 text-[13px] font-medium outline-none disabled:opacity-50"
+                  >
+                    {cloudGroups.length > 0 ? (
+                      <>
+                        {localModels.length > 0 && (
+                          <optgroup label="Lokal">
+                            {localModels.map((m) => <option key={m.model} value={m.model}>{m.label}</option>)}
+                          </optgroup>
+                        )}
+                        {cloudGroups.map((g) => (
+                          <optgroup key={g.label} label={g.label.split(' (')[0]}>
+                            {g.items.map((m) => (
+                              <option key={m.model} value={m.model}>
+                                {m.label}{!m.connected ? ' · verbinden' : !m.allowed ? ' · nicht freigegeben' : ''}
+                              </option>
+                            ))}
+                          </optgroup>
                         ))}
-                      </optgroup>
-                    ))}
-                  </>
-                ) : (
-                  localModels.map((m) => <option key={m.model} value={m.model}>{m.label}</option>)
-                )}
-              </select>
+                      </>
+                    ) : (
+                      localModels.map((m) => <option key={m.model} value={m.model}>{m.label}</option>)
+                    )}
+                  </select>
+                  <Icon name="chevronDown" scale={1} className="pointer-events-none absolute right-3" />
+                </label>
+              )}
+              <button type="button" onClick={toggleMic} disabled={mic === 'busy'} aria-pressed={mic === 'rec'}
+                aria-label={mic === 'rec' ? 'Aufnahme beenden' : 'Frage einsprechen'} title="Frage einsprechen (wird auf diesem Rechner abgeschrieben)"
+                className={`${iconButton} ${mic === 'rec' ? 'animate-pulse bg-red-50 text-red-800' : ''}`}>
+                <Icon name="mic" />
+              </button>
+              <button type="submit" disabled={!canSend} aria-label="Senden" title={reading ? 'Warte, bis die Datei eingelesen ist' : undefined}
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-blue-600 text-white hover:bg-blue-700 disabled:bg-gray-200 disabled:text-gray-400">
+                <Icon name="arrowUp" />
+              </button>
+            </div>
+          </div>
+          {(mic !== 'idle' || (isCloud && (activeModel?.coverage?.hint || activeModel?.anbieter_label))) && (
+            <div role="status" className="mx-auto mt-1.5 flex max-w-3xl flex-wrap gap-x-3 px-2 text-xs text-gray-600">
+              {mic === 'rec' && <span className="text-red-800">Vivi hört zu … Zum Beenden noch einmal aufs Mikrofon.</span>}
+              {mic === 'busy' && <span className="animate-pulse">Vivi schreibt deine Frage ab …</span>}
               {isCloud && !web?.on && activeModel?.coverage?.hint ? (
-                <span role="status" className="rounded-sm border border-amber-300 bg-amber-50 px-2 py-0.5 text-amber-900">
-                  {activeModel.coverage.hint}
-                </span>
+                <span className="ml-auto rounded-sm border border-amber-300 bg-amber-50 px-2 py-0.5 text-amber-900">{activeModel.coverage.hint}</span>
               ) : isCloud && activeModel?.anbieter_label ? (
-                <span className="text-gray-500">{activeModel.anbieter_label}</span>
+                <span className="ml-auto text-gray-500">{activeModel.anbieter_label}</span>
               ) : null}
             </div>
           )}
@@ -575,6 +686,10 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
     </div>
   )
 }
+
+const iconButton = 'grid h-9 w-9 shrink-0 place-items-center rounded-full text-gray-600 hover:bg-mint hover:text-ink disabled:opacity-40'
+const chip = (on: boolean) => `flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[13px] ${
+  on ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-gray-200 text-gray-600 hover:border-gray-400'}`
 
 function Answer({ message, modelName, canRate, onSource, onSaveCard, onSaveNote, savingNote, onWebSearch }: {
   message: Message; modelName?: string; canRate: boolean; onSource: (s: Source) => void; onSaveCard?: () => void; onSaveNote?: () => void; savingNote: boolean

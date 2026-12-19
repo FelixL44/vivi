@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Vivi · Mockup: Chat-Eingabe</title>
+<style>
+  :root { --bg:#eaeaea; --surface:#f7f7f7; --card:#fff; --ink:#1e1e1e; --muted:#6b6b6b; --line:#d0d0d0; --line-l:#dfdfdf;
+          --violet:#7845CC; --violet-d:#6537b0; --violet-l:#f3eefb; --violet-m:#cfbbf0; --mint:#00F5D4; }
+  * { box-sizing:border-box; }
+  html, body { height:100%; }
+  body { margin:0; font:15px/1.5 "Helvetica Neue", Arial, sans-serif; color:var(--ink); background:var(--bg); display:flex; flex-direction:column; }
+  button, input, textarea { font:inherit; color:inherit; }
+  button { cursor:pointer; }
+  .caps { font:11px ui-monospace, "SF Mono", Menlo, monospace; text-transform:uppercase; letter-spacing:.02em; color:var(--muted); }
+  .tag { display:inline-block; border:1px dotted currentColor; border-radius:3px; padding:2px 5px 3px; font:11px/1 ui-monospace, Menlo, monospace; text-transform:uppercase; white-space:nowrap; }
+  .px { display:inline-block; vertical-align:middle; shape-rendering:crispEdges; }
+
+  /* Umschalter oben: nur fürs Mockup */
+  .switcher { display:flex; gap:8px; align-items:center; padding:10px 16px; background:var(--ink); color:#fff; }
+  .switcher b { margin-right:12px; font-weight:500; }
+  .switcher button { border:0; border-radius:3px; padding:6px 12px; background:#333; color:#ddd; }
+  .switcher button.on { background:#fff; color:var(--ink); }
+  .switcher .note { margin-left:auto; color:#aaa; font-size:13px; }
+
+  .app { flex:1; min-height:0; display:grid; grid-template-columns:230px 1fr; }
+
+  /* App-Seitenleiste (wie heute) */
+  .side { padding:16px 12px; display:flex; flex-direction:column; gap:12px; }
+  .logo { font:700 28px Georgia, serif; color:var(--violet); margin:0 0 4px 4px; } .logo i { color:var(--mint); font-style:normal; }
+  .nav { display:flex; gap:4px; }
+  .nav button { flex:1; border:0; border-radius:2px; padding:6px 4px; background:rgba(30,30,30,.05); font:11px ui-monospace, Menlo, monospace; text-transform:uppercase; }
+  .nav button.on { background:var(--ink); color:#fff; }
+  .side input { border:1px solid #b3b3b3; border-radius:2px; padding:6px 10px; background:var(--surface); font-size:14px; }
+  .side h2 { margin:6px 4px 0; padding-bottom:6px; border-bottom:1px solid var(--ink); }
+  .side a { display:block; padding:6px 8px; border-bottom:1px dotted var(--line); color:inherit; text-decoration:none; font-size:14px; }
+  .side a.on { background:var(--violet-l); color:var(--violet); font-weight:500; box-shadow:inset 2px 0 var(--violet); }
+
+  .main { display:flex; gap:24px; padding:20px 24px 20px 4px; min-height:0; }
+
+  /* Chatliste */
+  .chats { width:220px; flex-shrink:0; display:flex; flex-direction:column; }
+  .new-chat { margin-bottom:12px; border:1.5px dashed var(--violet); border-radius:2px; background:transparent; color:var(--violet);
+              padding:8px 12px; font-weight:500; text-align:left; display:flex; align-items:center; gap:8px; }
+  .new-chat:hover { background:var(--violet-l); }
+  .new-chat:focus-visible { outline:2px solid var(--violet); outline-offset:2px; }
+  .chats a { display:block; padding:8px 12px; border-radius:2px; color:inherit; text-decoration:none; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .chats a:hover { background:var(--line-l); }
+  .chats a.on { background:var(--violet-l); }
+
+  /* Chatbereich */
+  .pane { flex:1; min-width:0; display:flex; flex-direction:column; background:var(--surface); border:1px solid var(--line); border-radius:4px; }
+  .pane header { display:flex; align-items:center; gap:12px; padding:12px 20px; border-bottom:1px solid var(--line); }
+  .pane header h1 { margin:0 auto 0 0; font-size:18px; font-weight:600; }
+  .scope { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--muted); }
+  .scope button { border:1px solid var(--line); border-radius:2px; background:var(--card); padding:3px 8px; display:flex; align-items:center; gap:6px; }
+
+  .log { flex:1; overflow:auto; padding:24px 20px; }
+  .log .inner { max-width:720px; margin:0 auto; }
+  .q { margin-left:auto; max-width:80%; width:fit-content; background:var(--violet-l); border-radius:4px; padding:10px 14px; margin-bottom:20px; }
+  .a .meta { margin-bottom:6px; display:flex; gap:8px; align-items:center; }
+  .a p { margin:0 0 12px; }
+  .a .cite { color:var(--violet-d); margin:0 2px; vertical-align:1px; cursor:pointer; }
+  .a .cite:hover { background:var(--mint); color:var(--ink); }
+  .a .interp { color:var(--muted); font-style:italic; }
+  .a h3 { margin:16px 0 4px; padding-bottom:6px; border-bottom:1px solid var(--ink); }
+  .a ul { list-style:none; padding:0; margin:0; font-size:14px; }
+  .a li { padding:6px 0; border-bottom:1px dotted var(--line); display:flex; gap:8px; align-items:center; }
+  .empty { text-align:center; color:var(--muted); padding-top:12vh; }
+  .empty img { width:96px; image-rendering:pixelated; }
+  .empty p { max-width:420px; margin:12px auto; }
+
+  /* ---- Eingabe im Stil von T3 ---- */
+  .composer-wrap { padding:12px 20px 18px; }
+  .web-note { max-width:760px; margin:0 auto 6px; font-size:12.5px; color:var(--muted); display:none; }
+  .web-note.on { display:block; }
+  .composer { position:relative; max-width:760px; margin:0 auto; background:var(--card); border:1px solid var(--line); border-radius:8px;
+              box-shadow:0 1px 0 rgba(0,0,0,.02); transition:border-color .15s; }
+  .composer:focus-within { border-color:var(--violet); box-shadow:0 0 0 3px var(--violet-l); }
+  .composer.web { border-color:var(--violet-m); }
+  .attachments { display:flex; flex-wrap:wrap; gap:6px; padding:10px 12px 0; }
+  .attachments:empty { display:none; }
+  .att { display:flex; align-items:center; gap:6px; border:1px solid var(--line); border-radius:3px; padding:4px 6px 4px 8px; font-size:13px; background:var(--surface); }
+  .att small { color:var(--muted); }
+  .att .bar { width:40px; height:4px; background:var(--line-l); border-radius:2px; overflow:hidden; }
+  .att .bar i { display:block; height:100%; width:0; background:var(--violet); transition:width 2s linear; }
+  .att button { border:0; background:none; padding:2px; color:var(--muted); }
+  .att button:hover { color:var(--ink); }
+  textarea { display:block; width:100%; border:0; background:transparent; resize:none; padding:14px 16px 6px; min-height:56px; max-height:200px; outline:none; }
+  textarea::placeholder { color:#8d8d8d; }
+  .bar-row { display:flex; align-items:center; gap:6px; padding:6px 8px 8px; }
+  .spacer { flex:1; }
+
+  .icon-btn { border:0; background:transparent; width:34px; height:34px; border-radius:999px; display:grid; place-items:center; color:#4d4d4d; }
+  .icon-btn:hover { background:var(--mint); color:var(--ink); }
+  .chip { border:1px solid var(--line); background:transparent; border-radius:999px; height:30px; padding:0 11px; display:flex; align-items:center; gap:6px; font-size:13px; color:#4d4d4d; }
+  .chip:hover { border-color:#8d8d8d; }
+  .chip[aria-pressed="true"] { background:var(--violet-l); border-color:var(--violet); color:var(--violet-d); }
+  .chip[hidden] { display:none; }
+
+  .model-btn { border:0; background:transparent; border-radius:999px; height:34px; padding:0 10px; display:flex; align-items:center; gap:6px; font-size:13.5px; font-weight:500; }
+  .model-btn:hover, .model-btn[aria-expanded="true"] { background:var(--line-l); }
+  .model-btn .where { font-weight:400; color:var(--muted); }
+
+  .mic.rec { background:#fde8e8; color:#b42318; animation:pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { box-shadow:0 0 0 6px rgba(180,35,24,.12); } }
+  @media (prefers-reduced-motion: reduce) { .mic.rec { animation:none; } .att .bar i { transition:none; } }
+
+  .send { border:0; width:36px; height:36px; border-radius:999px; background:var(--violet); color:#fff; display:grid; place-items:center; }
+  .send:hover { background:var(--violet-d); }
+  .send:disabled { background:#d0d0d0; color:#fff; cursor:not-allowed; }
+  .send.stop { background:var(--ink); }
+
+  .hint { max-width:760px; margin:6px auto 0; font-size:12px; color:var(--muted); display:flex; justify-content:space-between; }
+  .hint kbd { font:11px ui-monospace, Menlo, monospace; border:1px solid var(--line); border-radius:2px; padding:0 4px; }
+  .listening { color:#b42318; display:none; } .listening.on { display:inline; }
+
+  /* Modellauswahl als Aufklapp-Fenster */
+  .pop { position:absolute; right:0; bottom:calc(100% + 8px); width:380px; background:var(--card); border:1px solid var(--line); border-radius:6px;
+         box-shadow:0 12px 32px rgba(0,0,0,.14); display:none; overflow:hidden; z-index:5; }
+  .pop.on { display:block; }
+  .pop .search { display:flex; align-items:center; gap:8px; padding:10px 12px; border-bottom:1px solid var(--line); }
+  .pop .search input { flex:1; border:0; outline:none; background:transparent; font-size:14px; }
+  .pop .group { padding:6px; }
+  .pop .group + .group { border-top:1px dotted var(--line); }
+  .pop .caps { padding:6px 8px 4px; display:flex; justify-content:space-between; }
+  .opt { width:100%; border:0; background:transparent; border-radius:3px; padding:8px; display:flex; align-items:center; gap:10px; text-align:left; }
+  .opt:hover, .opt:focus-visible { background:var(--violet-l); outline:none; }
+  .opt .name { flex:1; }
+  .opt .name small { display:block; color:var(--muted); font-size:12px; }
+  .opt .check { color:var(--violet); visibility:hidden; }
+  .opt.on .check { visibility:visible; }
+  .opt .tag { color:var(--muted); }
+  .opt .tag.warn { color:#8a5a00; }
+  .pop footer { padding:8px 12px; border-top:1px solid var(--line); font-size:12px; color:var(--muted); background:var(--surface); }
+  .dot { width:8px; height:8px; border-radius:2px; flex-shrink:0; }
+  .dot.local { background:var(--mint); } .dot.cloud { background:#d97757; }
+</style>
+</head>
+<body>
+
+<div class="switcher">
+  <b>Mockup Chat-Eingabe</b>
+  <button class="on" data-state="answer">Mit Antwort</button>
+  <button data-state="empty">Neuer Chat</button>
+  <span class="note">Klickbar: Büroklammer, Internet, Schnell, Modell, Mikrofon, Senden</span>
+</div>
+
+<div class="app">
+  <aside class="side">
+    <div class="logo">Vivi<i>.</i></div>
+    <div class="nav"><button>Dateien</button><button class="on">Chat</button><button>Lernen</button><button aria-label="Einstellungen" id="gear"></button></div>
+    <input placeholder="In allen Unterlagen suchen …">
+    <h2 class="caps">Module</h2>
+    <nav>
+      <a href="#">Alle Module</a>
+      <a href="#" class="on">Entwicklungspsychologie</a>
+      <a href="#">Sozialpsychologie</a>
+      <a href="#">Statistik I</a>
+      <a href="#">Einführung Psychologie</a>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <aside class="chats">
+      <button class="new-chat"><span>+</span> Neuer Chat</button>
+      <nav>
+        <a href="#" class="on">Fremde Situation nach Ainsworth</a>
+        <a href="#">Objektpermanenz bei Piaget</a>
+        <a href="#">Unterschied sicher/unsicher gebunden</a>
+        <a href="#">Bindung im Erwachsenenalter</a>
+      </nav>
+    </aside>
+
+    <section class="pane">
+      <header>
+        <h1 id="title">Fremde Situation nach Ainsworth</h1>
+        <div class="scope">Sucht in: <button>Entwicklungspsychologie <span data-icon="chevronDown"></span></button></div>
+      </header>
+
+      <div class="log"><div class="inner" id="log">
+        <div class="q">Wie läuft die Fremde Situation ab und was misst sie?</div>
+        <div class="a">
+          <div class="meta"><span class="tag" style="color:var(--muted)">Standard-Modell</span></div>
+          <p>Die Fremde Situation ist ein standardisiertes Laborverfahren, mit dem die Bindungsqualität von Kleinkindern zwischen 12 und 18 Monaten erfasst wird <span class="tag cite">1</span>. Sie besteht aus acht kurzen Episoden, in denen das Kind zweimal von der Bezugsperson getrennt und wieder mit ihr vereint wird; zwischendurch kommt eine fremde Person hinzu <span class="tag cite">1</span>.</p>
+          <p>Entscheidend ist nicht, wie stark das Kind bei der Trennung weint, sondern wie es sich bei der Wiedervereinigung verhält <span class="tag cite">2</span>. <span class="interp">Interpretation: Die Wiedervereinigung zeigt, ob das Kind die Bezugsperson als sichere Basis nutzt.</span></p>
+          <h3 class="caps">Quellen</h3>
+          <ul>
+            <li><span data-icon="file"></span> VL04 Bindung.pdf, S. 12</li>
+            <li><span data-icon="file"></span> VL04_Fremde_Situation.m4a, ab 07:00</li>
+          </ul>
+        </div>
+      </div></div>
+
+      <div class="composer-wrap">
+        <div class="web-note" id="webNote">Internetsuche an: Deine Frage geht an Exa (USA) und Vivi sucht im Internet statt in deinen Unterlagen.</div>
+        <form class="composer" id="composer" onsubmit="return false">
+          <div class="attachments" id="attachments"></div>
+          <textarea id="input" rows="1" placeholder="Frag Vivi zu deinen Unterlagen …" aria-label="Frage"></textarea>
+          <div class="bar-row">
+            <button type="button" class="icon-btn" id="attach" aria-label="Dokument hinzufügen" title="Dokument hinzufügen (landet im Modul und wird eingelesen)"></button>
+            <button type="button" class="chip" id="web" aria-pressed="false" title="Sucht bei Exa im Internet statt in deinen Unterlagen"><span data-icon="globe"></span>Internet</button>
+            <button type="button" class="chip" id="fast" aria-pressed="false" title="3 statt 5 Quellen und knappe Antworten: auf älteren Laptops spürbar schneller"><span data-icon="bolt"></span>Schnell</button>
+            <span class="spacer"></span>
+            <button type="button" class="model-btn" id="modelBtn" aria-haspopup="listbox" aria-expanded="false">
+              <span class="dot local" id="modelDot"></span><span id="modelName">Standard-Modell</span><span data-icon="chevronDown"></span>
+            </button>
+            <button type="button" class="icon-btn mic" id="mic" aria-label="Frage einsprechen" title="Frage einsprechen (wird auf deinem Mac abgeschrieben)"></button>
+            <button type="submit" class="send" id="send" aria-label="Senden" disabled></button>
+          </div>
+
+          <div class="pop" id="pop" role="listbox" aria-label="Modell">
+            <div class="search"><span data-icon="search"></span><input id="modelSearch" placeholder="Modell suchen …"></div>
+            <div class="group" data-group>
+              <div class="caps"><span>Lokal</span><span>bleibt auf deinem Mac</span></div>
+              <button type="button" class="opt on" data-model="Standard-Modell" data-kind="local"><span class="dot local"></span><span class="name">Standard-Modell<small>qwen3.5:9b · gründlich</small></span><span class="check" data-icon="check"></span></button>
+              <button type="button" class="opt" data-model="Schnelles Modell" data-kind="local"><span class="dot local"></span><span class="name">Schnelles Modell<small>qwen2.5:3b · kürzere Wartezeit</small></span><span class="check" data-icon="check"></span></button>
+              <button type="button" class="opt" data-model="Jura-Modell" data-kind="local"><span class="dot local"></span><span class="name">Jura-Modell<small>felix-jura:7b</small></span><span class="check" data-icon="check"></span></button>
+            </div>
+            <div class="group" data-group>
+              <div class="caps"><span>Claude</span><span>Anthropic · USA</span></div>
+              <button type="button" class="opt" data-model="Claude Sonnet" data-kind="cloud" data-hint="Claude durchsucht 2 von 3 Ordnern"><span class="dot cloud"></span><span class="name">Claude Sonnet<small>schnell und genau</small></span><span class="tag">2 von 3 Ordnern</span><span class="check" data-icon="check"></span></button>
+              <button type="button" class="opt" data-model="Claude Opus" data-kind="cloud" data-hint="Claude durchsucht 2 von 3 Ordnern"><span class="dot cloud"></span><span class="name">Claude Opus<small>am gründlichsten</small></span><span class="tag">2 von 3 Ordnern</span><span class="check" data-icon="check"></span></button>
+              <button type="button" class="opt" data-model="Claude Haiku" data-kind="cloud" data-hint="Claude durchsucht 2 von 3 Ordnern"><span class="dot cloud"></span><span class="name">Claude Haiku<small>am schnellsten</small></span><span class="tag">2 von 3 Ordnern</span><span class="check" data-icon="check"></span></button>
+            </div>
+            <div class="group" data-group>
+              <div class="caps"><span>Bald</span><span></span></div>
+              <button type="button" class="opt" disabled style="opacity:.5;cursor:default"><span class="dot" style="background:#b3b3b3"></span><span class="name">Mistral<small>EU · noch nicht verbunden</small></span><span class="tag warn">Verbinden</span></button>
+            </div>
+            <footer>Cloud-Modelle sehen nur Ausschnitte aus Ordnern, die du für sie freigegeben hast.</footer>
+          </div>
+        </form>
+        <div class="hint"><span><kbd>Enter</kbd> sendet · <kbd>⇧ Enter</kbd> neue Zeile <span class="listening" id="listening">· Vivi hört zu …</span></span><span id="coverage"></span></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+// Pixel-Icons wie in frontend/src/pixel.ts: „#“ = ein Pixel
+const ICONS = {
+  clip: ['....##..','...#..#.','...#..#.','.#.#..#.','.#.#..#.','.#.#..#.','.#.#..#.','.#.##.#.','.#....#.','.#....#.','..####..'],
+  mic: ['..###..','.#...#.','.#...#.','.#...#.','.#...#.','#.###.#','#.....#','.#...#.','..###..','...#...','.#####.'],
+  up: ['....#....','...###...','..#.#.#..','.#..#..#.','#...#...#','....#....','....#....','....#....','....#....'],
+  stop: ['#######','#######','#######','#######','#######','#######','#######'],
+  globe: ['..#####..','.#..#..#.','#..#.#..#','#########','#..#.#..#','#########','#..#.#..#','.#..#..#.','..#####..'],
+  bolt: ['...###','..###.','.###..','######','..###.','.###..','###...','#.....'],
+  chevronDown: ['#.....#','.#...#.','..#.#..','...#...'],
+  check: ['......#','.....#.','#...#..','.#.#...','..#....'],
+  x: ['#...#','.#.#.','..#..','.#.#.','#...#'],
+  search: ['.###...','#...#..','#...#..','#...#..','.###...','....#..','.....#.','......#'],
+  file: ['######...','#....##..','#....#.#.','#....####','#.......#','#.#####.#','#.......#','#.#####.#','#.......#','#.###...#','#.......#','#########'],
+  settings: ['...#.#...','.#.###.#.','..#...#..','##.....##','..#...#..','.#.###.#.','...#.#...'],
+};
+function icon(name, s = 1.5) {
+  const g = ICONS[name], w = g[0].length, h = g.length;
+  const rects = g.flatMap((row, y) => [...row].map((c, x) => c === '#' ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : '')).join('');
+  return `<svg class="px" width="${w * s}" height="${h * s}" viewBox="0 0 ${w} ${h}" fill="currentColor" aria-hidden="true">${rects}</svg>`;
+}
+document.querySelectorAll('[data-icon]').forEach(el => el.innerHTML = icon(el.dataset.icon, el.dataset.icon === 'chevronDown' ? 1 : 1.5));
+const $ = id => document.getElementById(id);
+$('attach').innerHTML = icon('clip', 1.75);
+$('mic').innerHTML = icon('mic', 1.75);
+$('send').innerHTML = icon('up', 1.75);
+$('gear').innerHTML = icon('settings', 1);
+
+// Senden-Pfeil erst mit Text; Feld wächst mit
+const input = $('input'), send = $('send');
+input.addEventListener('input', () => {
+  send.disabled = !input.value.trim();
+  input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 200) + 'px';
+});
+input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!send.disabled) fakeSend(); } });
+send.addEventListener('click', fakeSend);
+function fakeSend() {
+  const q = document.createElement('div'); q.className = 'q'; q.textContent = input.value.trim();
+  $('log').appendChild(q); input.value = ''; input.dispatchEvent(new Event('input'));
+  send.classList.add('stop'); send.disabled = false; send.innerHTML = icon('stop', 1.5); send.setAttribute('aria-label', 'Antwort abbrechen');
+  setTimeout(() => { send.classList.remove('stop'); send.innerHTML = icon('up', 1.75); send.setAttribute('aria-label', 'Senden'); send.disabled = true; }, 2500);
+}
+
+// Schalter Internet / Schnell
+function toggle(btn) { btn.setAttribute('aria-pressed', btn.getAttribute('aria-pressed') !== 'true'); }
+$('web').onclick = () => {
+  toggle($('web'));
+  const on = $('web').getAttribute('aria-pressed') === 'true';
+  $('webNote').classList.toggle('on', on); $('composer').classList.toggle('web', on);
+  input.placeholder = on ? 'Frag Vivi, sie sucht im Internet …' : 'Frag Vivi zu deinen Unterlagen …';
+};
+$('fast').onclick = () => toggle($('fast'));
+
+// Dokument hinzufügen: Datei erscheint als Kärtchen und wird eingelesen
+const names = ['Bindungstheorie_Bowlby.pdf', 'Tafelbild 3.jpg', 'Zusammenfassung.docx'];
+$('attach').onclick = () => {
+  const name = names[$('attachments').children.length % names.length];
+  const el = document.createElement('div'); el.className = 'att';
+  el.innerHTML = `${icon('file', 1)}<span>${name}</span><small>wird eingelesen</small><span class="bar"><i></i></span><button type="button" aria-label="${name} entfernen">${icon('x', 1.5)}</button>`;
+  el.querySelector('button').onclick = () => el.remove();
+  $('attachments').appendChild(el);
+  requestAnimationFrame(() => requestAnimationFrame(() => el.querySelector('.bar i').style.width = '100%'));
+  setTimeout(() => { el.querySelector('small').textContent = 'eingelesen'; el.querySelector('.bar').remove(); }, 2000);
+};
+
+// Mikrofon: hört zu, dann steht die Frage im Feld
+let recTimer = null;
+$('mic').onclick = () => {
+  const mic = $('mic'), on = !mic.classList.contains('rec');
+  mic.classList.toggle('rec', on); $('listening').classList.toggle('on', on);
+  mic.setAttribute('aria-label', on ? 'Aufnahme beenden' : 'Frage einsprechen');
+  clearTimeout(recTimer);
+  if (on) recTimer = setTimeout(() => { $('mic').click(); input.value = 'Welche Bindungstypen gibt es nach Ainsworth?'; input.dispatchEvent(new Event('input')); input.focus(); }, 2500);
+};
+
+// Modellauswahl
+const pop = $('pop'), modelBtn = $('modelBtn');
+modelBtn.onclick = e => { e.stopPropagation(); const on = !pop.classList.contains('on'); pop.classList.toggle('on', on); modelBtn.setAttribute('aria-expanded', on); if (on) $('modelSearch').focus(); };
+document.addEventListener('click', e => { if (!pop.contains(e.target)) { pop.classList.remove('on'); modelBtn.setAttribute('aria-expanded', false); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { pop.classList.remove('on'); modelBtn.setAttribute('aria-expanded', false); } });
+pop.querySelectorAll('.opt:not([disabled])').forEach(opt => opt.onclick = () => {
+  pop.querySelectorAll('.opt').forEach(o => o.classList.toggle('on', o === opt));
+  const cloud = opt.dataset.kind === 'cloud';
+  $('modelName').textContent = opt.dataset.model;
+  $('modelDot').className = 'dot ' + (cloud ? 'cloud' : 'local');
+  $('fast').hidden = cloud; // Schnellmodus gilt nur lokal (wie heute)
+  $('coverage').textContent = opt.dataset.hint || '';
+  pop.classList.remove('on'); modelBtn.setAttribute('aria-expanded', false);
+});
+$('modelSearch').oninput = e => {
+  const q = e.target.value.toLowerCase();
+  pop.querySelectorAll('.opt').forEach(o => o.style.display = o.textContent.toLowerCase().includes(q) ? '' : 'none');
+};
+
+// Zustände oben umschalten
+const answerHTML = $('log').innerHTML;
+document.querySelectorAll('.switcher [data-state]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.switcher [data-state]').forEach(x => x.classList.toggle('on', x === b));
+  const empty = b.dataset.state === 'empty';
+  $('title').textContent = empty ? 'Neuer Chat' : 'Fremde Situation nach Ainsworth';
+  $('log').innerHTML = empty
+    ? `<div class="empty"><img src="../frontend/public/vivi/idle.png" alt="" onerror="this.remove()"><p>Frag mich etwas zu „Entwicklungspsychologie“. Jede Antwort nennt die Stellen, auf die sie sich stützt.</p></div>`
+    : answerHTML;
+  document.querySelector('.chats a.on')?.classList.toggle('on', !empty);
+});
+</script>
+</body>
+</html>

@@ -9,9 +9,9 @@ from pydantic import BaseModel, Field
 
 from . import fach, groq
 from .db import connect
-from .indexing import document_pages
+from .indexing import IndexingError, document_pages, transcribe_question
 from .search import search as hybrid_search
-from .search import suggest
+from .search import _folder_in, suggest
 from .storage import INBOX, MEDIA, Conflict, Store, UserError, status_for
 
 router = APIRouter(prefix="/api")
@@ -95,15 +95,33 @@ def upload(
     folder_id: int | None = Form(default=None),  # None = oberster Ordner der Pfade wird neues Modul
     files: list[UploadFile] = File(),
     paths: list[str] = Form(default=[]),  # relative Pfade bei Ordner-Uploads, parallel zu files
+    sort: bool = Form(default=False),  # aus dem Chat: folder_id ist das Modul, Ordner darin nach Dateiart wie beim Eingang
     s: Store = Depends(store),
 ):
     if paths and len(paths) != len(files):
         raise UserError("Anzahl der Pfade passt nicht zur Anzahl der Dateien.")
+    if sort and (folder_id is None or paths):
+        raise UserError("Einsortieren geht nur für einzelne Dateien in einem Modul.")
     try:
-        ids = [s.save_upload(folder_id, paths[i] if paths else f.filename or "", f.file) for i, f in enumerate(files)]
+        ids = [s.save_upload(_folder_in(folder_id, f.filename or "", s.tree()) if sort else folder_id,
+                             paths[i] if paths else f.filename or "", f.file) for i, f in enumerate(files)]
     finally:
         request.app.state.indexer.wake()  # auch bei Teilerfolg: Gespeichertes indexieren
     return {"ids": [i for i in ids if i is not None]}
+
+
+SPOKEN_MAX = 25 * 1024 * 1024  # ~25 min Sprache im Browserformat; eine Frage ist viel kürzer
+
+
+@router.post("/transcribe")
+def transcribe(audio: UploadFile = File()):
+    """Eingesprochene Frage im Chat → Text. Läuft lokal mit Whisper, nichts verlässt den Rechner."""
+    if (audio.size or 0) > SPOKEN_MAX:
+        raise UserError("Die Aufnahme ist zu lang. Bitte die Frage kürzer einsprechen.")
+    try:
+        return {"text": transcribe_question(audio.file)}
+    except IndexingError as e:
+        raise UserError(str(e)) from None
 
 
 @router.patch("/files/{file_id}")

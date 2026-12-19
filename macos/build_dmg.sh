@@ -46,6 +46,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>
+  <key>NSMicrophoneUsageDescription</key><string>Damit du Fragen an Vivi einsprechen kannst. Die Aufnahme wird nur auf diesem Mac abgeschrieben.</string>
 </dict>
 </plist>
 PLIST
@@ -62,7 +63,13 @@ fi
 # Signatur: innen nach außen. Ohne Developer-ID ad hoc (läuft nur nach Rechtsklick → Öffnen bzw. ohne Quarantäne)
 ID="${VIVI_SIGN_ID:--}"
 SIGN=(codesign --force --sign "$ID")
-[ "$ID" = "-" ] || SIGN+=(--options runtime --timestamp)
+# Mikrofon (Frage einsprechen): mit Hardened Runtime nur mit dieser Berechtigung; macOS fragt beim ersten Mal nach
+cat > "$BUILD/vivi.entitlements" <<ENT
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict><key>com.apple.security.device.audio-input</key><true/></dict></plist>
+ENT
+[ "$ID" = "-" ] || SIGN+=(--options runtime --timestamp --entitlements "$BUILD/vivi.entitlements")
 "${SIGN[@]}" "$APP"
 codesign --verify --strict --deep "$APP"
 

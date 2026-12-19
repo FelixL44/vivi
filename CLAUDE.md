@@ -344,7 +344,7 @@ Ziel: Freundinnen laden eine DMG von felixlick.me, ziehen Vivi nach „Programme
 - LoRA auf `qwen3.5:9b` mit `training/datensatz/` (1.322/147, HF privat `ElFeliz/vivi-rag-de`), Notebook `training/vivi_stil_colab.ipynb` auf vast.ai (RTX A6000, bf16, 2 Epochen, 47 min). Ergebnis `ElFeliz/vivi-stil-qwen3.5-9b-gguf`, lokal `ollama create vivi-stil` mit RENDERER/PARSER/Parametern von `qwen3.5:9b` (`training/.stil/Modelfile.stil`, sonst kein abschaltbares Denken).
 - `eval_answers.py` gegen `qwen3.5:9b`: Belege 100 = 100 %, richtige Stelle 92 statt 96 %, „nichts gefunden“ 8/8 statt 7/8, Wörter 94 statt 132, pro Wort langsamer (Export ohne MTP, vermutet). Validation-Loss am besten nach Epoche 1. **Nicht ausgeliefert.** Nächster Versuch: längere Musterantworten (~150–180 Wörter), 1 Epoche, MTP beim Export.
 - Export lokal braucht ~45 GB Platte (zusammengeführt + BF16 + Q4); lokal 3 min/Schritt auf dem M5 (2 Epochen ≈ 16 h).
-- **„nichts gefunden“ → Internetsuche anbieten** (16.12.2026): Der Satz bleibt im Prompt unverändert (Bremse, Statistik, Messungen hängen daran); `Answer` in Chat.tsx zeigt darunter „Soll ich im Internet nachsehen?“ mit Knopf, nur mit Exa-Schlüssel und ausgeschalteter Internetsuche.
+- **„nichts gefunden“ → Internetsuche anbieten** (16.12.2026): Der Satz bleibt im Prompt unverändert (Bremse, Statistik, Messungen hängen daran); `Answer` in Chat.tsx zeigt darunter „Schalte gerne die Internetsuche an, dann sehe ich mich dort um.“ mit Knopf (Wortlaut 19.12.2026), nur mit Exa-Schlüssel und ausgeschalteter Internetsuche.
 - **1.0.1 veröffentlicht (16.12.2026), signiert und notarisiert**: Developer ID Application: Felix Valentin Lick (RSHTS726FS, gültig bis 15.01.2028), Notar-Profil `vivi` im Schlüsselbund; gebaut mit `VIVI_SIGN_ID="Developer ID Application: Felix Valentin Lick (RSHTS726FS)" VIVI_NOTARY_PROFILE=vivi VIVI_SITE=… ./macos/build_dmg.sh "…"`. Geprüft: Notarisierung „Accepted“, gestapelt, `spctl` „Notarized Developer ID“, Hardened Runtime. Schlüssel/Zertifikat in `~/.config/vivi-release/devid/` (nie ins Repo).
 
 ### Windows-Installer (FEL-187, 16.12.2026)
@@ -367,6 +367,14 @@ Nach dem i9-Test (Einstellungen „hässlich und unintuitiv“, Claude ließ sic
 - **Freigabe im Menü** (FEL-185): Dateiansicht, Modulkopf und ⋯ jedes Ordners: „Für Claude freigeben“ / „Claude-Freigabe aufheben“ (gleicht der Ordner danach seinem Elternordner, erbt er wieder), freigegebene Ordner tragen „Claude“.
 - **Problem melden** (FEL-126, Einstellungen → Allgemein): `GET /api/report` = Version, System, Modelle, Dateizählung, Hinweis der App und die letzten 64 KB von `~/Library/Logs/Vivi.log`, Benutzerordner als `~`. Vivi verschickt nichts: Text im Dialog bearbeiten, kopieren oder als Datei sichern. Das Protokoll enthält Datei- und Ordnernamen, darauf weist der Dialog hin.
 - **Gründlich oder schnell** (FEL-186): `settings.slow_machine` (alles außer Apple Silicon); dann fragt die Einrichtung nach Zustimmung/Updates einmal und setzt `fast_mode` (i9: 120 s gegenüber 26 s bis zum ersten Wort).
+
+### Eingabeleiste im Chat (19.12.2026)
+
+Wunsch des Auftraggebers nach dem Vorbild von T3 (Mockups `prototypes/chat-eingabe.html`, Chatliste als Entwurf `prototypes/chat-v2.html`, noch nicht gebaut).
+
+- **Eine Leiste unter dem Textfeld**: links Büroklammer, „Internet“ und „Schnell“ als Schalter (vorher im Chat-Kopf; „Schnell“ nur bei lokalen Modellen), rechts Modellauswahl (natives `select`, wie eine Pille gestaltet), Mikrofon, runder Pfeil statt „Senden“. Kein Tastenhinweis mehr.
+- **Büroklammer** = normale Datei im aktuellen Modul: `POST /files` mit `sort=true` legt sie wie beim Eingang nach Dateiart in einen Ordner (`search._folder_in`); bei „Alle Module“ in den Eingang, im Notebook als Quelle. In einem neuen Chat grenzt sie die Suche auf die angehängten Dateien ein (`selectedFiles`); Senden wartet, bis sie eingelesen sind. Kärtchen entfernen löscht die Datei nicht.
+- **Mikrofon** = `MediaRecorder` → `POST /api/transcribe` → `indexing.transcribe_question`: dasselbe Whisper-Modell wie für Aufnahmen (`large-v3-turbo`, Deutsch fest), aber im App-Prozess, weil der Lese-Kindprozess beim Einlesen lange belegt sein kann. Das Modell bleibt danach geladen (~1 GB). Nichts verlässt den Rechner; bewusst nicht die Spracherkennung des Browsers (Safari schickt sie an Apple). M5: 5,7 s für eine Frage inkl. Laden des Modells. Mac-App: `NSMicrophoneUsageDescription` im Info.plist, beim Signieren die Berechtigung `com.apple.security.device.audio-input` (Hardened Runtime). **Nicht getestet**: Mikrofon im pywebview-Fenster (pywebview beantwortet die Mikrofon-Anfrage von WebKit nicht selbst), auf dem i9 und unter Windows.
 
 ### Moodle (feat/moodle, 16.12.2026)
 
