@@ -1,3 +1,5 @@
+import sys
+from types import SimpleNamespace
 from unittest.mock import Mock
 
 import httpx
@@ -282,3 +284,28 @@ def test_windows_listener_sets_exclusive_addr_use_without_reuseaddr(monkeypatch)
         sock.close()
 
 
+@pytest.mark.skipif(sys.platform != "darwin", reason="pywebview/Cocoa nur auf dem Mac")
+def test_script_popup_opens_system_browser(monkeypatch):
+    """window.open aus einem Skript (Moodle, Internet-Quellen) ist kein Klick: pywebview allein öffnete nichts."""
+    from studirag import main
+    from webview.platforms import cocoa
+
+    cls, opened = cocoa.BrowserView.BrowserDelegate, []
+    monkeypatch.setattr(main, "_WINDOW_GUARDED", False)
+    monkeypatch.setattr(main.webbrowser, "open", lambda url, *a: opened.append(url))
+    main._restrict_window_navigation("http://127.0.0.1:8765")
+
+    class Action:
+        def __init__(self, url):
+            self.url = url
+
+        def request(self):
+            return SimpleNamespace(URL=lambda: self.url)
+
+        def navigationType(self):
+            return -1  # „sonstiges“, nicht angeklickt
+
+    create = cls.webView_createWebViewWithConfiguration_forNavigationAction_windowFeatures_.callable
+    for url in ("https://moodle.example/launch.php", "file:///etc/passwd"):
+        create(None, None, None, Action(url), None)
+    assert opened == ["https://moodle.example/launch.php"]

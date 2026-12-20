@@ -395,7 +395,10 @@ def _restrict_window_navigation(origin: str) -> None:
 
         def create(self, wv, config, action, features):
             target = str(action.request().URL() or "")
-            if not _allowed_window_url(target, origin) and not _external_url_ok(target):
+            if not _allowed_window_url(target, origin):
+                # auch window.open aus einem Skript (Moodle-Anmeldung, Internet-Quellen): pywebview selbst öffnet nur Klicks
+                if _external_url_ok(target):
+                    webbrowser.open(target, 2, True)
                 return None
             return raw_create(self, wv, config, action, features)
 
