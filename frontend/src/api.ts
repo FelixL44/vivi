@@ -174,7 +174,7 @@ const sessionReady = launch ? fetch('/api/session', {
 
 async function errorOf(res: Response) {
   const data = await res.json().catch(() => null)
-  return new Error(typeof data?.detail === 'string' ? data.detail : `Fehler ${res.status}`)
+  return Object.assign(new Error(typeof data?.detail === 'string' ? data.detail : `Fehler ${res.status}`), { status: res.status })
 }
 
 export async function api<T = unknown>(path: string, init: RequestInit = {}): Promise<T> {

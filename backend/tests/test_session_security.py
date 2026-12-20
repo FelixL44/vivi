@@ -128,13 +128,157 @@ def test_openai_provider_cannot_reach_ollama_cloud_models(monkeypatch):
         providers.OpenAICompatible({**DEFAULTS, "provider": "openai", "openai_url": "http://localhost:11434/v1"})
     server = providers.OpenAICompatible({**DEFAULTS, "provider": "openai", "openai_url": "http://127.0.0.1:1234/v1"})
     listing = {"data": [{"id": "lokal"}, {"id": "gpt-oss:120b-CLOUD"}]}
-    monkeypatch.setattr(providers.httpx, "get", lambda *a, **k: Mock(status_code=200, json=lambda: listing))
+    monkeypatch.setattr(providers, "_openai_get", lambda *a, **k: Mock(status_code=200, json=lambda: listing))
     assert server.list_models() == ["lokal"]
     sent = []
     monkeypatch.setattr(providers, "_open_stream", lambda *a: sent.append(a))
-    monkeypatch.setattr(providers.httpx, "post", lambda *a, **k: sent.append(a))
+    monkeypatch.setattr(providers, "_openai_post", lambda *a, **k: sent.append(a))
     with pytest.raises(providers.ProviderError, match="Ollama-Cloud"):
         server.chat_stream("kimi-k2:1t-cloud", [{"role": "user", "content": "Nur Testdaten"}])
     with pytest.raises(providers.ProviderError, match="Ollama-Cloud"):
         server.complete_json("kimi-k2:1t-cloud", [{"role": "user", "content": "Nur Testdaten"}], {})
     assert sent == []
+
+
+def test_app_csp_disables_docs_and_limits_window_navigation(client):
+    from studirag import main
+
+    csp = client.get("/api/status").headers["content-security-policy"]
+    for directive in ("default-src 'self'", "script-src 'self'", "connect-src 'self'", "object-src 'none'", "frame-ancestors 'self'"):
+        assert directive in csp
+    for doc_path in ("/docs", "/redoc", "/openapi.json"):
+        r = client.get(doc_path)
+        assert r.status_code == 404 or "jsdelivr" not in r.text and "openapi" not in r.headers.get("content-type", "")
+
+    origin = "http://127.0.0.1:8765"
+    for allowed in ("http://127.0.0.1:8765/#felix=abc", "http://127.0.0.1:8765/pdfjs/web/viewer.html", "about:blank", "blob:http://127.0.0.1:8765/x"):
+        assert main._allowed_window_url(allowed, origin)
+    for blocked in ("http://localhost:8765/", "http://localhost:9000/probe.html", "http://127.0.0.1:9999/", "https://evil.example/", "file:///etc/passwd", "x-apple.systempreferences:"):
+        assert not main._allowed_window_url(blocked, origin)
+
+
+def test_openai_provider_verifies_local_peer_before_sending_content_or_key(client, monkeypatch, paragraphs_as_pages):
+    import http.server
+    import json
+    import threading
+
+    from conftest import upload
+    from studirag import memory
+
+    received = []
+
+    class Stub(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            received.append(("GET", self.path, dict(self.headers), ""))
+            body = b'{"data":[{"id":"lokal-m"}]}'
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_POST(self):
+            length = int(self.headers.get("Content-Length", "0"))
+            raw = self.rfile.read(length).decode("utf-8", "replace")
+            received.append(("POST", self.path, dict(self.headers), raw))
+            payload = json.loads(raw)
+            if payload.get("stream"):
+                body = b'data: {"choices":[{"delta":{"content":"Antwort [1]"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n'
+                kind = "text/event-stream"
+            else:
+                body = b'{"choices":[{"message":{"content":"{\\"operationen\\":[]}"},"finish_reason":"stop"}]}'
+                kind = "application/json"
+            self.send_response(200)
+            self.send_header("Content-Type", kind)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Stub)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    port = srv.server_address[1]
+    try:
+        client.put("/api/settings", json={
+            "provider": "openai", "openai_url": f"http://127.0.0.1:{port}/v1", "openai_api_key": "dummy-geheim",
+            "chat_model": "lokal-m", "cards_model": "lokal-m",
+        })
+        upload(client, {"Modul/Notizen/geheim.md": "GEHEIMMARKER aus Unterlagen"})
+        mem = client.post("/api/memories", json={"text": "NUR_LOKAL_FAKT"}).json()
+        client.patch(f"/api/memories/{mem['id']}", json={"nur_lokal": True})
+
+        # Fremdes Konto hält den Port (kein eigener Prozess besitzt die Verbindung): nichts darf ankommen
+        real_iter = ollama_peer.psutil.process_iter
+        monkeypatch.setattr(ollama_peer.psutil, "process_iter", lambda: [])
+        assert client.get("/api/models").status_code == 503
+        chat_id = client.post("/api/chats", json={}).json()["id"]
+        r = client.post(f"/api/chats/{chat_id}/messages", json={"content": "Ich mag Beispiele. Was ist GEHEIMMARKER?"})
+        assert '"type": "error"' in r.text
+        from studirag.db import connect
+
+        conn = connect(client.app.state.db_path)
+        try:
+            with conn:
+                conn.execute("INSERT INTO messages (chat_id, role, content) VALUES (?, 'user', 'Ich studiere Psychologie.')", (chat_id,))
+        finally:
+            conn.close()
+        assert memory.run_extraction(client.app, chat_id) == []
+        assert received == []
+
+        # Eigener Prozess hält den Port: Verbindung wird bestätigt und funktioniert
+        monkeypatch.setattr(ollama_peer.psutil, "process_iter", real_iter)
+        assert client.get("/api/models").json() == ["lokal-m"]
+        r_ok = client.post(f"/api/chats/{chat_id}/messages", json={"content": "Was ist GEHEIMMARKER?"})
+        assert "Antwort [1]" in r_ok.text
+    finally:
+        srv.shutdown()
+
+
+def test_browser_mode_uses_ephemeral_port_and_discovers_running_instance(tmp_path, monkeypatch):
+    from studirag import main, session
+
+    monkeypatch.delenv("STUDIRAG_PORT", raising=False)
+    assert main._bind_port(window=False) == 0
+    assert main._bind_port(window=True) == 8765
+    monkeypatch.setenv("STUDIRAG_PORT", "9876")
+    assert main._bind_port(window=False) == 9876
+
+    path = session.session_file(tmp_path, 54321)
+    path.parent.mkdir()
+    path.write_text("s" * 64)
+    monkeypatch.delenv("STUDIRAG_PORT", raising=False)
+    monkeypatch.setattr(session.httpx, "get", lambda url, **kw: Mock(json=lambda: session.proof("s" * 64, url.rsplit("/", 1)[1])))
+    assert session.running_instance(tmp_path) == ("http://127.0.0.1:54321", "s" * 64)
+
+
+def test_windows_listener_sets_exclusive_addr_use_without_reuseaddr(monkeypatch):
+    import socket
+
+    from studirag import main
+
+    opts = []
+    real_socket = socket.socket
+
+    class RecordingSocket:
+        def __init__(self, *a, **kw):
+            self._sock = real_socket(*a, **kw)
+
+        def setsockopt(self, level, optname, value):
+            opts.append((level, optname, value))
+
+        def __getattr__(self, name):
+            return getattr(self._sock, name)
+
+    monkeypatch.setattr(main.os, "name", "nt")
+    monkeypatch.setattr(main.socket, "socket", RecordingSocket)
+    sock = main._bind_listener("127.0.0.1", 0)
+    try:
+        excl = getattr(socket, "SO_EXCLUSIVEADDRUSE", -5)
+        assert (socket.SOL_SOCKET, excl, 1) in opts
+        assert not any(opt == socket.SO_REUSEADDR for _, opt, _ in opts)
+    finally:
+        sock.close()
+
+

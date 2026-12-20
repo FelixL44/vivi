@@ -20,7 +20,7 @@ from .providers import ANBIETER, ClaudeCLI, CodexCLI, GeminiCLI, Ollama, Provide
 from .storage import Conflict, NotFound, Store, UserError
 from .telemetry import feedback_question, system_info
 
-# Modellvergleich FEL-160 (13.12.2026): bestes Modell bei Belegen und „nichts gefunden“ (vorher qwen2.5:7b).
+# Modellvergleich (13.12.2026): bestes Modell bei Belegen und „nichts gefunden“ (vorher qwen2.5:7b).
 # shortcut: belegt 7,6 GB in Ollama, auf dem i9 (16 GB) noch ungemessen; passt es dort nicht, hier zurück auf qwen2.5:7b
 RECOMMENDED_CHAT_MODEL = "qwen3.5:9b"
 
@@ -61,7 +61,7 @@ DEFAULTS = {
     # Karteikarten, Glossar, Abfragen: hier zählt Genauigkeit mehr als Tempo (qwen2.5:3b machte inhaltliche Fehler)
     "cards_model": RECOMMENDED_CHAT_MODEL,
     "embed_model": "bge-m3",
-    "temperature": 0.4,  # sachlich, aber nicht eintönig (vorher 0.2; Antwortstil FEL-158)
+    "temperature": 0.4,  # sachlich, aber nicht eintönig (vorher 0.2)
     "num_ctx": 8192,  # Ollama-Standard (2048–4096) ist für Quellen + Verlauf zu klein
     "fast_mode": False,  # Schnellmodus: 3 statt 5 Quellen und knappe Antworten (für langsame Laptops)
     "web_search": False,  # Internetsuche: Chat sucht bei Exa statt in ihren Unterlagen (Schalter im Chat)
@@ -80,7 +80,7 @@ DEFAULTS = {
     "auto_updates": None,  # Mac-App: beim Öffnen nach Updates suchen; None = noch nicht gefragt (updates.py)
     "update_checked": 0.0,  # wann zuletzt im Netz nachgesehen (intern, höchstens einmal am Tag)
     "update_manifest": None,  # zuletzt geladene, signierte latest.json (intern)
-    # Erinnerungen über sie (memory.py, FEL-189)
+    # Erinnerungen über sie (memory.py)
     "memory": True,  # Erinnerungen benutzen und anlegen
     "memory_auto": "automatisch",  # aus | fragen (erst nach ihrem OK) | automatisch (mit Rückgängig); Wahl per Eval
     "memory_cloud": True,  # auch an Cloud-Modelle (Claude, Gemini, ChatGPT) mitgeben; pro Erinnerung „nur lokal“
@@ -152,7 +152,7 @@ def public(s: dict, request: Request) -> dict:
     out["app_version"] = updates.version(updates.ROOT)
     out["updates_managed"] = updates.managed()  # nur die Mac-App kann Updates einspielen
     out["update_failed"] = bool(os.environ.get("VIVI_UPDATE_FAILED"))
-    # Intel-Mac und Windows: Ollama rechnet nur mit dem Prozessor, die Einrichtung fragt „gründlich oder schnell“ (FEL-186)
+    # Intel-Mac und Windows: Ollama rechnet nur mit dem Prozessor, die Einrichtung fragt „gründlich oder schnell“
     out["slow_machine"] = not (sys.platform == "darwin" and platform.machine() == "arm64")  # Starter hat nach einem Fehlstart zurückgewechselt
     out["data_dir"] = str(request.app.state.modules_dir.parent)
     out["model_labels"] = MODEL_LABELS
@@ -314,7 +314,7 @@ LOG_TAIL = 64 * 1024  # Bytes vom Ende des Protokolls
 
 @router.get("/report")
 def report(request: Request, s: Store = Depends(store)):
-    """„Problem melden“ (FEL-126): Systeminfo, Modelle, Zustand und das Ende des Protokolls als Text. Vivi verschickt
+    """„Problem melden“: Systeminfo, Modelle, Zustand und das Ende des Protokolls als Text. Vivi verschickt
     nichts; sie sieht den Text vorher und kann ihn kürzen. Das Protokoll enthält Datei- und Ordnernamen."""
     cfg, info = load(s.conn), system_info()
     counts = {r[0]: r[1] for r in s.conn.execute("SELECT status, COUNT(*) FROM files GROUP BY status")}

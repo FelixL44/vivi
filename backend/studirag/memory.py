@@ -1,4 +1,4 @@
-"""Erinnerungen über die Nutzerin (FEL-189): Vivi merkt sich Fakten über sie und gibt sie jedem Chat-Modell mit.
+"""Erinnerungen über die Nutzerin: Vivi merkt sich Fakten über sie und gibt sie jedem Chat-Modell mit.
 
 Die Erinnerungen liegen in Vivi (SQLite), nicht im Modell: lokal, Fachmodelle und Cloud-CLIs bekommen dieselben.
 Schreiben auf zwei Wegen: ausdrücklich („Merk dir …“, Knopf „Merken“, Einstellungen) sofort und ohne Modell, oder
@@ -249,16 +249,25 @@ def for_prompt(conn: sqlite3.Connection, settings: dict, module_id: int | None, 
     return [{"id": f["id"], "text": f["text"]} for f in chosen]
 
 
-def add(conn: sqlite3.Connection, text: str, kategorie: str | None = None, *, quelle: str = "manuell",
-        module_id: int | None = None, chat_id: int | None = None, status: str = "aktiv", gesehen: bool = True) -> int:
+def _insert(conn: sqlite3.Connection, text: str, kategorie: str | None, *, quelle: str, module_id: int | None,
+            chat_id: int | None, status: str, gesehen: bool, nur_lokal: int | bool = 0, angepinnt: int | bool = 0) -> int:
     text = text.strip()[:MAX_TEXT]
     if not text:
         raise UserError("Bitte einen Text für die Erinnerung eingeben.")
+    return conn.execute(
+        "INSERT INTO memories (text, kategorie, module_id, quelle, chat_id, status, gesehen, nur_lokal, angepinnt) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (text, kategorie if kategorie in KATEGORIEN else guess_kategorie(text), module_id, quelle, chat_id, status,
+         int(gesehen), int(bool(nur_lokal)), int(bool(angepinnt))),
+    ).lastrowid
+
+
+def add(conn: sqlite3.Connection, text: str, kategorie: str | None = None, *, quelle: str = "manuell",
+        module_id: int | None = None, chat_id: int | None = None, status: str = "aktiv", gesehen: bool = True,
+        nur_lokal: int | bool = 0, angepinnt: int | bool = 0) -> int:
     with conn:
-        return conn.execute(
-            "INSERT INTO memories (text, kategorie, module_id, quelle, chat_id, status, gesehen) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (text, kategorie if kategorie in KATEGORIEN else guess_kategorie(text), module_id, quelle, chat_id, status, int(gesehen)),
-        ).lastrowid
+        return _insert(conn, text, kategorie, quelle=quelle, module_id=module_id, chat_id=chat_id, status=status,
+                       gesehen=gesehen, nur_lokal=nur_lokal, angepinnt=angepinnt)
 
 
 def apply(conn: sqlite3.Connection, ops: list[dict], chat_id: int | None, confirm: bool) -> list[int]:
@@ -271,10 +280,9 @@ def apply(conn: sqlite3.Connection, ops: list[dict], chat_id: int | None, confir
             new_ids.append(add(conn, op["text"], op["kategorie"], quelle="chat", chat_id=chat_id, status=status, gesehen=False))
         elif op["op"] == "UPDATE":
             old = conn.execute("SELECT module_id, nur_lokal, angepinnt FROM memories WHERE id = ?", (op["id"],)).fetchone()
-            new = add(conn, op["text"], op["kategorie"], quelle="chat", module_id=old["module_id"], chat_id=chat_id,
-                      status=status, gesehen=False)
             with conn:
-                conn.execute("UPDATE memories SET nur_lokal = ?, angepinnt = ? WHERE id = ?", (old["nur_lokal"], old["angepinnt"], new))
+                new = _insert(conn, op["text"], op["kategorie"], quelle="chat", module_id=old["module_id"], chat_id=chat_id,
+                              status=status, gesehen=False, nur_lokal=old["nur_lokal"], angepinnt=old["angepinnt"])
                 # Mit Bestätigung bleibt der alte Fakt aktiv, bis sie die neue Fassung übernimmt (Zeiger schon gesetzt)
                 replaced = "" if confirm else "status = 'ersetzt', "
                 conn.execute(f"UPDATE memories SET {replaced}ersetzt_durch = ?, geaendert = CURRENT_TIMESTAMP WHERE id = ?",

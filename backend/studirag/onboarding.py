@@ -99,7 +99,7 @@ def check_and_pull(app) -> list[str]:
 
 
 def auto_pull(app) -> None:
-    """FEL-181: Wer in der Einrichtung „Später“ klickt oder Ollama erst danach installiert, bekam die Modelle nie
+    """Wer in der Einrichtung „Später“ klickt oder Ollama erst danach installiert, bekam die Modelle nie
     und die erste Frage scheiterte (i9-Test 15.12.2026). Jetzt lädt Vivi sie selbst, sobald Ollama läuft."""
     while True:
         check_and_pull(app)

@@ -171,7 +171,7 @@ MIGRATIONS = [
     CREATE TABLE moodle_files (url TEXT PRIMARY KEY, fetched_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
     """,
     """
-    -- Erinnerungen über die Nutzerin (memory.py, FEL-189): liegen in Vivi, nicht im Modell; jedes Chat-Modell bekommt sie
+    -- Erinnerungen über die Nutzerin (memory.py): liegen in Vivi, nicht im Modell; jedes Chat-Modell bekommt sie
     CREATE TABLE memories (
         id INTEGER PRIMARY KEY,
         text TEXT NOT NULL,

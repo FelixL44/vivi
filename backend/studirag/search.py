@@ -183,7 +183,7 @@ def paragraph_of(heading: str) -> str | None:
 def with_paragraphs(index: "Index", rows: list[dict], ranked: list[str], file_ids: list[int] | None, k: int) -> list[dict]:
     """Feste Plätze: die besten Treffer der hybriden Suche, dahinter die meistgewählten Paragraphen des Fachpakets.
 
-    Bei k=5 sind es 3 + 2. Gemessen (23.11.2026, FEL-124): Eine gemeinsame Rangliste (RRF) half bei Laienfragen
+    Bei k=5 sind es 3 + 2. Gemessen (23.11.2026): Eine gemeinsame Rangliste (RRF) half bei Laienfragen
     (Top 5: 12 → 19/30), drückte aber Lehrbuchfragen von 39 auf 13/40, weil die Beispielfragen aus einem
     Anwaltsforum stammen. Mit festen Plätzen: Laienfragen 19/30, Lehrbuchfragen 40/40.
     Für einen gewählten Paragraphen nimmt Vivi seinen besten Abschnitt aus der Suche, sonst den ersten im Modul.

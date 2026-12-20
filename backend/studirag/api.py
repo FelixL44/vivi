@@ -223,16 +223,20 @@ def pages(file_id: int, request: Request, s: Store = Depends(store)):
     return document_pages(cache)
 
 
+HTML_CSP = "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:"
+
+
 @router.get("/files/{file_id}/raw")
 def raw(file_id: int, download: bool = False, s: Store = Depends(store)):
     row, path = s.file(file_id)
+    csp = HTML_CSP if path.suffix.lower() in (".html", ".htm") else "sandbox"
     return FileResponse(
         path,
         filename=row["name"],
         content_disposition_type="attachment" if download else "inline",
         media_type="audio/mp4" if path.suffix.lower() == ".m4a" else None,  # macOS rät „audio/mp4a-latm“ (kein Containertyp)
-        # sandbox: eine hochgeladene HTML-Datei darf kein JavaScript im App-Kontext ausführen
-        headers={"Content-Security-Policy": "sandbox", "X-Content-Type-Options": "nosniff"},
+        # sandbox: eine hochgeladene HTML-Datei darf weder JavaScript ausführen noch Bilder/Schriften aus dem Netz nachladen
+        headers={"Content-Security-Policy": csp, "X-Content-Type-Options": "nosniff"},
     )
 
 

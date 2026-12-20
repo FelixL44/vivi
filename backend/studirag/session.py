@@ -46,3 +46,19 @@ def running_token(url: str, data_dir: Path, port: int) -> str | None:
     except (OSError, httpx.HTTPError, ValueError):
         pass
     return None
+
+
+def running_instance(data_dir: Path, port: int | None = None, host: str = "127.0.0.1") -> tuple[str, str] | None:
+    """(Basis-URL, Sitzungs-Token) einer laufenden, per Challenge bestätigten Vivi-Instanz; findet auch Zufallsports."""
+    if port is not None:
+        ports = [port]
+    else:
+        internal = data_dir / ".studirag"
+        files = sorted(internal.glob("session-*"), key=lambda p: p.stat().st_mtime, reverse=True) if internal.is_dir() else []
+        ports = [int(s) for f in files if (s := f.name.removeprefix("session-")).isdigit() and 1 <= int(s) <= 65535]
+    for p in ports:
+        url = f"http://{host}:{p}"
+        if token := running_token(url, data_dir, p):
+            return url, token
+    return None
+

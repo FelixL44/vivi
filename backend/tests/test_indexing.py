@@ -267,3 +267,59 @@ def test_file_from_chat_is_sorted_into_the_module(client):
 
     r = client.post("/api/files", data={"sort": "true"}, files=[("files", ("a.pdf", b"x"))])
     assert r.status_code == 400
+
+
+@pytest.mark.parametrize("new_name, new_bytes", [("B.xyz", b"unbekannt"), ("B.md", b"")])
+def test_deleted_file_chunks_are_not_kept_under_reused_file_id(client, monkeypatch, new_name, new_bytes):
+    import threading
+
+    from studirag.search import search
+    from studirag.storage import Store
+
+    def stub_process(path, sha, cache_dir, **extra):
+        text = Path(path).read_text(encoding="utf-8")
+        if not text:
+            raise indexing.IndexingError("Leer")
+        return [{"page": 1, "heading": "", "text": text}]
+
+    monkeypatch.setattr(indexing, "process_document", stub_process)
+    mid = client.post("/api/folders", json={"name": "Modul"}).json()["id"]
+    klausuren = client.post("/api/folders", json={"name": "Klausuren", "parent_id": mid}).json()["id"]
+    paper = next(f["id"] for f in client.get("/api/tree").json()["folders"] if f["parent_id"] == mid and f["name"] == "Paper")
+    client.patch(f"/api/folders/{klausuren}", json={"freigabe": []})
+    client.patch(f"/api/folders/{paper}", json={"freigabe": ["anthropic"]})
+
+    old_id = client.post("/api/files", data={"folder_id": klausuren}, files=[("files", ("A.md", b"zzqxklausur geheim"))]).json()["ids"][0]
+    indexer = client.app.state.indexer
+    real_embed = indexer.embed
+    in_embed, release = threading.Event(), threading.Event()
+
+    def slow_embed(texts):
+        if any("zzqxklausur" in t for t in texts):
+            in_embed.set()
+            assert release.wait(5)
+        return real_embed(texts)
+
+    indexer.embed = slow_embed
+    worker = threading.Thread(target=indexer.drain)
+    worker.start()
+    assert in_embed.wait(5)
+
+    client.delete(f"/api/files/{old_id}")
+    new_id = client.post("/api/files", data={"folder_id": paper}, files=[("files", (new_name, new_bytes))]).json()["ids"][0]
+    assert new_id == old_id
+
+    release.set()
+    worker.join(5)
+    indexer.embed = real_embed
+    indexer.drain()
+
+    assert client.app.state.index.count(new_id) == 0
+    conn = connect(client.app.state.db_path)
+    try:
+        hits = search(Store(conn, client.app.state.modules_dir), client.app.state.index, real_embed,
+                      "zzqxklausur", None, 5, anbieter="anthropic")
+        assert hits == []
+    finally:
+        conn.close()
+

@@ -90,6 +90,7 @@ def test_incomplete_quiz_output_cannot_be_a_question_or_grade(c, monkeypatch, se
     monkeypatch.setattr(providers.Ollama, "thinks", lambda *args: False)
     response = Mock(status_code=200, text=completion(server, text, "length"))
     monkeypatch.setattr(providers, "_ollama_post", lambda *args, **kwargs: response)
+    monkeypatch.setattr(providers, "_openai_post", lambda *args, **kwargs: response)
     monkeypatch.setattr(providers.httpx, "post", lambda *args, **kwargs: response)
     r = c.post(f"/api/quiz/{route}", json=body)
     assert r.status_code == 503 and "Ausgabelimit" in r.json()["detail"]

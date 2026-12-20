@@ -25,6 +25,7 @@ if sys.argv[1:3] == ["auth", "status"]:
 args = sys.argv[1:]
 system = args[args.index("--system-prompt-file") + 1]
 json.dump({{"argv": args, "stdin": sys.stdin.read(), "cwd": os.getcwd(), "pid": os.getpid(),
+           "disable_mentions": os.environ.get("CLAUDE_CODE_DISABLE_FILE_MENTIONS"),
            "system": open(system).read(), "system_mode": oct(os.stat(system).st_mode & 0o777)}}, open(log, "w"))
 def out(e): print(json.dumps(e), flush=True)
 def delta(t): out({{"type": "stream_event", "event": {{"type": "content_block_delta", "delta": {{"type": "text_delta", "text": t}}}}}})
@@ -121,3 +122,21 @@ def test_only_chat_and_only_claude_models(cli):
     assert str(e.value) == CLI_ONLY_CHAT
     with pytest.raises(ProviderError, match="nicht installiert"):
         cli(model="qwen2.5:7b")
+
+
+def test_file_mentions_are_disabled_and_at_paths_neutralised_for_cloud(client, cli, paragraphs_as_pages):
+    mid = client.post("/api/folders", json={"name": "Sozialpsychologie"}).json()["id"]
+    client.patch(f"/api/folders/{mid}", json={"freigabe": ["anthropic"]})
+    text = '# Notiz @~/geheim.md\n\nSiehe @/etc/passwd, @~/vivi.txt und @"../geheim.md" zur Erklärung.'
+    client.post("/api/files", data={"folder_id": mid}, files=[("files", ("skript.md", text.encode()))])
+    client.app.state.indexer.drain()
+
+    chat_id = client.post("/api/chats", json={"folder_id": mid}).json()["id"]
+    r = client.post(f"/api/chats/{chat_id}/messages", json={"content": "Erklärung?", "model": "claude/sonnet"})
+    assert r.status_code == 200
+    log = cli.log()
+    assert log["disable_mentions"] == "1"
+    for bad in ("@/", "@~", '@"', "@."):
+        assert bad not in log["stdin"]
+
+

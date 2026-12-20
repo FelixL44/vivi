@@ -8,7 +8,7 @@ exec >>"$HOME/Library/Logs/Vivi.log" 2>&1
 echo "=== $(date '+%Y-%m-%d %H:%M:%S') Start"
 # Fremde Python-Umgebungen (conda, venv) dürfen nicht hineinreden
 unset VIRTUAL_ENV CONDA_PREFIX PYTHONPATH PYTHONHOME
-# Aus dem Finder gestartet kennt eine App nur /usr/bin:/bin; die Claude-CLI (FEL-170) liegt meist hier
+# Aus dem Finder gestartet kennt eine App nur /usr/bin:/bin; die Claude-CLI liegt meist hier
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 
 # uv wird beim ersten Start geladen statt mitgeliefert: hielte die DMG unter 25 MiB (Grenze je Datei bei Cloudflare Pages).

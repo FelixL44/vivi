@@ -233,6 +233,7 @@ def test_launcher_switches_only_after_the_new_version_starts(launcher, monkeypat
     else:
         assert active == "1.2.0-neuer"
         assert sorted(p.name for p in launcher.VERSIONS.iterdir()) == ["1.1.0-neu", "1.2.0-neuer"]  # vorige bleibt als Rückweg
+    assert not launcher.db.with_name("before-vivi-update.db").exists()
 
 
 def test_launcher_first_start_installs_the_bundled_version(launcher, monkeypatch):

@@ -129,10 +129,15 @@ def test_delete_goes_to_trash(client, data_dir, tmp_path):
 
 def test_raw_inline_and_download(client):
     mid = new_module(client)
-    fid = upload(client, mid, ("Übung.html", b"<script>alert(1)</script>")).json()["ids"][0]
+    fid, htm, pdf = upload(
+        client, mid, ("Übung.html", b"<script>alert(1)</script>"), ("Alt.htm", b"<img src='https://x.test/b'>"), ("Folien.pdf", b"%PDF"),
+    ).json()["ids"]
     r = client.get(f"/api/files/{fid}/raw")
     assert r.content == b"<script>alert(1)</script>"
-    assert r.headers["content-security-policy"] == "sandbox"
+    expected_html_csp = "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:"
+    assert r.headers["content-security-policy"] == expected_html_csp
+    assert client.get(f"/api/files/{htm}/raw").headers["content-security-policy"] == expected_html_csp
+    assert client.get(f"/api/files/{pdf}/raw").headers["content-security-policy"] == "sandbox"
     assert r.headers["content-disposition"].startswith("inline")
     assert "%C3%9Cbung.html" in client.get(f"/api/files/{fid}/raw?download=1").headers["content-disposition"]
 

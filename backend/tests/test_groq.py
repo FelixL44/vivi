@@ -157,3 +157,52 @@ def test_flac_round_trip_keeps_length():
 
     piece = np.random.default_rng(0).uniform(-0.3, 0.3, 3 * RATE).astype(np.float32)
     assert len(decode_audio(BytesIO(groq.flac(piece)), sampling_rate=RATE)) == 3 * RATE
+
+
+def test_replaced_recording_in_finder_is_not_uploaded_to_groq_again(client, tmp_path, monkeypatch):
+    import os
+    from pathlib import Path
+
+    seen = []
+
+    def handle(request):
+        seen.append(request)
+        return httpx.Response(200, json={"segments": [{"start": 1.0, "text": " Cloud-Text"}]})
+
+    real_client = httpx.Client
+    monkeypatch.setattr(groq.httpx, "Client", lambda **kw: real_client(transport=httpx.MockTransport(handle)))
+    monkeypatch.setattr(indexing, "_local_segments", lambda path, report: [(1.0, " Lokal-Text")])
+
+    def fake_process(path, sha, cache_dir, **extra):
+        cache = Path(cache_dir) / f"{sha}.json"
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        if not cache.exists():
+            text = indexing.transcribe(Path(path), cache.with_suffix(".progress"), **extra)
+            cache.write_text(json.dumps(text))
+        return [{"page": 1, "heading": "Zeit 00:00:00", "text": json.loads(cache.read_text())}]
+
+    monkeypatch.setattr(indexing, "process_document", fake_process)
+    mid = client.post("/api/folders", json={"name": "Lernrunde"}).json()["id"]
+    wav_a = recording(tmp_path / "a.wav", 2).read_bytes()
+    rec = client.post("/api/files", data={"folder_id": mid}, files=[("files", ("Aufnahme.wav", wav_a))]).json()["ids"][0]
+    client.put("/api/settings", json={"groq_api_key": "gsk_test"})
+    assert client.put(f"/api/files/{rec}/transcription", json={"groq": True}).status_code == 200
+    client.app.state.indexer.drain()
+    assert len(seen) == 1 and files(client)["Aufnahme.wav"]["status"] == "done"
+
+    on_disk = client.app.state.modules_dir / "Lernrunde" / "Aufnahme.wav"
+    # Gleicher Inhalt, nur berührt → Cache greift, kein Upload
+    os.utime(on_disk, (on_disk.stat().st_atime, on_disk.stat().st_mtime + 10))
+    client.post("/api/rescan")
+    client.app.state.indexer.drain()
+    assert len(seen) == 1
+
+    # Im Finder durch eine andere Aufnahme ersetzt → Zustimmung galt nur für den alten Inhalt
+    wav_b = recording(tmp_path / "b.wav", 3).read_bytes()
+    on_disk.write_bytes(wav_b)
+    os.utime(on_disk, (on_disk.stat().st_atime, on_disk.stat().st_mtime + 20))
+    client.post("/api/rescan")
+    assert files(client)["Aufnahme.wav"]["transcribe_with"] is None
+    client.app.state.indexer.drain()
+    assert len(seen) == 1 and files(client)["Aufnahme.wav"]["status"] == "done"
+

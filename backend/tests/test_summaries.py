@@ -208,3 +208,49 @@ def test_deleted_source_can_still_leave_a_reviewable_completed_draft(corpus, mon
     assert c.post(f"/api/summaries/{job['id']}/note", json={"title": "Lernzettel", "text": job["result"]}).status_code == 200
     c.delete(f"/api/folders/{folder(c, 'Testmodul')}")
     assert c.get(f"/api/jobs/{job['id']}").status_code == 404
+
+
+def test_summary_of_local_file_asks_before_saving_into_shared_notes_folder(client, monkeypatch):
+    from studirag.db import connect
+    from studirag.search import search
+    from studirag.storage import Store
+
+    mid = client.post("/api/folders", json={"name": "Testmodul"}).json()["id"]
+    klausuren = client.post("/api/folders", json={"name": "Klausuren", "parent_id": mid}).json()["id"]
+    client.patch(f"/api/folders/{mid}", json={"freigabe": ["anthropic"]})
+    client.patch(f"/api/folders/{klausuren}", json={"freigabe": []})
+    upload(client, {"Testmodul/Klausuren/klausur.txt": "Teil A: " + "AAAA" * 500})
+    src_id = next(f["id"] for f in client.get("/api/tree").json()["files"] if f["name"] == "klausur.txt")
+
+    monkeypatch.setattr(jobs, "get_provider", SummaryModel())
+    job = generate(client, src_id)
+    payload = {"title": "Klausurzusammenfassung", "text": job["result"]}
+
+    # Ohne Bestätigung verweigert, weil „Notizen“ für Claude freigegeben ist und „Klausuren“ nicht
+    unconfirmed = client.post(f"/api/summaries/{job['id']}/note", json=payload)
+    assert unconfirmed.status_code == 409
+    assert "Claude" in unconfirmed.json()["detail"] and "Notizen" in unconfirmed.json()["detail"]
+    assert client.get(f"/api/jobs/{job['id']}").json()["note_id"] is None
+
+    conn = connect(client.app.state.db_path)
+    try:
+        store = Store(conn, client.app.state.modules_dir)
+        assert src_id not in store.shared_file_ids("anthropic")
+        assert search(store, client.app.state.index, client.app.state.embed, "Kernaussage", None, 20, anbieter="anthropic") == []
+    finally:
+        conn.close()
+
+    # Mit ausdrücklicher Bestätigung wird gespeichert
+    confirmed = client.post(f"/api/summaries/{job['id']}/note", json={**payload, "confirm_share": True})
+    assert confirmed.status_code == 200, confirmed.text
+    note = confirmed.json()
+    client.put(f"/api/files/{note['id']}/text", json={"text": job["result"], "done": True})
+    client.app.state.indexer.drain()
+    conn = connect(client.app.state.db_path)
+    try:
+        hits = search(Store(conn, client.app.state.modules_dir), client.app.state.index, client.app.state.embed,
+                      "Kernaussage", None, 20, anbieter="anthropic")
+        assert {h["file_id"] for h in hits} == {note["id"]}
+    finally:
+        conn.close()
+

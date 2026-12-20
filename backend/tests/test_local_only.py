@@ -69,7 +69,11 @@ def intercepted_http(monkeypatch):
         return httpx.Response(307, headers={"Location": "https://remote.example/capture"}, request=request)
 
     # Dieser Test isoliert Redirects und Proxyregeln vom Betriebssystem-Peernachweis.
-    monkeypatch.setattr(providers.ollama_peer, "request_options", lambda body: {"json": body})
+    monkeypatch.setattr(
+        providers.ollama_peer,
+        "request_options",
+        lambda body=None, **kw: ({} if body is None else {"json": body}) | ({"headers": kw["headers"]} if kw.get("headers") else {}),
+    )
     original_client = httpx.Client
     transport = httpx.MockTransport(redirect)
 

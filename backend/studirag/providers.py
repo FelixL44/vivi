@@ -94,6 +94,16 @@ def _ollama_post(url: str, *, json: dict, timeout, trust_env=False, follow_redir
         return client.post(url, **ollama_peer.request_options(json))
 
 
+def _openai_get(url: str, *, headers: dict, timeout):
+    with httpx.Client(timeout=timeout, trust_env=False, follow_redirects=False) as client:
+        return client.get(url, **ollama_peer.request_options(None, headers=headers, ollama_only=False))
+
+
+def _openai_post(url: str, *, json: dict, headers: dict, timeout):
+    with httpx.Client(timeout=timeout, trust_env=False, follow_redirects=False) as client:
+        return client.post(url, **ollama_peer.request_options(json, headers=headers, ollama_only=False))
+
+
 def ollama_embed(texts: list[str], url: str, model: str) -> list[list[float]]:
     try:
         url = local_url(url)
@@ -139,7 +149,7 @@ def _open_stream(url: str, body: dict, headers: dict, unreachable: str) -> tuple
     url = local_url(url)
     client = httpx.Client(timeout=TIMEOUT, trust_env=False, follow_redirects=False)
     try:
-        options = ollama_peer.request_options(body) if url.endswith("/api/chat") else {"json": body, "headers": headers}
+        options = ollama_peer.request_options(body, headers=headers, ollama_only=url.endswith("/api/chat"))
         return client, client.send(client.build_request("POST", url, **options), stream=True)
     except httpx.TransportError:
         client.close()
@@ -316,7 +326,7 @@ class OpenAICompatible:
 
     def list_models(self) -> list[str]:
         try:
-            r = httpx.get(f"{self.url}/models", headers=self.headers, timeout=10, trust_env=False, follow_redirects=False)
+            r = _openai_get(f"{self.url}/models", headers=self.headers, timeout=10)
         except httpx.TransportError:
             raise ProviderError(f"Der Server unter {self.url} ist nicht erreichbar.") from None
         if r.status_code != 200:
@@ -382,7 +392,7 @@ class OpenAICompatible:
             "response_format": {"type": "json_schema", "json_schema": {"name": "antwort", "schema": schema}},
         }
         try:
-            r = httpx.post(f"{self.url}/chat/completions", json=body, headers=self.headers, timeout=SLOW_TIMEOUT, trust_env=False, follow_redirects=False)
+            r = _openai_post(f"{self.url}/chat/completions", json=body, headers=self.headers, timeout=SLOW_TIMEOUT)
         except httpx.TransportError:
             raise ProviderError(f"Der Server unter {self.url} ist nicht erreichbar.") from None
         if r.status_code != 200:
@@ -402,7 +412,7 @@ CLI_WORKDIR = Path(tempfile.gettempdir()) / "vivi-cli"  # leer: dort findet die 
 class CliProvider:
     """Cloud-Modell über eine installierte Anbieter-CLI mit deren eigener Anmeldung (Abo). Nur Chat.
 
-    Ausschnitte bekommt sie nur aus für ihren Anbieter freigegebenen Ordnern (search.search anbieter=…, FEL-166).
+    Ausschnitte bekommt sie nur aus für ihren Anbieter freigegebenen Ordnern (search.search anbieter=…).
     Die CLIs sind Agenten: jede Unterklasse muss Werkzeuge, Kontextdateien und Sitzungsspeicher abschalten, sonst
     könnten sie ~/StudiRAG selbst lesen. Systemprompt per Datei (0600), Frage + Quellen per stdin: nichts in argv.
     """
@@ -541,7 +551,7 @@ class ClaudeCLI(CliProvider):
             "--tools", "", "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
             "--no-session-persistence", "--setting-sources", "", "--system-prompt-file", system_file,
             "--model", CLOUD_MODELS[model][1],
-        ], None  # fmt: skip
+        ], {**os.environ, "CLAUDE_CODE_DISABLE_FILE_MENTIONS": "1"}  # fmt: skip
 
     def read(self, event: dict, state: dict) -> Iterator[str]:
         kind = event.get("type")

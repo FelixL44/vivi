@@ -8,7 +8,7 @@
   Sicherung zurückspielen und die bisherige Version öffnen.
 Im Bundle selbst wird nie etwas geschrieben, sonst bräche die Signatur.
 
-Windows (FEL-187): derselbe Starter, aufgerufen von start.ps1 mit pythonw (ohne Konsole); Daten unter
+Windows: derselbe Starter, aufgerufen von start.ps1 mit pythonw (ohne Konsole); Daten unter
 %LOCALAPPDATA%\\Vivi, Kindprozesse ohne Konsolenfenster, Ausgaben ins Protokoll."""
 import json
 import os
@@ -226,6 +226,9 @@ def launch(args: list[str]) -> int:
                 backup(Path(change["backup"]), Path(change["db"]))
             shutil.rmtree(folder_for(change["next"]), ignore_errors=True)
             print("Update zurückgenommen, die bisherige Version wird geöffnet.", flush=True)
+        if change["backup"]:
+            Path(change["backup"]).unlink(missing_ok=True)
+        saved.unlink(missing_ok=True)
         journal.unlink()
         ready.unlink(missing_ok=True)
 

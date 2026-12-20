@@ -1,5 +1,5 @@
 #!/bin/bash
-# Baut den Windows-Installer release/Vivi-<version>-Setup.exe (NSIS; läuft auf dem Mac: brew install makensis). FEL-187
+# Baut den Windows-Installer release/Vivi-<version>-Setup.exe (NSIS; läuft auf dem Mac: brew install makensis).
 # Veröffentlichen: VIVI_SITE=<Ordner der Website> legt ihn nach vivi/, dazu Update-Paket und latest.json derselben
 # Version aus ./macos/build_dmg.sh "Was neu ist" (die braucht keine Apple-Signatur). Danach die Website pushen.
 set -euo pipefail

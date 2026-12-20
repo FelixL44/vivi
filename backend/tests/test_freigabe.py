@@ -98,6 +98,51 @@ def test_api_shows_freigabe_and_rejects_unknown_anbieter(corpus):
     assert {f["name"]: f["freigabe"] for f in corpus.get("/api/tree").json()["folders"]}["Notizen"] is None
 
 
-def test_inbox_cannot_be_shared(corpus):
+def test_inbox_cannot_be_shared(corpus, data_dir):
+    import os
+
     inbox = corpus.post("/api/inbox").json()["id"]
     assert corpus.patch(f"/api/folders/{inbox}", json={"freigabe": ["anthropic"]}).status_code == 400
+    sub = corpus.post("/api/folders", json={"name": "Unterordner", "parent_id": inbox}).json()["id"]
+    assert corpus.patch(f"/api/folders/{sub}", json={"freigabe": ["anthropic"]}).status_code == 400
+    assert corpus.patch(f"/api/folders/{inbox}", json={"name": "Anders"}).status_code == 400
+
+    # Ein freigegebenes Modul darf nicht in „Eingang“ umbenannt werden (behielte sonst seine Freigabe)
+    share(corpus, "Sozialpsychologie", ["anthropic"])
+    soz = folder(corpus, "Sozialpsychologie")
+    assert corpus.patch(f"/api/folders/{soz}", json={"name": "Eingang"}).status_code == 409
+
+    # Auch nach Umbenennen im Finder bleibt der Eingang lokal
+    client_no_inbox = corpus
+    corpus.delete(f"/api/folders/{inbox}")
+    os.rename(data_dir / "Module/Sozialpsychologie", data_dir / "Module/Eingang")
+    assert client_no_inbox.post("/api/rescan").status_code == 200
+    assert files(corpus, "anthropic") == set()
+
+
+def test_local_only_folder_stays_local_after_finder_move_or_rename(client, data_dir):
+    import os
+
+    mid = client.post("/api/folders", json={"name": "Sozialpsychologie"}).json()["id"]
+    klausuren = client.post("/api/folders", json={"name": "Klausuren", "parent_id": mid}).json()["id"]
+    geheim = client.post("/api/folders", json={"name": "Geheim", "parent_id": mid}).json()["id"]
+    client.patch(f"/api/folders/{mid}", json={"freigabe": ["anthropic"]})
+    client.patch(f"/api/folders/{klausuren}", json={"freigabe": []})
+    client.patch(f"/api/folders/{geheim}", json={"freigabe": []})
+    upload(client, {
+        "Sozialpsychologie/Notizen/offen.txt": "Verantwortungsdiffusion in Notizen",
+        "Sozialpsychologie/Klausuren/klausur.txt": "Verantwortungsdiffusion in der Altklausur",
+    })
+    assert files(client, "anthropic") == {"offen.txt"}
+
+    base = data_dir / "Module/Sozialpsychologie"
+    # 1. Im Finder in einen freigegebenen Elternordner verschoben
+    os.rename(base / "Klausuren", base / "Paper/Klausuren")
+    # 2. Leerer „nur lokal“-Ordner im Finder umbenannt und befüllt (kein gemeinsamer Dateiname)
+    os.rename(base / "Geheim", base / "Altklausuren")
+    (base / "Altklausuren/neu.txt").write_text("Verantwortungsdiffusion in neuer Klausur")
+
+    assert client.post("/api/rescan").status_code == 200
+    client.app.state.indexer.drain()
+    assert files(client, "anthropic") == {"offen.txt"}
+

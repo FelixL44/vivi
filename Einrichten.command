@@ -15,10 +15,21 @@ if [ ! -f frontend/dist/index.html ]; then
   pause; exit 1
 fi
 
+UV_VERSION=0.13.4
+case "$(uname -m)" in
+  arm64) UV_ARCH=aarch64 UV_SHA=e0b1d4743ce64c55d9f0f4a444afa6b81125680070ee04e853fcd0f6c1ebf8f1 ;;
+  *) UV_ARCH=x86_64 UV_SHA=7be2dcd316122f4b3e5a0a7889f6248266c14425374e105ff7dc9779184603a6 ;;
+esac
 UV="$HOME/.local/bin/uv"
 if [ ! -x "$UV" ]; then
   echo "Installiere uv (lädt Python und die Programmbibliotheken) …"
-  curl -LsSf https://astral.sh/uv/install.sh | sh || { echo "Das hat nicht geklappt. Ist das Internet verbunden?"; pause; exit 1; }
+  TMP="$(mktemp -d)"
+  curl -fsSL -o "$TMP/uv.tar.gz" "https://github.com/astral-sh/uv/releases/download/$UV_VERSION/uv-$UV_ARCH-apple-darwin.tar.gz" \
+    && echo "$UV_SHA  $TMP/uv.tar.gz" | shasum -a 256 -c - >/dev/null \
+    && tar -xzf "$TMP/uv.tar.gz" -C "$TMP" \
+    && mkdir -p "$HOME/.local/bin" && mv "$TMP/uv-$UV_ARCH-apple-darwin/uv" "$UV"
+  rm -rf "$TMP"
+  [ -x "$UV" ] || { echo "Das hat nicht geklappt. Ist das Internet verbunden?"; pause; exit 1; }
 fi
 
 cd backend || exit 1

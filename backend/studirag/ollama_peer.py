@@ -37,9 +37,32 @@ def owns_connection(local, remote) -> bool:
     return False
 
 
-def request_options(body: dict) -> dict:
+def owns_local_server(local, remote) -> bool:
+    """Prüft für lokale OpenAI-kompatible Server (z. B. LM Studio), dass derselbe Benutzer die Verbindung hält (nicht Ollama)."""
+    owner = psutil.Process().username()
+    uid = os.getuid() if hasattr(os, "getuid") else None
+    for p in psutil.process_iter():
+        try:
+            if p.name().lower() in {"ollama", "ollama.exe"} or p.username() != owner:
+                continue
+            if uid is not None and hasattr(p, "uids") and p.uids().real != uid:
+                continue
+            if any(c.laddr == remote and c.raddr == local and c.status == psutil.CONN_ESTABLISHED
+                   for c in p.net_connections(kind="tcp")):
+                return True
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            continue
+    return False
+
+
+def request_options(body: dict | None = None, *, headers: dict | None = None, ollama_only: bool = True) -> dict:
     verified = False
-    message = "Vivi konnte die lokale Ollama-Verbindung nicht bestätigen. Bitte die installierte Ollama-App starten."
+    check = owns_connection if ollama_only else owns_local_server
+    message = (
+        "Vivi konnte die lokale Ollama-Verbindung nicht bestätigen. Bitte die installierte Ollama-App starten."
+        if ollama_only else
+        "Vivi konnte die lokale Server-Verbindung nicht bestätigen. Läuft der Server unter deinem eigenen Benutzerkonto?"
+    )
 
     def trace(event, info):
         nonlocal verified
@@ -49,19 +72,26 @@ def request_options(body: dict) -> dict:
         local = stream.get_extra_info("client_addr")[:2]
         remote = stream.get_extra_info("server_addr")[:2]
         try:
-            # TCP connect kann zurückkehren, bevor Ollama die Verbindung angenommen hat.
+            # TCP connect kann zurückkehren, bevor der Server die Verbindung angenommen hat.
             for delay in (0, 0.02, 0.08):
                 time.sleep(delay)
-                if owns_connection(local, remote):
+                if check(local, remote):
                     verified = True
                     return
         except (OSError, psutil.Error):
             pass
         raise httpx.ConnectError(message)
 
+    if body is None:
+        return {"extensions": {"trace": trace}, "headers": dict(headers or {})}
+
+    data = json.dumps(body, ensure_ascii=False).encode()
+
     def content():
         if not verified:
             raise httpx.ConnectError(message)
-        yield json.dumps(body, ensure_ascii=False).encode()
+        yield data
 
-    return {"extensions": {"trace": trace}, "content": content(), "headers": {"Content-Type": "application/json"}}
+    # Content-Length statt chunked: nicht jeder lokale OpenAI-kompatible Server nimmt chunked Anfragen an
+    return {"extensions": {"trace": trace}, "content": content(),
+            "headers": {"Content-Type": "application/json", "Content-Length": str(len(data)), **(headers or {})}}

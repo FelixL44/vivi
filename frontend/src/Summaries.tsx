@@ -84,15 +84,23 @@ function SummaryDraft({ draft, onClose, onSaved }: { draft: { id: string; text: 
     }) === null) return
     onClose()
   }
-  async function save() {
-    if (busy) return
+  async function save(confirm_share = false) {
+    if (busy && !confirm_share) return
     setBusy(true)
     setError('')
     try {
-      onSaved(await send<Note>('POST', `/summaries/${draft.id}/note`, { title: title.trim(), text }))
+      onSaved(await send<Note>('POST', `/summaries/${draft.id}/note`, { title: title.trim(), text, confirm_share }))
     } catch (e) {
-      setError((e as Error).message)
       setBusy(false)
+      if (!confirm_share && (e as { status?: number }).status === 409 && (e as Error).message.includes('freigegeben')) {
+        if (await ask({
+          title: 'In freigegebenem Ordner speichern?',
+          message: (e as Error).message,
+          confirm: 'Trotzdem speichern',
+        }) !== null) await save(true)
+        return
+      }
+      setError((e as Error).message)
     }
   }
   return <>

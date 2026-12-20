@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from . import jobs
 from .api import store
 from .db import connect
-from .providers import FOREIGN_SCRIPT, ProviderError
+from .providers import ANBIETER, FOREIGN_SCRIPT, ProviderError
 from .search import label
 from .storage import Conflict, Store
 
@@ -53,6 +53,7 @@ class GenerateIn(BaseModel):
 class SaveIn(BaseModel):
     title: str = Field(min_length=1)
     text: str = Field(min_length=1, max_length=2_000_000)
+    confirm_share: bool = False
 
 
 @router.post("/summaries/generate")
@@ -156,6 +157,19 @@ def save_note(job_id: str, body: SaveIn, s: Store = Depends(store)):
         if job["note_id"] is not None:
             file_id = job["note_id"]
         else:
+            dest_id = s.note_folder(job["module_id"])
+            dest_share = s.effective_freigabe(dest_id)
+            src_share = s.effective_freigabe(s.file(job["file_id"])[0]["folder_id"]) if job["file_id"] is not None else set()
+            extra = sorted(dest_share - src_share)
+            if extra and not body.confirm_share:
+                short = [ANBIETER[a].split(" (")[0] for a in extra]
+                names = " und ".join([", ".join(short[:-1]), short[-1]]) if len(short) > 1 else short[0]
+                dest_name = s.folder(dest_id)["name"]
+                raise Conflict(
+                    f"Die Notiz wird in „{dest_name}“ gespeichert. Dieser Ordner ist für {names} freigegeben, "
+                    f"die Quelldatei aber nicht. Nach „Fertig“ können Ausschnitte der Zusammenfassung im Chat an {names} gesendet werden."
+                )
+
             def link(file_id: int) -> None:
                 s.conn.execute("UPDATE jobs SET note_id = ?, result = ? WHERE id = ?", (file_id, body.text, job_id))
 

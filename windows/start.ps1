@@ -1,5 +1,5 @@
 ﻿# Startet Vivi unter Windows (Verknüpfung im Startmenü, ohne Fenster). uv, Python und Versionen liegen unter
-# %LOCALAPPDATA%\Vivi, im Programmordner wird nichts geschrieben (FEL-187, wie macos/start.sh).
+# %LOCALAPPDATA%\Vivi, im Programmordner wird nichts geschrieben (wie macos/start.sh).
 # Datei mit UTF-8-BOM speichern: Windows PowerShell 5.1 liest sie sonst als ANSI und zerlegt die Umlaute.
 $ProgressPreference = 'SilentlyContinue'  # Invoke-WebRequest ist mit Fortschrittsbalken sehr langsam
 $Res = $PSScriptRoot

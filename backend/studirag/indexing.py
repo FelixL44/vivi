@@ -401,12 +401,17 @@ class Indexer:
             for i in range(0, len(chunks), EMBED_BATCH):
                 vectors += self.embed([c["text"] for c in chunks[i : i + EMBED_BATCH]])
             self.problem = None
+            if conn.execute("SELECT 1 FROM files WHERE id = ? AND status = 'processing'", (file_id,)).fetchone() is None:
+                return 0, None  # inzwischen gelöscht oder geändert; eine neue Datei mit derselben ID darf den Text nicht erben
             if not self.index.replace(file_id, chunks, vectors, generation):
                 return 0, None  # Index wurde inzwischen geleert; reindex_all hat die Datei schon wieder eingereiht
-            with conn:  # nur wenn niemand den Status inzwischen zurückgesetzt hat (Datei geändert)
-                conn.execute("UPDATE files SET status = 'done', sha256 = ? WHERE id = ? AND status = 'processing'", (sha, file_id))
-            if conn.execute("SELECT 1 FROM files WHERE id = ?", (file_id,)).fetchone() is None:
-                self.index.delete([file_id])  # während der Verarbeitung gelöscht
+            with conn:  # nur wenn diese Verarbeitung die Zeile noch besitzt (nicht gelöscht oder zurückgesetzt)
+                updated = conn.execute(
+                    "UPDATE files SET status = 'done', sha256 = ? WHERE id = ? AND status = 'processing'", (sha, file_id)
+                ).rowcount
+            if not updated:
+                self.index.delete([file_id])
+                return 0, None
             return len({c["page"] for c in chunks if c["page"] is not None}), None
         except NotFound:
             return 0, None  # inzwischen gelöscht
@@ -429,7 +434,7 @@ class Indexer:
 
     def _set(self, conn, file_id: int, status: str, error: str | None) -> None:
         with conn:
-            conn.execute("UPDATE files SET status = ?, error = ? WHERE id = ?", (status, error, file_id))
+            conn.execute("UPDATE files SET status = ?, error = ? WHERE id = ? AND status = 'processing'", (status, error, file_id))
 
     def _pool(self) -> Executor:
         if self._executor is None:

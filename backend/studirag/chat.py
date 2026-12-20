@@ -67,13 +67,20 @@ SYSTEM = system_prompt()
 FAST_RULE = "\n- Fasse dich kurz: Kernaussage und höchstens vier weitere Sätze."
 
 
+def _previous(history: list[dict]) -> str | None:
+    """Letzte echte Frage: „Merk dir …“ ist keine Frage und darf nicht an Cloud-Modelle oder Exa weitergehen."""
+    return next((m["content"] for m in reversed(history) if m["role"] == "user" and memory.explicit(m["content"]) is None), None)
+
+
 def build_messages(question: str, sources: list[dict], history: list[dict], fast: bool = False, notebook: dict | None = None,
                    fach_name: str | None = None, web: bool = False, memories: list[dict] | None = None,
-                   placement: str = "user") -> list[dict]:
-    context = "\n\n".join(f"[{s['n']}] {s['label']}\n{s['text']}" for s in sources)
+                   placement: str = "user", cloud: bool = False) -> list[dict]:
+    # Hersteller-CLIs lesen „@pfad“ in der Eingabe teils als Dateianhang: für Cloud-Anbieter „@“ im Quelltext entschärfen
+    esc = (lambda t: t.replace("@", "@\u200b")) if cloud else (lambda t: t)
+    context = "\n\n".join(f"[{s['n']}] {esc(s['label'])}\n{esc(s['text'])}" for s in sources)
     # Frühere Antworten bewusst nicht mitschicken: qwen2.5:7b schrieb sie bei neuen Fragen ab und ergänzte Wissen von
     # außen (Pilot 25.10.2026; Testdaten, je 5 Läufe: Wiederholung 3 → 0, erfundene Formel 5 → 0, Rückfragen 8/10 → 10/10)
-    previous = next((m["content"] for m in reversed(history) if m["role"] == "user"), None)
+    previous = _previous(history)
     # Die vorige Frage ausdrücklich nennen: Ohne sie erkannte qwen2.5:7b Rückfragen nicht (getestet)
     asked = f"Vorige Frage: {previous}\nFrage: {question}" if previous else f"Frage: {question}"
     project = (
@@ -83,7 +90,7 @@ def build_messages(question: str, sources: list[dict], history: list[dict], fast
     system = system_prompt(fach_name)
     if web:  # gleiche Regeln, nur die Herkunft der Quellen stimmt dann
         system = system.replace("aus ihren Unterlagen", "aus einer Internetsuche").replace(NOTHING_FOUND, WEB_NOTHING_FOUND)
-    # Erinnerungen über sie (FEL-189) in ihrer Nachricht, nicht im Systemprompt: Fachmodelle sind auf dessen Wortlaut
+    # Erinnerungen über sie in ihrer Nachricht, nicht im Systemprompt: Fachmodelle sind auf dessen Wortlaut
     # trainiert. „system“ nur für den Vergleich in scripts/eval_memory.py.
     about = memory.block(memories) + "\n\n" if memories else ""
     in_system = "\n\n" + about.strip() if about and placement == "system" else ""
@@ -332,7 +339,7 @@ def chat_models(
     chat_id: int | None = None,
     s: Store = Depends(store),
 ):
-    """Modelle für den aktuellen Chat-Bereich. Cloud-Modelle immer (FEL-185): connected = CLI angemeldet,
+    """Modelle für den aktuellen Chat-Bereich. Cloud-Modelle immer: connected = CLI angemeldet,
     allowed = verbunden und im Bereich etwas freigegeben. Gesperrt wird beim Senden (_validate_model), nicht hier."""
     if chat_id is not None:
         chat = _chat(s, chat_id)
@@ -397,7 +404,7 @@ def ask(chat_id: int, body: MessageIn, request: Request, s: Store = Depends(stor
             "SELECT role, content FROM messages WHERE chat_id = ? ORDER BY id DESC LIMIT ?", (chat_id, HISTORY)
         )
     ][::-1]
-    previous = next((m["content"] for m in reversed(history) if m["role"] == "user"), "")
+    previous = _previous(history) or ""
     # shortcut: Rückfragen („Und bei Milgram?“) werden zusammen mit der vorigen Frage gesucht; ein eigener
     # Umformulierungs-Aufruf ans Modell wäre genauer, kostet auf dem Intel-Mac aber viele Sekunden
     query = f"{previous}\n{body.content}" if previous else body.content
@@ -428,7 +435,8 @@ def ask(chat_id: int, body: MessageIn, request: Request, s: Store = Depends(stor
         fach_name = fach.FAECHER.get(module["fach"] or "", {}).get("name") if module else None
         # Name/Beschreibung des Notebooks gehören zu keinem freigegebenen Ordner: an Cloud-Anbieter gehen sie nicht mit
         messages = build_messages(body.content, sources, history, fast=fast, notebook=book if anbieter is None else None,
-                                  fach_name=fach_name, web=web, memories=used, placement=settings["memory_placement"])
+                                  fach_name=fach_name, web=web, memories=used, placement=settings["memory_placement"],
+                                  cloud=anbieter is not None)
         provider = CLOUD_PROVIDERS[anbieter](settings) if anbieter else get_provider(settings)
         start = partial(provider.chat_stream, model, messages)
         answer_model = model
@@ -602,7 +610,7 @@ def _stream(
 
 
 def _stop_after_nothing_found(tokens: Iterator[str]) -> Iterator[str]:
-    """Beginnt die Antwort mit „nichts gefunden“, ist danach Schluss. Mit dem ausführlicheren Antwortstil (FEL-158) redete
+    """Beginnt die Antwort mit „nichts gefunden“, ist danach Schluss. Mit dem ausführlicheren Antwortstil redete
     qwen2.5:7b dort weiter, mit Wissen von außen (§ 823 BGB frei erfunden als Mietrecht); der Prompt allein hielt es nicht auf."""
     text = ""
     for token in tokens:

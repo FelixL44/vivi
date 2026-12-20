@@ -121,3 +121,28 @@ def test_sync_without_mapping_explains_what_to_do(client, fake):
     connect(client)
     r = client.post("/api/moodle/sync", json={})
     assert r.status_code == 400 and "kein Moodle-Kurs" in r.json()["detail"]
+
+
+def test_deleting_module_removes_moodle_course_mapping(client, fake, data_dir):
+    import shutil
+
+    connect(client)
+    old_mod = client.put("/api/moodle/courses/42", json={"new_name": "Sozialpsychologie"}).json()["module_id"]
+    client.delete(f"/api/folders/{old_mod}")
+    new_mod = client.post("/api/folders", json={"name": "Jura"}).json()["id"]
+    assert new_mod == old_mod  # SQLite vergibt die freie ID neu: der Kurs darf trotzdem nicht in Jura landen
+    r = client.post("/api/moodle/sync", json={})
+    assert r.status_code == 400 and "kein Moodle-Kurs" in r.json()["detail"]
+    assert client.get("/api/tree").json()["files"] == []
+
+    # Ebenso, wenn das Modul im Finder gelöscht und durch ein anderes ersetzt wird (unterschiedliche Dateien = kein Umbenennen)
+    client.post("/api/files", data={"folder_id": new_mod}, files=[("files", ("bgb.txt", b"Kaufrecht"))])
+    mapped = client.put("/api/moodle/courses/42", json={"module_id": new_mod}).json()["module_id"]
+    shutil.rmtree(data_dir / "Module/Jura")
+    (data_dir / "Module/BWL").mkdir()
+    (data_dir / "Module/BWL/bilanz.txt").write_text("Bilanz")
+    client.post("/api/rescan")
+    assert folder(client, "BWL") == mapped
+    r = client.post("/api/moodle/sync", json={})
+    assert r.status_code == 400 and "kein Moodle-Kurs" in r.json()["detail"]
+

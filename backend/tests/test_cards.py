@@ -155,6 +155,7 @@ def test_limited_learning_output_is_reported_and_never_saved(c, monkeypatch, ser
     monkeypatch.setattr(providers.Ollama, "thinks", lambda *args: False)
     response = Mock(status_code=200, text=completion(server, json.dumps({key: items}), "length"))
     monkeypatch.setattr(providers, "_ollama_post", lambda *args, **kwargs: response)
+    monkeypatch.setattr(providers, "_openai_post", lambda *args, **kwargs: response)
     monkeypatch.setattr(providers.httpx, "post", lambda *args, **kwargs: response)
     job = c.post(f"/api/{kind}/generate", json={"file_id": file_id(c)}).json()
     finished = wait_for(c, job["id"])

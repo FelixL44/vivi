@@ -183,7 +183,7 @@ class Store:
     def set_freigabe(self, folder_id: int, anbieter: list[str] | None) -> None:
         """Anbieter, die Ausschnitte aus diesem Ordner bekommen dürfen; None = wie der Elternordner, [] = nur lokal."""
         self.folder(folder_id)
-        if folder_id == self.inbox_id():
+        if self.module_of(folder_id) == self.inbox_id():
             raise UserError("Der Eingang bleibt auf diesem Rechner. Sortiere die Dateien erst in ein Modul ein.")
         if anbieter is not None and not set(anbieter) <= ANBIETER.keys():
             raise UserError("Unbekannter Anbieter.")
@@ -191,15 +191,27 @@ class Store:
         with self.conn:
             self.conn.execute("UPDATE folders SET freigabe = ? WHERE id = ?", (value, folder_id))
 
+    def effective_freigabe(self, folder_id: int) -> set[str]:
+        """Wirksame Cloud-Freigabe eines Ordners: die nächste ausdrückliche Einstellung nach oben (Eingang immer lokal)."""
+        if self.module_of(folder_id) == self.inbox_id():
+            return set()
+        cur: int | None = folder_id
+        while cur is not None:
+            row = self.folder(cur)
+            if row["freigabe"] is not None:
+                return set(json.loads(row["freigabe"]))
+            cur = row["parent_id"]
+        return set()
+
     def shared_file_ids(self, anbieter: str) -> list[int]:
         """Alle Dateien, die der Anbieter sehen darf: die nächste ausdrückliche Freigabe nach oben entscheidet."""
         rows = self.conn.execute(
             """WITH RECURSIVE down(id, freigabe) AS (
-                   SELECT id, IFNULL(freigabe, '[]') FROM folders WHERE parent_id IS NULL
+                   SELECT id, IFNULL(freigabe, '[]') FROM folders WHERE parent_id IS NULL AND name != ?
                    UNION ALL SELECT f.id, IFNULL(f.freigabe, down.freigabe) FROM folders f JOIN down ON f.parent_id = down.id)
                SELECT files.id FROM files JOIN down ON files.folder_id = down.id
                WHERE EXISTS (SELECT 1 FROM json_each(down.freigabe) WHERE value = ?)""",
-            (anbieter,),
+            (INBOX, anbieter),
         )
         return [r["id"] for r in rows]
 
@@ -230,13 +242,15 @@ class Store:
             raise Conflict(f"„{name}“ gibt es dort schon.") from None
         return folder_id
 
-    def _insert_folder(self, parent_id: int | None, name: str) -> int:
+    def _insert_folder(self, parent_id: int | None, name: str, freigabe: str | None = None) -> int:
         return self.conn.execute(
-            "INSERT INTO folders (parent_id, name) VALUES (?, ?)", (parent_id, name)
+            "INSERT INTO folders (parent_id, name, freigabe) VALUES (?, ?, ?)", (parent_id, name, freigabe)
         ).lastrowid
 
     def update_folder(self, folder_id: int, name: str | None, parent_id: int | None) -> None:
         row = self.folder(folder_id)
+        if folder_id == self.inbox_id():
+            raise UserError(f"„{INBOX}“ ist für lose Dateien reserviert.")
         if parent_id is not None:
             if row["parent_id"] is None:
                 raise UserError("Module können nicht verschoben werden.")
@@ -245,6 +259,8 @@ class Store:
                 raise UserError("Ein Ordner kann nicht in sich selbst verschoben werden.")
         new_name = clean_name(name) if name is not None else row["name"]
         new_parent = parent_id if parent_id is not None else row["parent_id"]
+        if new_parent is None and new_name.casefold() == INBOX.casefold():
+            raise Conflict(f"„{INBOX}“ ist für lose Dateien reserviert. Bitte einen anderen Namen wählen.")
         src = self.folder_path(folder_id)
         dst = self.folder_path(new_parent) / new_name
         try:
@@ -260,7 +276,18 @@ class Store:
         path = self.folder_path(folder_id)
         with self.conn:
             self.conn.execute("DELETE FROM folders WHERE id = ?", (folder_id,))
+            self._prune_moodle_courses()
             trash(str(path))
+
+    def _prune_moodle_courses(self) -> None:
+        row = self.conn.execute("SELECT value FROM settings WHERE key = 'moodle_courses'").fetchone()
+        if not row:
+            return
+        courses = json.loads(row[0])
+        modules = {r["id"] for r in self.conn.execute("SELECT id FROM folders WHERE parent_id IS NULL")}
+        kept = {k: v for k, v in courses.items() if v in modules}
+        if kept != courses:
+            self.conn.execute("UPDATE settings SET value = ? WHERE key = 'moodle_courses'", (json.dumps(kept),))
 
     # --- Dateien -------------------------------------------------------------
 
@@ -328,13 +355,18 @@ class Store:
             candidate = f"{stem} ({n}){suffix}"
         return candidate
 
+    def note_folder(self, folder_id: int) -> int:
+        """Zielordner einer Mitschrift oder Zusammenfassung: in einem Modul dessen Ordner „Notizen“, falls vorhanden."""
+        if self.folder(folder_id)["parent_id"] is None:
+            notes = self.conn.execute("SELECT id FROM folders WHERE parent_id = ? AND name = 'Notizen'", (folder_id,)).fetchone()
+            return notes["id"] if notes else folder_id
+        return folder_id
+
     def create_note(self, folder_id: int, title: str, text: str | None = None,
                     on_create: Callable[[int], None] | None = None, deduplicate: bool = True) -> int:
         """Neue Mitschrift als Markdown-Datei; in einem Modul landet sie in dessen Ordner „Notizen“, falls es ihn gibt."""
         title = clean_name(title)
-        if self.folder(folder_id)["parent_id"] is None:
-            notes = self.conn.execute("SELECT id FROM folders WHERE parent_id = ? AND name = 'Notizen'", (folder_id,)).fetchone()
-            folder_id = notes["id"] if notes else folder_id
+        folder_id = self.note_folder(folder_id)
         # Erst bei „Fertig“ einlesen: KI-Notizen vorher prüfen, leere Mitschriften enthalten nur den Titel.
         content = text if text is not None else f"# {title}\n\n"
         file_id = self.save_upload(folder_id, f"{title}.md", BytesIO(content.encode("utf-8")), status="done", on_create=on_create, deduplicate=deduplicate)
@@ -375,7 +407,7 @@ class Store:
                 if Path(new_name).suffix.lower() != Path(row["name"]).suffix.lower():
                     # anderer Dateityp → anders lesen (oder gar nicht)
                     self.conn.execute(
-                        "UPDATE files SET status = ?, error = NULL, sha256 = NULL WHERE id = ?",
+                        "UPDATE files SET status = ?, error = NULL, sha256 = NULL, transcribe_with = NULL WHERE id = ?",
                         (status_for(new_name), file_id),
                     )
                 _move(src, dst)
@@ -423,12 +455,18 @@ class Store:
             for folder_id, path in paths.items():
                 if path[-1] != rows[folder_id]["name"]:
                     self.conn.execute("UPDATE folders SET name = ? WHERE id = ?", (path[-1], folder_id))
+                if len(path) == 1 and path[0].casefold() == INBOX.casefold():
+                    self.conn.execute("UPDATE folders SET freigabe = NULL WHERE id = ?", (folder_id,))
             db_folders = {p: i for i, p in paths.items()}
             for path, folder_id in db_folders.items():
                 if path not in disk_folders:
                     self.conn.execute("DELETE FROM folders WHERE id = ?", (folder_id,))
+            self._prune_moodle_courses()
             for path in sorted(disk_folders - db_folders.keys(), key=len):
-                db_folders[path] = self._insert_folder(db_folders.get(path[:-1]), path[-1])
+                parent = db_folders.get(path[:-1])
+                # Im Finder verschoben oder nicht wiedererkannt: unter einem freigegebenen Ordner im Zweifel erst „nur lokal“
+                freigabe = "[]" if parent is not None and self.effective_freigabe(parent) else None
+                db_folders[path] = self._insert_folder(parent, path[-1], freigabe=freigabe)
 
             folder_paths = {i: p for p, i in db_folders.items() if p in disk_folders}
             files = self.conn.execute("SELECT id, folder_id, name, size, mtime, sha256 FROM files").fetchall()
@@ -455,7 +493,8 @@ class Store:
                     # Hash nur bei geändertem Datum/Größe; gleicher Inhalt (nur kopiert/berührt) → nicht neu indexieren
                     if file_sha256(path) != r["sha256"]:
                         self.conn.execute(
-                            "UPDATE files SET status = ?, error = NULL WHERE id = ?", (status_for(r["name"]), r["id"])
+                            "UPDATE files SET status = ?, error = NULL, transcribe_with = NULL WHERE id = ?",
+                            (status_for(r["name"]), r["id"]),
                         )
             # erst nach dem Löschen: der neue Name kann gerade frei geworden sein (z. B. nur Groß/Klein geändert)
             self.conn.executemany("UPDATE files SET folder_id = ?, name = ? WHERE id = ?", moved)

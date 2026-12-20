@@ -1,12 +1,14 @@
 import argparse
 import hmac
 import os
+import socket
 import sys
 import threading
 import time
 import webbrowser
 from contextlib import asynccontextmanager
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import httpx
 import uvicorn
@@ -28,11 +30,21 @@ from .telemetry import Sender, Tracker, close_open_sessions, error_code, system_
 HOST, PORT = "127.0.0.1", int(os.environ.get("STUDIRAG_PORT", 8765))
 LAUNCH_TTL = 120  # Sekunden, bis das Fenster/der Browser den Einmal-Code der Start-URL eingelöst haben muss
 FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+APP_CSP = (
+    "default-src 'self'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' blob: data:; font-src 'self' data:; media-src 'self' blob:; worker-src 'self' blob:; "
+    "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+)
+PDFJS_CSP = APP_CSP.replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'").replace(
+    "connect-src 'self'", "connect-src 'self' blob: data:"
+)
 
 
-def create_app(data_dir: Path | None = None, embed=None, executor=None, start_worker: bool = True) -> FastAPI:
+def create_app(data_dir: Path | None = None, embed=None, executor=None, start_worker: bool = True,
+               port: int | None = None) -> FastAPI:
     """embed/executor/start_worker gibt es für Tests (Fake-Embeddings, Docling im selben Prozess)."""
     data_dir = Path(data_dir or os.environ.get("STUDIRAG_DATA") or Path.home() / "StudiRAG")
+    bound_port = PORT if port is None else port
     # Kein Netz zur Laufzeit: Modelle kommen aus dem lokalen Cache (geladen per --setup)
     for var in ("HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE", "HF_HUB_DISABLE_TELEMETRY"):
         os.environ.setdefault(var, "1")
@@ -83,7 +95,7 @@ def create_app(data_dir: Path | None = None, embed=None, executor=None, start_wo
             indexer.start()
             threading.Thread(target=onboarding.auto_pull, args=(app,), daemon=True).start()  # fehlende Modelle laden
             app.state.sender.start()  # sendet nur mit Zustimmung
-        session_path = session.session_file(data_dir, PORT)
+        session_path = session.session_file(data_dir, bound_port)
         session.publish(session_path, app.state.session_token)
         yield
         # Ein alter Token darf nach dem Beenden nichts mehr beweisen: wer ihn einmal abgefangen hat, könnte sich
@@ -99,7 +111,7 @@ def create_app(data_dir: Path | None = None, embed=None, executor=None, start_wo
         app.state.sender.stop()
         app.state.track.end_session()
 
-    app = FastAPI(title="Vivi.", lifespan=lifespan)
+    app = FastAPI(title="Vivi.", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.update_target = None  # vorbereiteter Versionsordner (updates.install); beim Beenden an den Starter
     app.state.session_token = session.new_secret()
     scope = session.new_secret()
@@ -177,8 +189,10 @@ def create_app(data_dir: Path | None = None, embed=None, executor=None, start_wo
         if request.method not in ("GET", "HEAD") and request.headers.get("x-studirag") != "1":
             return JSONResponse({"detail": "Anfrage abgelehnt."}, status_code=403)
         response = await call_next(request)
+        if response.headers.get("content-type", "").startswith("text/html"):
+            response.headers.setdefault("Cache-Control", "no-store")
         response.headers["Referrer-Policy"] = "no-referrer"
-        response.headers.setdefault("Content-Security-Policy", "frame-ancestors 'self'")
+        response.headers.setdefault("Content-Security-Policy", PDFJS_CSP if path.startswith("/pdfjs/") else APP_CSP)
         response.headers["X-Frame-Options"] = "SAMEORIGIN"
         response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
         return response
@@ -214,6 +228,29 @@ def create_app(data_dir: Path | None = None, embed=None, executor=None, start_wo
     return app
 
 
+def _bind_port(window: bool) -> int:
+    """Fester Port nur mit STUDIRAG_PORT oder im privaten App-Fenster; im Browsermodus je Start ein frischer Zufallsport."""
+    if raw := os.environ.get("STUDIRAG_PORT"):
+        return int(raw)
+    return PORT if window else 0
+
+
+def _bind_listener(host: str, port: int) -> socket.socket:
+    """Bindet den lokalen Server-Socket; unter Windows exklusiv (ohne SO_REUSEADDR), damit kein zweites Konto mitlauscht."""
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        if os.name == "nt":
+            sock.setsockopt(socket.SOL_SOCKET, getattr(socket, "SO_EXCLUSIVEADDRUSE", -5), 1)
+        else:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        sock.bind((host, port))
+        sock.set_inheritable(False)
+        return sock
+    except OSError:
+        sock.close()
+        raise
+
+
 def run() -> None:
     parser = argparse.ArgumentParser(prog="studirag")
     parser.add_argument("--window", action="store_true", help="im eigenen App-Fenster statt im Browser öffnen")
@@ -225,9 +262,10 @@ def run() -> None:
         setup_models()
         return
 
-    url = f"http://{HOST}:{PORT}"
-    code = _launch_code(url)
-    if code:  # zweiter Doppelklick: nur Fenster bzw. Browser öffnen
+    explicit_port = int(raw) if (raw := os.environ.get("STUDIRAG_PORT")) else None
+    found = _launch_code(explicit_port)
+    if found:  # zweiter Doppelklick: nur Fenster bzw. Browser öffnen
+        url, code = found
         url += "#felix=" + code
         if args.window:
             _open_window(url)
@@ -237,9 +275,16 @@ def run() -> None:
     if args.reopen:  # keine Vivi gefunden (z. B. gerade beendet): nichts tun statt eine zweite zu starten
         return
 
-    app = create_app()
+    wanted_port = _bind_port(args.window)
+    try:
+        listener = _bind_listener(HOST, wanted_port)
+    except OSError:
+        raise SystemExit(f"Vivi konnte nicht starten: Ein anderes Programm benutzt Port {wanted_port}.") from None
+    actual_port = listener.getsockname()[1]
+    url = f"http://{HOST}:{actual_port}"
+    app = create_app(port=actual_port)
     url += "#felix=" + app.state.issue_launch()
-    server = uvicorn.Server(uvicorn.Config(app, host=HOST, port=PORT, access_log=False))
+    server = uvicorn.Server(uvicorn.Config(app, host=HOST, port=actual_port, access_log=False))
 
     def restart_update():
         """Update vorbereitet: Fenster schließen, Server beenden; danach meldet run() dem Starter den Ordner."""
@@ -250,7 +295,6 @@ def run() -> None:
         server.should_exit = True
 
     app.state.restart_update = restart_update
-    listener = server.config.bind_socket()
     # Warten über ein Event statt thread.join(): ein von Ctrl+C unterbrochenes join() markiert in Python 3.12
     # den noch laufenden Thread als beendet, dann stürbe der Server ohne Herunterfahren
     stopped = threading.Event()
@@ -266,9 +310,11 @@ def run() -> None:
     while not server.started and not stopped.is_set():
         time.sleep(0.05)
     if not server.started:
-        raise SystemExit(f"Vivi konnte nicht starten: Ein anderes Programm benutzt Port {PORT}.")
-    if not args.window and (ready := os.environ.get("VIVI_UPDATE_READY")):
-        Path(ready).touch()  # Starter: die neue Version läuft
+        raise SystemExit(f"Vivi konnte nicht starten: Ein anderes Programm benutzt Port {actual_port}.")
+    if not args.window:
+        print(f"Vivi läuft auf http://{HOST}:{actual_port}", flush=True)
+        if ready := os.environ.get("VIVI_UPDATE_READY"):
+            Path(ready).touch()  # Starter: die neue Version läuft
     try:
         if args.window:
             _open_window(url)  # blockiert, bis das Fenster geschlossen wird
@@ -288,22 +334,96 @@ def run() -> None:
     stopped.wait(15)
 
 
-def _launch_code(url: str) -> str | None:
-    """Einmal-Code von einer schon laufenden, per Beweis echten Vivi-Instanz; None = keine läuft."""
-    token = session.running_token(url, Path(os.environ.get("STUDIRAG_DATA") or Path.home() / "StudiRAG"), PORT)
-    if not token:
+def _launch_code(port: int | None) -> tuple[str, str] | None:
+    """(Basis-URL, Einmal-Code) einer schon laufenden, per Beweis echten Vivi-Instanz; None = keine läuft."""
+    found = session.running_instance(Path(os.environ.get("STUDIRAG_DATA") or Path.home() / "StudiRAG"), port, HOST)
+    if not found:
         return None
+    url, token = found
     try:
         headers = {"X-Felix-Token": token, "X-Studirag": "1"}
         code = httpx.post(f"{url}/api/launch", headers=headers, timeout=1, trust_env=False, follow_redirects=False).json()["code"]
-        return code if isinstance(code, str) else None
+        return (url, code) if isinstance(code, str) else None
     except (httpx.HTTPError, ValueError, KeyError, TypeError):
         return None
+
+
+def _allowed_window_url(target_url: str, origin: str) -> bool:
+    """Im App-Fenster ohne Adresszeile darf nur Vivi selbst geladen werden; fremde Links öffnen den Standardbrowser."""
+    if target_url in ("about:blank", "about:srcdoc"):
+        return True
+    if target_url.startswith("blob:"):
+        return _allowed_window_url(target_url[5:], origin)
+    return urlsplit(target_url)[:2] == urlsplit(origin)[:2]
+
+
+def _external_url_ok(target_url: str) -> bool:
+    return urlsplit(target_url).scheme in ("http", "https", "mailto")
+
+
+_WINDOW_GUARDED = False
+
+
+def _restrict_window_navigation(origin: str) -> None:
+    global _WINDOW_GUARDED
+    if _WINDOW_GUARDED:
+        return
+    if sys.platform == "darwin":
+        import objc
+        import WebKit
+        from webview.platforms import cocoa
+
+        cls = cocoa.BrowserView.BrowserDelegate
+        orig_decide = cls.webView_decidePolicyForNavigationAction_decisionHandler_
+        raw_decide = orig_decide.callable
+        link_clicked = getattr(WebKit, "WKNavigationTypeLinkActivated", 0)
+        cancel = getattr(WebKit, "WKNavigationActionPolicyCancel", 0)
+
+        def decide(self, wv, action, handler):
+            target = str(action.request().URL() or "")
+            if not _allowed_window_url(target, origin):
+                if action.navigationType() == link_clicked and _external_url_ok(target):
+                    webbrowser.open(target, 2, True)
+                handler(cancel)
+                return
+            return raw_decide(self, wv, action, handler)
+
+        objc.classAddMethod(cls, orig_decide.selector, objc.selector(decide, selector=orig_decide.selector, signature=orig_decide.signature))
+
+        orig_create = cls.webView_createWebViewWithConfiguration_forNavigationAction_windowFeatures_
+        raw_create = orig_create.callable
+
+        def create(self, wv, config, action, features):
+            target = str(action.request().URL() or "")
+            if not _allowed_window_url(target, origin) and not _external_url_ok(target):
+                return None
+            return raw_create(self, wv, config, action, features)
+
+        objc.classAddMethod(cls, orig_create.selector, objc.selector(create, selector=orig_create.selector, signature=orig_create.signature))
+        _WINDOW_GUARDED = True
+    elif sys.platform == "win32":
+        from webview.platforms import edgechromium
+
+        raw_start = edgechromium.EdgeChrome.on_navigation_start
+
+        def on_navigation_start(self, sender, args):
+            target = str(args.Uri)
+            if not _allowed_window_url(target, origin):
+                args.Cancel = True
+                if _external_url_ok(target):
+                    webbrowser.open(target, 2, True)
+                return
+            return raw_start(self, sender, args)
+
+        edgechromium.EdgeChrome.on_navigation_start = on_navigation_start
+        _WINDOW_GUARDED = True
 
 
 def _open_window(url: str) -> None:
     import webview
 
+    parts = urlsplit(url)
+    _restrict_window_navigation(f"{parts.scheme}://{parts.netloc}")
     if sys.platform == "darwin":  # Name in der Menüleiste „Vivi.“ statt „Python“
         try:
             from Foundation import NSBundle

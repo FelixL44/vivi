@@ -196,3 +196,61 @@ def test_validate_drops_invalid_operations():
 def test_prefilter_skips_plain_questions_but_not_moved_exams():
     assert not memory.needs_check("Was ist Konformität?")
     assert memory.needs_check("Ich studiere Jura.") and memory.needs_check("Die Klausur wurde auf den 21.3. verschoben.")
+
+
+def test_merk_dir_is_not_replayed_as_previous_question_to_cloud_or_exa(c, llm, monkeypatch):
+    from studirag import exa
+
+    monkeypatch.setitem(providers.CLOUD_PROVIDERS, "anthropic", llm)
+    llm.list_models = lambda: ["claude/haiku"]
+    entw = folder(c, "Entwicklungspsychologie")
+    c.patch(f"/api/folders/{entw}", json={"freigabe": ["anthropic"]})
+
+    # 1. memory_cloud aus: „Merk dir …“ darf nicht als „Vorige Frage“ an die Cloud-CLI gehen
+    c.put("/api/settings", json={"memory_cloud": False, "web_search": False})
+    chat1 = new_chat(c, entw)
+    ask(c, chat1["id"], "Merk dir: MARKER-CLOUD-AUS")
+    c.post(f"/api/chats/{chat1['id']}/messages", json={"content": "Wann entwickelt sich Objektpermanenz?", "model": "claude/haiku"})
+    assert "MARKER-CLOUD-AUS" not in user_message(llm)
+
+    # 2. memory_cloud an, aber Erinnerung auf „nur lokal“ gesetzt
+    c.put("/api/settings", json={"memory_cloud": True})
+    chat2 = new_chat(c, entw)
+    events = ask(c, chat2["id"], "Merk dir: MARKER-NUR-LOKAL")
+    mem_id = next(e["id"] for e in events if e["type"] == "memory_saved")
+    c.patch(f"/api/memories/{mem_id}", json={"nur_lokal": True})
+    c.post(f"/api/chats/{chat2['id']}/messages", json={"content": "Wann entwickelt sich Objektpermanenz?", "model": "claude/haiku"})
+    assert "MARKER-NUR-LOKAL" not in user_message(llm)
+
+    # Normale Rückfrage im selben Chat funktioniert weiter
+    c.post(f"/api/chats/{chat2['id']}/messages", json={"content": "Und in welcher Phase?", "model": "claude/haiku"})
+    assert "Vorige Frage: Wann entwickelt sich Objektpermanenz?" in user_message(llm)
+
+    # 3. Internetsuche: „Merk dir …“ darf nicht in die Exa-Anfrage gelangen
+    exa_queries = []
+    monkeypatch.setattr(exa, "search", lambda key, query, count: exa_queries.append(query) or [])
+    c.put("/api/settings", json={"exa_api_key": "exa_dummy", "web_search": True})
+    chat3 = new_chat(c, entw)
+    ask(c, chat3["id"], "Merk dir: MARKER-EXA-PRIVAT")
+    ask(c, chat3["id"], "Was ist Objektpermanenz?")
+    assert exa_queries == ["Was ist Objektpermanenz?"]
+
+
+def test_apply_update_sets_nur_lokal_in_the_initial_insert(c):
+    from studirag.db import connect
+
+    old = c.post("/api/memories", json={"text": "Wohnt in Graz."}).json()
+    c.patch(f"/api/memories/{old['id']}", json={"nur_lokal": True, "angepinnt": True})
+    conn = connect(c.app.state.db_path)
+    statements: list[str] = []
+    conn.set_trace_callback(statements.append)
+    try:
+        (new_id,) = memory.apply(conn, [{"op": "UPDATE", "id": old["id"], "text": "Wohnt in Wien.", "kategorie": "profil"}], None, confirm=False)
+        row = conn.execute("SELECT nur_lokal, angepinnt FROM memories WHERE id = ?", (new_id,)).fetchone()
+        assert (row["nur_lokal"], row["angepinnt"]) == (1, 1)
+    finally:
+        conn.set_trace_callback(None)
+        conn.close()
+    assert not any("UPDATE memories SET nur_lokal" in s for s in statements)
+
+

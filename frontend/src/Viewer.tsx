@@ -5,6 +5,16 @@ const IMAGE = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg']
 const TEXT = ['txt', 'md', 'csv', 'json']
 const OFFICE = ['docx', 'pptx', 'xlsx', 'doc', 'ppt', 'xls'] // Browser kann sie nicht anzeigen: gelesener Text je Seite
 
+// Links in PDFs öffnen im neuen Tab/Standardbrowser statt das App-Fenster ohne Adresszeile zu ersetzen
+if (typeof document !== 'undefined') {
+  document.addEventListener('webviewerloaded', (e) => {
+    const opts = (e as CustomEvent<{ source?: { PDFViewerApplicationOptions?: { set: (k: string, v: unknown) => void } } }>)
+      .detail?.source?.PDFViewerApplicationOptions
+    opts?.set('disablePreferences', true)
+    opts?.set('externalLinkTarget', 2) // LinkTarget.BLANK
+  })
+}
+
 type Page = { page: number | null; text: string }
 
 /** Hebt die Fundstelle ab ihrem Anfang bis zum Zeilenende hervor; der Viewer scrollt zum Element mit data-mark. */

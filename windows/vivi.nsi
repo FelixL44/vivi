@@ -1,4 +1,4 @@
-﻿; Windows-Installer für Vivi (FEL-187). Wird auf dem Mac gebaut: windows/build_setup.sh (makensis).
+﻿; Windows-Installer für Vivi. Wird auf dem Mac gebaut: windows/build_setup.sh (makensis).
 ; Ohne Adminrechte nach %LOCALAPPDATA%\Programs\Vivi; uv, Python und Versionen lädt start.ps1 beim ersten Start.
 ; Unsigniert (Entscheidung 16.12.2026): Windows warnt einmal, „Weitere Informationen“ → „Trotzdem ausführen“.
 Unicode true
