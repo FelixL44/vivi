@@ -433,6 +433,9 @@ def _open_window(url: str) -> None:
 
             bundle = NSBundle.mainBundle()
             (bundle.localizedInfoDictionary() or bundle.infoDictionary())["CFBundleName"] = "Vivi."
+            if os.environ.get("VIVI_MIC"):  # nur unter dem Starter der Mac-App (stub.c), sonst beendet macOS den Prozess
+                # WebKit prüft den Text im laufenden Prozess (Python), nicht in Vivis Info.plist, und lehnt ohne ihn ab
+                bundle.infoDictionary()["NSMicrophoneUsageDescription"] = "Damit du Fragen an Vivi einsprechen kannst."
         except Exception:
             pass
     webview.settings["ALLOW_DOWNLOADS"] = True
