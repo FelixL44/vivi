@@ -87,6 +87,7 @@ def test_only_https_moodle_addresses():
             moodle.site_url(bad)
 
 
+@pytest.mark.usefixtures("telemetry_on")
 def test_sync_fetches_only_files_vivi_never_fetched(client, fake):
     connect(client)
     assert client.get("/api/moodle/courses").json() == [{"id": 42, "name": "Sozialpsychologie WS26", "module_id": None}]
@@ -105,16 +106,20 @@ def test_sync_fetches_only_files_vivi_never_fetched(client, fake):
     assert client.post("/api/moodle/sync", json={}).json()["neu"] == 1
     names = {f["name"] for f in client.get("/api/tree").json()["files"]}
     assert names == {"VL01_Einführung.pdf", "VL02_Gruppen.pdf"}
+    synced = [e["props"] for e in client.get("/api/events").json() if e["name"] == "moodle_synced"]
+    assert sorted(e["neu"] for e in synced) == [1, 2] and all(e["erfolg"] and e["fehler"] == 0 for e in synced)
     # der Token steht nie in der Adresse einer API-Anfrage, nur bei Downloads (so verlangt es Moodle)
     assert all(TOKEN not in str(r.url) for r in fake.requests if "rest/server.php" in r.url.path)
 
 
+@pytest.mark.usefixtures("telemetry_on")
 def test_expired_login_is_a_clear_message(client, fake):
     connect(client)
     client.put("/api/moodle/courses/42", json={"new_name": "Sozialpsychologie"})
     fake.token_ok = False
     r = client.post("/api/moodle/sync", json={})
     assert r.status_code == 400 and "abgelaufen" in r.json()["detail"] and "geheim" not in r.json()["detail"]
+    assert next(e for e in client.get("/api/events").json() if e["name"] == "moodle_synced")["props"]["erfolg"] is False
 
 
 def test_sync_without_mapping_explains_what_to_do(client, fake):

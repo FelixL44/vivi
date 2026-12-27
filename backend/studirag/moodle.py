@@ -262,6 +262,19 @@ def sync(body: SyncIn, request: Request, s: Store = Depends(store)):
     if not targets:
         raise UserError("Diesem Modul ist noch kein Moodle-Kurs zugeordnet (Einstellungen → Verbindungen → Moodle).")
     result = {"neu": 0, "bekannt": 0, "zu_gross": 0, "fehler": 0}
+    ok = False
+    try:
+        _fetch_new(s, url, token, targets, result)
+        ok = True
+    finally:
+        request.app.state.track("moodle_synced", erfolg=ok, neu=result["neu"], fehler=result["fehler"])
+        if result["neu"]:  # auch bei Abbruch mittendrin: Geholtes einlesen
+            request.app.state.indexer.wake()
+    return result
+
+
+def _fetch_new(s: Store, url: str, token: str, targets: dict[int, int], result: dict) -> None:
+    """Zählt in result mit, damit nach einem Abbruch feststeht, was schon da ist."""
     seen = {r["url"] for r in s.conn.execute("SELECT url FROM moodle_files")}
     with _client() as client:
         for course_id, module_id in targets.items():
@@ -299,6 +312,3 @@ def sync(body: SyncIn, request: Request, s: Store = Depends(store)):
                     s.conn.execute("INSERT OR IGNORE INTO moodle_files (url) VALUES (?)", (key,))
                 seen.add(key)
                 result["neu"] += 1
-    if result["neu"]:
-        request.app.state.indexer.wake()
-    return result

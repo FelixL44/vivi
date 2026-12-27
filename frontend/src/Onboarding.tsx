@@ -5,7 +5,7 @@ import type { SettingsSection } from './Settings'
 
 export type Stage = 'hello' | 'consent' | 'updates' | 'speed' | 'setup' | 'tour' | 'news'
 /** Stand des Rundgangs. Neue Schritte bekommen `since: TOUR_VERSION`; wer einen älteren gesehen hat, bekommt sie einmal als „Neu in Vivi“. */
-export const TOUR_VERSION = 2
+export const TOUR_VERSION = 3
 type Mood = 'idle' | 'talk' | 'happy' | 'idea' | 'think' | 'nod' | 'surprised' | 'angry' | 'sad'
 type Props = {
   stage: Stage
@@ -50,7 +50,7 @@ export function Onboarding({ stage: first, settings, onSaved, go, onClose }: Pro
   if (stage === 'speed') return <AskSpeed onSaved={onSaved} next={() => setStage('setup')} />
   if (stage === 'setup') return <Setup name={settings.user_name} next={() => setStage('tour')} skip={finish} />
   // tour_version 0 = vor dieser Zählung eingerichtet, kannte also Rundgang 1
-  if (stage === 'news') return <Tour title="Neu in Vivi" steps={[...STEPS.filter((s) => (s.since ?? 1) > Math.max(settings.tour_version, 1)), NEWS_END]} name={settings.user_name} go={go} done={finish} />
+  if (stage === 'news') return <Tour title="Neu in Vivi" steps={[...STEPS.filter((s) => (s.since ?? 1) > Math.max(settings.tour_version, 1)), ...(settings.telemetry && settings.tour_version < 3 ? [NEWS_STATS] : []), NEWS_END]} name={settings.user_name} go={go} done={finish} />
   return <Tour title="Vivi" steps={STEPS} name={settings.user_name} go={go} done={finish} />
 }
 
@@ -112,7 +112,8 @@ export function StatsInfo() {
       <div>
         <p className="mb-1 font-medium">Was ich schicke</p>
         <ul className="list-disc space-y-1 pl-5 text-gray-700">
-          <li>welche Bereiche du wie oft nutzt</li>
+          <li>welche Bereiche und Funktionen du wie oft nutzt</li>
+          <li>welche Dienste verbunden sind, zum Beispiel Claude oder Moodle, nie dein Konto</li>
           <li>Wartezeiten und Fehler, nur als Zahl oder Code</li>
           <li>Daumen hoch/runter zu Antworten und deine Antworten auf meine Rückfragen</li>
           <li>Laptop: System, Arbeitsspeicher, welche Modelle</li>
@@ -430,6 +431,15 @@ const STEPS: Step[] = [
   {
     view: 'settings',
     section: 'allgemein',
+    target: 'answer-style',
+    mood: 'idea',
+    since: 3,
+    text: () =>
+      'Hier kannst du mir sagen, wie ich im Chat antworten soll, zum Beispiel „immer mit einer Eselsbrücke“. Willst du es nur kürzer, reicht im Chat der Schalter „Kurz“ unter dem Textfeld.',
+  },
+  {
+    view: 'settings',
+    section: 'allgemein',
     target: 'nav-settings',
     mood: 'talk',
     text: () =>
@@ -441,6 +451,16 @@ const STEPS: Step[] = [
     text: (name) => `Das war's, ${name}! Leg jetzt dein erstes Modul an und zieh deine Unterlagen hinein. Ich freu mich drauf.`,
   },
 ]
+
+// Nur wer der Statistik vor Rundgang 3 zugestimmt hat; settings.report_services zählt erst danach
+const NEWS_STATS: Step = {
+  view: 'settings',
+  section: 'daten',
+  target: 'settings-daten',
+  mood: 'talk',
+  text: () =>
+    'Du hast die anonyme Statistik eingeschaltet. Sie zählt jetzt auch neuere Funktionen und welche Dienste verbunden sind, zum Beispiel Claude oder Moodle. Weiterhin nie deine Fragen, Dateien oder Namen. Hier siehst du alles und kannst sie ausschalten.',
+}
 
 // Schluss von „Neu in Vivi“ (nach einem Update)
 const NEWS_END: Step = {
@@ -524,5 +544,6 @@ function place(rect: DOMRect | null): CSSProperties {
   const y = (top: number) => Math.min(Math.max(16, top), innerHeight - CARD.height - 16)
   if (rect.right + 24 + CARD.width < innerWidth && rect.width < innerWidth / 3) return { left: rect.right + 24, top: y(rect.top) }
   if (rect.bottom + 16 + CARD.height < innerHeight) return { left: x(rect.left), top: rect.bottom + 16 }
-  return { left: x(rect.left), top: y(rect.top - CARD.height - 16) }
+  const above = rect.top - CARD.height - 16
+  return { left: x(rect.left), top: y(above >= 16 ? above : rect.bottom + 16) } // passt beides nicht: unten verdeckt weniger als oben
 }

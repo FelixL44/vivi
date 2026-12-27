@@ -246,6 +246,7 @@ def test_recording_labels_show_the_time():
 # --- Chat: Frage einsprechen, Datei anhängen ------------------------------------
 
 
+@pytest.mark.usefixtures("telemetry_on")
 def test_spoken_question_is_transcribed_locally(client, monkeypatch):
     monkeypatch.setattr(indexing, "_whisper", FakeWhisper([(0, 2, " Was ist "), (2, 4, "Objektpermanenz? ")]))
     r = client.post("/api/transcribe", files={"audio": ("frage", b"audio")})
@@ -254,6 +255,8 @@ def test_spoken_question_is_transcribed_locally(client, monkeypatch):
     monkeypatch.setattr(indexing, "_whisper", FakeWhisper([(0, 2, " ")]))
     r = client.post("/api/transcribe", files={"audio": ("frage", b"audio")})
     assert r.status_code == 400 and "nichts verstanden" in r.json()["detail"]
+    events = [e["props"] for e in client.get("/api/events").json() if e["name"] == "question_dictated"]
+    assert sorted(e["erfolg"] for e in events) == [False, True] and all(set(e) == {"erfolg", "dauer_s"} for e in events)
 
 
 def test_file_from_chat_is_sorted_into_the_module(client):

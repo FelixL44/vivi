@@ -19,7 +19,7 @@ rsync -a --exclude=.venv --exclude=/tests --exclude=/scripts --exclude=__pycache
   --exclude=.ruff_cache --exclude=.DS_Store --exclude=.env --exclude=/studirag/fach/ backend/ "$STAGE/app/backend/"
 rsync -a --exclude=.DS_Store frontend/dist "$STAGE/app/frontend/"
 cp macos/launcher.py windows/start.ps1 backend/studirag/icon.ico "$STAGE/"
-makensis -V2 -DVERSION="$VERSION" -DSTAGE="$STAGE" -DOUTFILE="$SETUP" windows/vivi.nsi
+LC_ALL=en_US.UTF-8 makensis -V2 -DVERSION="$VERSION" -DSTAGE="$STAGE" -DOUTFILE="$SETUP" windows/vivi.nsi
 if [ "$(stat -f%z "$SETUP")" -ge 26214400 ]; then echo "Der Installer ist größer als 25 MiB, Cloudflare liefert ihn so nicht aus."; exit 1; fi
 
 if [ -n "${VIVI_SITE:-}" ]; then

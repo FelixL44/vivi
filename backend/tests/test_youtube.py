@@ -251,6 +251,7 @@ def test_notebook_and_youtube_content_never_enter_telemetry(client, monkeypatch)
     try:
         props = "\n".join(r[0] for r in conn.execute("SELECT props FROM events"))
         assert "VERTRAULICH" not in props and IDENTIFIER not in props and "synthetische" not in props
+        assert conn.execute("SELECT props FROM events WHERE name = 'youtube_imported'").fetchone()[0] == '{"erfolg": true}'
         assert '"notebooks"' in props and "youtube" not in props
     finally:
         conn.close()

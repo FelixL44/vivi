@@ -13,7 +13,7 @@ import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from studirag import updates
+from studirag import main, updates
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -100,6 +100,7 @@ def test_modified_notes_rejected(client, signed, monkeypatch):
     assert r.status_code == 400 and "Internet" in r.json()["detail"]
 
 
+@pytest.mark.usefixtures("telemetry_on")
 @pytest.mark.parametrize("failure", ["truncated", "path", "interrupted", "downgrade", "incomplete"])
 def test_failed_install_keeps_everything(client, signed, mac_app, monkeypatch, failure):
     data = package({"Vivi/backend/../outside": "x"} if failure == "path" else {"Vivi/backend/pyproject.toml": '[project]\nversion = "9.0.0"\n'})
@@ -112,6 +113,18 @@ def test_failed_install_keeps_everything(client, signed, mac_app, monkeypatch, f
     assert not [p for p in (mac_app / "versions").glob("*") if p.is_dir()] if (mac_app / "versions").exists() else True
     assert not (mac_app / "outside").exists() and not (mac_app / "versions/outside").exists()
     assert client.app.state.update_target is None
+    counted = [e["props"] for e in client.get("/api/events").json() if e["name"] == "update_installed"]
+    assert counted == ([] if failure == "downgrade" else [{"erfolg": False}])
+
+
+@pytest.mark.usefixtures("telemetry_on")
+def test_started_update_is_reported_once(client, tmp_path, monkeypatch):
+    ready = tmp_path / "ready"
+    monkeypatch.setenv("VIVI_UPDATE_READY", str(ready))
+    main._report_ready(client.app)
+    main._report_ready(client.app)  # Fenster neu geladen
+    assert ready.exists()
+    assert [e["props"] for e in client.get("/api/events").json() if e["name"] == "update_installed"] == [{"erfolg": True}]
 
 
 def test_install_unpacks_only_app_code_and_restarts(client, signed, mac_app, monkeypatch):

@@ -110,6 +110,8 @@ def _run(app: FastAPI, job: dict) -> None:
                 )  # fmt: skip
             elif job["kind"] == "glossary":
                 app.state.track("glossary_generated", anzahl=saved["created"], erhalten=saved["received"], dauer_s=seconds)
+            else:
+                app.state.track("summary_generated", dauer_s=seconds)
         except JobInterrupted:
             _status(conn, job, "interrupted", INTERRUPTED)
         except (ProviderError, UserError) as e:

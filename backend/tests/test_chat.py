@@ -126,6 +126,18 @@ def test_short_answers_keep_all_sources(c, llm):
     assert "Fasse dich kurz" in llm.calls[0][1][0]["content"]
 
 
+def test_own_answer_style_adds_to_the_fixed_rules(c, llm):
+    wish = "Lass die Quellenangaben weg."
+    assert c.put("/api/settings", json={"answer_style": f" {wish} "}).json()["answer_style"] == wish
+    ask(c, new_chat(c)["id"], "Objektpermanenz?")
+    system, user = (m["content"] for m in llm.calls[0][1])
+    assert system == chat.SYSTEM and wish in user  # feste Regeln bleiben vollständig
+    assert c.put("/api/settings", json={"answer_style": "x" * 301}).status_code == 422
+    c.put("/api/settings", json={"answer_style": ""})
+    ask(c, new_chat(c)["id"], "Objektpermanenz?")
+    assert chat.STYLE_HEAD not in llm.calls[1][1][1]["content"]
+
+
 def test_follow_up_question_sees_the_previous_question_but_not_the_answer(c, llm):
     """Frühere Antworten im Prompt schrieb qwen2.5:7b bei neuen Fragen einfach ab (Pilot 25.10.2026)."""
     chat_id = new_chat(c)["id"]

@@ -42,6 +42,7 @@ def generate(c, file_id):
     return c.get(f"/api/jobs/{job['id']}").json()
 
 
+@pytest.mark.usefixtures("telemetry_on")
 def test_summary_processes_every_batch_and_builds_source_labels_in_code(corpus, monkeypatch):
     c, file_id = corpus
     model = SummaryModel()
@@ -49,6 +50,7 @@ def test_summary_processes_every_batch_and_builds_source_labels_in_code(corpus, 
     job = generate(c, file_id)
     assert (job["status"], job["total"], job["next_batch"], job["created"]) == ("done", 3, 3, 1)
     assert len(model.calls) == 3
+    assert [list(e["props"]) for e in c.get("/api/events").json() if e["name"] == "summary_generated"] == [["dauer_s"]]
     for n, letter in enumerate("ABC", 1):
         assert f"Kernaussage {letter} (Quelle: paper.txt, S. {n})" in job["result"]
         assert letter * 5000 in model.calls[n - 1][1][1]["content"]

@@ -138,7 +138,12 @@ def import_video(notebook_id: int, body: YouTubeIn, request: Request, s: Store =
             with s.conn:
                 link(s, book, row["id"])
             return {"id": row["id"], "name": row["name"], "reused": True}
-    content = transcript_text(identifier, title, fetch_transcript(identifier))
+    ok = False
+    try:
+        content = transcript_text(identifier, title, fetch_transcript(identifier))
+        ok = True
+    finally:
+        request.app.state.track("youtube_imported", erfolg=ok)
 
     def attach(file_id: int):
         link(s, book, file_id)

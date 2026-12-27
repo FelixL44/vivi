@@ -85,6 +85,8 @@ def create_app(data_dir: Path | None = None, embed=None, executor=None, start_wo
             such_modell=s["embed_model"], anbieter=s["provider"], schnellmodus=s["fast_mode"],
             sitzung_nr=s["sessions"] + 1, module=counts[0], dateien=counts[1], karten=counts[2],
         )  # fmt: skip
+        if os.environ.get("VIVI_UPDATE_FAILED"):  # Starter hat auf die alte Version zurückgewechselt
+            app.state.track("update_installed", erfolg=False)
         indexer = Indexer(
             app.state.db_path, app.state.modules_dir, app.state.cache_dir, app.state.index, app.state.embed, executor,
             app.state.track,
@@ -94,6 +96,7 @@ def create_app(data_dir: Path | None = None, embed=None, executor=None, start_wo
         if start_worker:
             indexer.start()
             threading.Thread(target=onboarding.auto_pull, args=(app,), daemon=True).start()  # fehlende Modelle laden
+            threading.Thread(target=settings.report_services, args=(app,), daemon=True).start()
             app.state.sender.start()  # sendet nur mit Zustimmung
         session_path = session.session_file(data_dir, bound_port)
         session.publish(session_path, app.state.session_token)
@@ -313,11 +316,10 @@ def run() -> None:
         raise SystemExit(f"Vivi konnte nicht starten: Ein anderes Programm benutzt Port {actual_port}.")
     if not args.window:
         print(f"Vivi läuft auf http://{HOST}:{actual_port}", flush=True)
-        if ready := os.environ.get("VIVI_UPDATE_READY"):
-            Path(ready).touch()  # Starter: die neue Version läuft
+        _report_ready(app)
     try:
         if args.window:
-            _open_window(url)  # blockiert, bis das Fenster geschlossen wird
+            _open_window(url, lambda: _report_ready(app))  # blockiert, bis das Fenster geschlossen wird
         else:
             if not args.no_open:
                 webbrowser.open(url)
@@ -422,7 +424,14 @@ def _restrict_window_navigation(origin: str) -> None:
         _WINDOW_GUARDED = True
 
 
-def _open_window(url: str) -> None:
+def _report_ready(app: FastAPI) -> None:
+    """Nach einem Update: dem Starter melden, dass die neue Version läuft (nur einmal, auch wenn das Fenster neu lädt)."""
+    if ready := os.environ.pop("VIVI_UPDATE_READY", None):
+        Path(ready).touch()
+        app.state.track("update_installed", erfolg=True)
+
+
+def _open_window(url: str, on_loaded=lambda: None) -> None:
     import webview
 
     parts = urlsplit(url)
@@ -440,7 +449,6 @@ def _open_window(url: str) -> None:
             pass
     webview.settings["ALLOW_DOWNLOADS"] = True
     window = webview.create_window("Vivi.", url, width=1280, height=840, min_size=(900, 600))
-    if ready := os.environ.get("VIVI_UPDATE_READY"):  # Starter: die neue Version ist wirklich sichtbar
-        window.events.loaded += lambda: Path(ready).touch()
+    window.events.loaded += on_loaded  # erst jetzt ist die neue Version wirklich sichtbar
     # Windows (WinForms) braucht eine .ico-Datei, mit dem PNG stürzt das Fenster ab; icon.ico ist per Pillow aus icon.png erzeugt
     webview.start(icon=str(Path(__file__).with_name("icon.ico" if sys.platform == "win32" else "icon.png")))

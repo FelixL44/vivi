@@ -5,7 +5,7 @@ import json
 import pytest
 from conftest import upload
 
-from studirag import telemetry
+from studirag import settings, telemetry
 from studirag.db import connect
 from studirag.telemetry import EVENTS, WEEK, clean, feedback_question
 
@@ -58,6 +58,27 @@ def test_real_use_stores_no_content(client):
     text = json.dumps(events, ensure_ascii=False)
     for word in ("Lea", "Geheim", "Trauma", "Bindung", "Users", "VL05"):
         assert word not in text
+
+
+@pytest.mark.usefixtures("telemetry_on")
+def test_connected_services_are_counted_only_after_she_was_told(client, monkeypatch):
+    class Cli:
+        def __init__(self, on):
+            self.on = on
+
+        def logged_in(self):
+            return self.on
+
+    monkeypatch.setattr(settings, "CLI_LOGINS", {"claude": lambda: Cli(True), "gemini": lambda: Cli(False)})
+    module = client.post("/api/folders", json={"name": "Geheim"}).json()["id"]
+    client.patch(f"/api/folders/{module}", json={"freigabe": ["anthropic"]})
+    client.put("/api/settings", json={"exa_api_key": "GEHEIM-SCHLUESSEL", "tour_version": 2})
+    settings.report_services(client.app)
+    assert not [e for e in stored(client) if e["name"] == "services_connected"]
+    client.put("/api/settings", json={"tour_version": 3})
+    settings.report_services(client.app)
+    (event,) = [e for e in stored(client) if e["name"] == "services_connected"]
+    assert event["props"] == {"dienste": ["claude", "exa"], "module_mit_freigabe": 1}
 
 
 @pytest.mark.usefixtures("telemetry_on")

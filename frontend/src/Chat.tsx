@@ -209,6 +209,8 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
       }
       for (const f of Array.from(list)) form.append('files', f)
       const { ids } = await api<{ ids: number[] }>(path, { method: 'POST', body: form })
+      const files = Array.from(list)
+      track('files_added', { anzahl: files.length, endungen: files.map((f) => f.name.split('.').at(-1)!.toLowerCase()), mb: files.reduce((n, f) => n + f.size, 0) / 2 ** 20, ziel: 'chat' })
       setAttached((a) => [...new Set([...a, ...ids])])
       if (chatId === null && notebookId === null) {
         // Neuer Chat: nur in den angehängten Dateien suchen (wie „Nur ausgewählte Dateien verwenden“)
@@ -610,7 +612,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
               placeholder={web?.on ? 'Frag Vivi, sie sucht im Internet …' : 'Frag Vivi zu deinen Unterlagen …'}
               className="block max-h-48 w-full resize-none bg-transparent px-4 pb-1 pt-3 outline-none placeholder:text-gray-400"
             />
-            <div className="flex items-center gap-1.5 px-2 pb-2">
+            <div className="flex flex-wrap items-center gap-1.5 px-2 pb-2">
               <input ref={fileInput} type="file" multiple tabIndex={-1} className="sr-only" onChange={(e) => attach(e.target.files)} />
               <button type="button" disabled={busy} onClick={() => fileInput.current?.click()} aria-label="Dokument hinzufügen"
                 title={notebookId !== null ? 'Dokument als Quelle hinzufügen' : moduleId !== null ? `Dokument zu „${moduleName}“ hinzufügen` : 'Dokument in den Eingang legen'}
@@ -634,17 +636,18 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
                 title={fast ? '„Schnell“ antwortet immer kurz' : 'Kernaussage und höchstens vier weitere Sätze, bei gleich vielen Quellen'}>
                 <Icon name="lines" scale={1} />Kurz
               </button>
-              <span className="flex-1" />
-              {chatModels.length > 0 && <ModelPicker models={chatModels} active={activeModel} disabled={busy} onPick={pickModel} />}
-              <button type="button" onClick={toggleMic} disabled={mic === 'busy'} aria-pressed={mic === 'rec'}
-                aria-label={mic === 'rec' ? 'Aufnahme beenden' : 'Frage einsprechen'} title="Frage einsprechen (wird auf diesem Rechner abgeschrieben)"
-                className={`${iconButton} ${mic === 'rec' ? 'animate-pulse bg-red-50 text-red-800' : ''}`}>
-                <Icon name="mic" />
-              </button>
-              <button type="submit" disabled={!canSend} aria-label="Senden" title={reading ? 'Warte, bis die Datei eingelesen ist' : undefined}
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-blue-600 text-white hover:bg-blue-700 disabled:bg-gray-200 disabled:text-gray-400">
-                <Icon name="arrowUp" />
-              </button>
+              <div className="ml-auto flex items-center gap-1.5">
+                {chatModels.length > 0 && <ModelPicker models={chatModels} active={activeModel} disabled={busy} onPick={pickModel} />}
+                <button type="button" onClick={toggleMic} disabled={mic === 'busy'} aria-pressed={mic === 'rec'}
+                  aria-label={mic === 'rec' ? 'Aufnahme beenden' : 'Frage einsprechen'} title="Frage einsprechen (wird auf diesem Rechner abgeschrieben)"
+                  className={`${iconButton} ${mic === 'rec' ? 'animate-pulse bg-red-50 text-red-800' : ''}`}>
+                  <Icon name="mic" />
+                </button>
+                <button type="submit" disabled={!canSend} aria-label="Senden" title={reading ? 'Warte, bis die Datei eingelesen ist' : undefined}
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-blue-600 text-white hover:bg-blue-700 disabled:bg-gray-200 disabled:text-gray-400">
+                  <Icon name="arrowUp" />
+                </button>
+              </div>
             </div>
           </div>
           {(mic !== 'idle' || (isCloud && (activeModel?.coverage?.hint || activeModel?.anbieter_label))) && (

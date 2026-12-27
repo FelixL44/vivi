@@ -96,6 +96,7 @@ def test_transcript_from_groq_has_the_same_format(tmp_path, monkeypatch):
 # --- Wahl pro Datei ----------------------------------------------------------------
 
 
+@pytest.mark.usefixtures("telemetry_on")
 def test_groq_only_on_explicit_choice_per_recording(client, monkeypatch):
     calls = []
 
@@ -115,6 +116,8 @@ def test_groq_only_on_explicit_choice_per_recording(client, monkeypatch):
 
     client.app.state.indexer.drain()
     assert sorted(calls, key=len) == [{}, {}, {"groq_key": "gsk_geheim"}]  # Vorlesung und PDF bleiben lokal
+    counted = [e["props"] for e in client.get("/api/events").json() if e["name"] == "recording_transcribed"]
+    assert sorted((e["weg"], e["minuten"]) for e in counted) == [("groq", 1), ("lokal", 1)]  # das PDF zählt nicht
     assert client.put(f"/api/files/{cloud}/transcription", json={"groq": False}).status_code == 409  # schon fertig
 
 

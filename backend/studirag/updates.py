@@ -174,6 +174,7 @@ def install(wanted: str, request: Request, background: BackgroundTasks, s: Store
         background.add_task(request.app.state.restart_update)
         return {"restarting": True}
     except (ValueError, KeyError, TypeError, InvalidSignature, OSError, httpx.HTTPError, subprocess.SubprocessError, zipfile.BadZipFile) as exc:
+        request.app.state.track("update_installed", erfolg=False)
         raise UserError("Das Update konnte nicht vorbereitet werden. Deine bisherige Version bleibt, wie sie ist.") from exc
     finally:
         operation.release()

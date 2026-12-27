@@ -392,6 +392,9 @@ class Indexer:
                 self.current = {"file_id": file_id, "name": path.name, "progress": progress, "started": time.monotonic(), "groq": bool(extra)}
             try:
                 chunks = self._pool().submit(process_document, str(path), sha, str(self.cache_dir), **extra).result()
+                if job := self.current:  # „Seite“ einer Aufnahme = Minute + 1
+                    self.track("recording_transcribed", weg="groq" if job["groq"] else "lokal", dauer_s=time.monotonic() - job["started"],
+                               minuten=max((c["page"] or 0 for c in chunks), default=0))
             finally:
                 self.current = None
                 progress.unlink(missing_ok=True)

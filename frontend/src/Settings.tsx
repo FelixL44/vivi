@@ -89,6 +89,7 @@ function General({ settings, onSaved, onTour }: { settings: Settings; onSaved: (
         <Seg value={settings.theme} options={[['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']]}
           onChange={(theme) => send<Settings>('PUT', '/settings', { theme }).then(onSaved)} />
       </Row>
+      <AnswerStyle settings={settings} onSaved={onSaved} />
       <Row label="Einrichtung und Rundgang">
         <button className={button} onClick={onTour}>Noch einmal zeigen</button>
       </Row>
@@ -96,6 +97,29 @@ function General({ settings, onSaved, onTour }: { settings: Settings; onSaved: (
         <ProblemReport />
       </Row>
     </Group>
+  )
+}
+
+/** FEL-244: ergänzt Vivis feste Regeln (Belege, „nichts gefunden“), ersetzt sie nicht. */
+function AnswerStyle({ settings, onSaved }: { settings: Settings; onSaved: (s: Settings) => void }) {
+  const [text, setText] = useState(settings.answer_style)
+  const [error, setError] = useState<string | null>(null)
+  const changed = text.trim() !== settings.answer_style
+  const save = () => send<Settings>('PUT', '/settings', { answer_style: text.trim() })
+    .then((s) => { onSaved(s); setText(s.answer_style); setError(null) }, (e) => setError(e.message))
+  return (
+    <div data-tour="answer-style" className="space-y-2 border-b border-dotted border-gray-300 px-4 py-3">
+      <label htmlFor="answer-style">So soll Vivi antworten</label>
+      <textarea id="answer-style" aria-describedby="answer-style-hint" className={`${field} block w-full`} rows={3} maxLength={300} value={text}
+        placeholder="Zum Beispiel: Erklär es einfach und gib mir am Ende eine Eselsbrücke." onChange={(e) => setText(e.target.value)} />
+      <div className="flex flex-wrap items-center gap-3">
+        <p id="answer-style-hint" className="min-w-40 flex-1 text-sm text-gray-500">
+          Gilt für alle Chats, auch mit Claude, Gemini und ChatGPT. Belege bleiben immer. {text.length} von 300 Zeichen
+        </p>
+        <button className={button} disabled={!changed} onClick={save}>{changed ? 'Speichern' : 'Gespeichert'}</button>
+      </div>
+      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+    </div>
   )
 }
 

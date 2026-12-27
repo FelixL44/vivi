@@ -65,6 +65,9 @@ def system_prompt(fach_name: str | None = None) -> str:
 SYSTEM = system_prompt()
 # Auf dem Intel-Mac schreibt das Modell nur ~5 Tokens/s: jeder eingesparte Satz spart Sekunden
 SHORT_RULE = "\n- Fasse dich kurz: Kernaussage und höchstens vier weitere Sätze."
+# Eigene Anweisung (settings.answer_style) direkt hinter der Frage: im Systemprompt ignorierte qwen3.5:9b sie oft
+# („Antworte in Stichpunkten“ 0/6), und mit „geht den Stilregeln vor“ hielt es „nichts gefunden“ schlechter ein (27.12.2026)
+STYLE_HEAD = "Form der Antwort, falls die Quellen die Frage beantworten:"
 
 
 def _previous(history: list[dict]) -> str | None:
@@ -74,7 +77,7 @@ def _previous(history: list[dict]) -> str | None:
 
 def build_messages(question: str, sources: list[dict], history: list[dict], short_answer: bool = False, notebook: dict | None = None,
                    fach_name: str | None = None, web: bool = False, memories: list[dict] | None = None,
-                   placement: str = "user", cloud: bool = False) -> list[dict]:
+                   placement: str = "user", cloud: bool = False, style: str = "") -> list[dict]:
     # Hersteller-CLIs lesen „@pfad“ in der Eingabe teils als Dateianhang: für Cloud-Anbieter „@“ im Quelltext entschärfen
     esc = (lambda t: t.replace("@", "@\u200b")) if cloud else (lambda t: t)
     context = "\n\n".join(f"[{s['n']}] {esc(s['label'])}\n{esc(s['text'])}" for s in sources)
@@ -87,6 +90,7 @@ def build_messages(question: str, sources: list[dict], history: list[dict], shor
         f"Projektinformation (keine Wissensquelle):\nNotebook: {notebook['name']}\nBeschreibung: {notebook['description']}\n\n"
         if notebook is not None else ""
     )
+    wish = f"{STYLE_HEAD} {esc(style)}\n\n" if style else ""
     system = system_prompt(fach_name)
     if web:  # gleiche Regeln, nur die Herkunft der Quellen stimmt dann
         system = system.replace("aus ihren Unterlagen", "aus einer Internetsuche").replace(NOTHING_FOUND, WEB_NOTHING_FOUND)
@@ -97,7 +101,7 @@ def build_messages(question: str, sources: list[dict], history: list[dict], shor
     return [
         {"role": "system", "content": project + system + (SHORT_RULE if short_answer else "") + in_system},
         # Sprache auch ganz am Ende: kleine Modelle halten sich am stärksten an das zuletzt Gelesene (Qwen → Chinesisch)
-        {"role": "user", "content": f"{'' if in_system else about}Quellen:\n\n{context}\n\n{asked}\n\nAntworte auf Deutsch."},
+        {"role": "user", "content": f"{'' if in_system else about}Quellen:\n\n{context}\n\n{asked}\n\n{wish}Antworte auf Deutsch."},
     ]
 
 
@@ -437,7 +441,7 @@ def ask(chat_id: int, body: MessageIn, request: Request, s: Store = Depends(stor
         # Name/Beschreibung des Notebooks gehören zu keinem freigegebenen Ordner: an Cloud-Anbieter gehen sie nicht mit
         messages = build_messages(body.content, sources, history, short_answer=short_answer, notebook=book if anbieter is None else None,
                                   fach_name=fach_name, web=web, memories=used, placement=settings["memory_placement"],
-                                  cloud=anbieter is not None)
+                                  cloud=anbieter is not None, style=settings["answer_style"])
         provider = CLOUD_PROVIDERS[anbieter](settings) if anbieter else get_provider(settings)
         start = partial(provider.chat_stream, model, messages)
         answer_model = model
@@ -454,7 +458,8 @@ def ask(chat_id: int, body: MessageIn, request: Request, s: Store = Depends(stor
         )
         start = partial(iter, [f"{NOTHING_FOUND} {reason}"])
     question = (chat_id, body.content, chat["title"] == NEW_TITLE)
-    track = partial(request.app.state.track, modell=model, anbieter=anbieter or "lokal", schnellmodus=fast, kurz=short_answer, internet=web)
+    track = partial(request.app.state.track, modell=model, anbieter=anbieter or "lokal", schnellmodus=fast, kurz=short_answer, internet=web,
+                    anweisung=bool(settings["answer_style"]), notebook=book is not None, fach=bool(module and module["fach"]))
     return StreamingResponse(
         _stream(request.app.state.db_path, question, sources, start, track, model=answer_model, memories=used,
                 after=partial(memory.schedule, request.app, chat_id)),

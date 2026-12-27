@@ -43,6 +43,7 @@ export type Settings = {
   num_ctx: number
   fast_mode: boolean
   short_answers: boolean // kurze Antworten, gleich viele Quellen; gilt auch für Cloud-Modelle
+  answer_style: string // „So soll Vivi antworten“, höchstens 300 Zeichen; leer = Vivis normaler Stil
   web_search: boolean // Chat sucht im Internet (Exa) statt in ihren Unterlagen
   theme: 'system' | 'light' | 'dark'
   sound: Sound

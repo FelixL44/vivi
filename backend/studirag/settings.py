@@ -18,6 +18,7 @@ from . import fach, updates
 from .api import store
 from .providers import ANBIETER, ClaudeCLI, CodexCLI, GeminiCLI, Ollama, ProviderError, get_provider, local_url, short
 from .storage import Conflict, NotFound, Store, UserError
+from .db import connect
 from .telemetry import feedback_question, system_info
 
 # Modellvergleich (13.12.2026): bestes Modell bei Belegen und „nichts gefunden“ (vorher qwen2.5:7b).
@@ -65,6 +66,7 @@ DEFAULTS = {
     "num_ctx": 8192,  # Ollama-Standard (2048–4096) ist für Quellen + Verlauf zu klein
     "fast_mode": False,  # Schnellmodus: 3 statt 5 Quellen und knappe Antworten (für langsame Laptops)
     "short_answers": False,  # kurze Antworten bei gleich vielen Quellen, auch mit Cloud-Modellen (Schalter im Chat)
+    "answer_style": "",  # „So soll Vivi antworten“: ihre eigene Anweisung für jeden Chat, auch mit Cloud-Modellen (nie an Exa)
     "web_search": False,  # Internetsuche: Chat sucht bei Exa statt in ihren Unterlagen (Schalter im Chat)
     "theme": "light",  # Darstellung: system | light | dark; Standard hell (Wunsch des Auftraggebers, 12.12.2026)
     "sound": "retro",  # Ton bei richtigen Antworten und geschafften Runden (frontend/src/reward.ts); off = aus
@@ -129,6 +131,7 @@ class SettingsIn(BaseModel):
     num_ctx: int | None = Field(default=None, ge=1024, le=131072)
     fast_mode: bool | None = None
     short_answers: bool | None = None
+    answer_style: str | None = Field(default=None, max_length=300)  # "" = keine; jedes Zeichen kostet auf dem i9 Wartezeit
     web_search: bool | None = None
     theme: str | None = Field(default=None, pattern="^(system|light|dark)$")
     sound: str | None = Field(default=None, pattern="^(pling|glocke|marimba|retro|off)$")
@@ -174,6 +177,8 @@ def put_settings(body: SettingsIn, request: Request, s: Store = Depends(store)):
     current = load(s.conn)
     changes = body.model_dump(exclude_unset=True, exclude={"confirm_reindex"})
     changes = {k: v for k, v in changes.items() if v is not None}
+    if "answer_style" in changes:
+        changes["answer_style"] = changes["answer_style"].strip()
     try:
         for key in ("ollama_url", "openai_url"):
             if key in changes and changes[key]:
@@ -307,6 +312,24 @@ def cli_login(name: str):
     script = f"tell application \"Terminal\" to do script \"'{cli.exe}' {LOGIN_ARGS[name]}\""
     subprocess.run(["osascript", "-e", script, "-e", 'tell application "Terminal" to activate'], timeout=10, check=False)
     return {"ok": True}
+
+
+def report_services(app) -> None:
+    """Statistik: welche Dienste verbunden sind und wie viele Module etwas freigeben, nie Konten oder Namen.
+    Eigener Thread beim Start, weil die Anmeldeprüfung der CLIs Sekunden dauern kann."""
+    conn = connect(app.state.db_path)
+    try:
+        cfg = load(conn)
+        # Kam nach ihrer Zustimmung dazu: erst zählen, wenn „Neu in Vivi“ (Rundgang 3) es ihr gesagt hat
+        if cfg["telemetry"] is not True or cfg["tour_version"] < 3:
+            return
+        s = Store(conn, app.state.modules_dir)
+        shared = {s.module_of(r["id"]) for r in conn.execute("SELECT id FROM folders WHERE freigabe IS NOT NULL AND freigabe != '[]'")}
+        services = [name for name, cli in CLI_LOGINS.items() if cli().logged_in()]
+        services += [name for name, key in (("exa", "exa_api_key"), ("groq", "groq_api_key"), ("moodle", "moodle_token")) if cfg[key]]
+        app.state.track("services_connected", dienste=services, module_mit_freigabe=len(shared))
+    finally:
+        conn.close()
 
 
 # Mac-App und Vivi..app schreiben nach ~/Library/Logs, der Windows-Installer nach %LOCALAPPDATA%\Vivi (macos/launcher.py)

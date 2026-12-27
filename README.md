@@ -122,6 +122,8 @@ Lieber im Browser? Dann **start.command** doppelklicken. Das Terminal-Fenster da
   seltener die richtige Stelle. Bei wichtigen Fragen ohne Schnellmodus nachfragen.
 - **Kurz** (Schalter unter dem Eingabefeld): knappe Antworten, aber weiter aus den 5 besten Stellen. Gilt auch für
   Claude, Gemini und ChatGPT.
+- **So soll Vivi antworten** (Einstellungen → Allgemein): eigener Wunsch für alle Chats, zum Beispiel „Gib mir am Ende
+  eine Eselsbrücke“. Belege bleiben immer. Das lokale Modell hält sich nicht an jeden Wunsch (Stichpunkte klappen selten).
 
 **Suchen (Feld oben links)**
 - Ein Wort oder eine Frage eintippen, Enter. Vivi zeigt die passenden Stellen aus allen Modulen, das Wort ist markiert.

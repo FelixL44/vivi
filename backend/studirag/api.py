@@ -114,14 +114,19 @@ SPOKEN_MAX = 25 * 1024 * 1024  # ~25 min Sprache im Browserformat; eine Frage is
 
 
 @router.post("/transcribe")
-def transcribe(audio: UploadFile = File()):
+def transcribe(request: Request, audio: UploadFile = File()):
     """Eingesprochene Frage im Chat → Text. Läuft lokal mit Whisper, nichts verlässt den Rechner."""
     if (audio.size or 0) > SPOKEN_MAX:
         raise UserError("Die Aufnahme ist zu lang. Bitte die Frage kürzer einsprechen.")
+    began, ok = time.monotonic(), False
     try:
-        return {"text": transcribe_question(audio.file)}
+        text = transcribe_question(audio.file)
+        ok = True
+        return {"text": text}
     except IndexingError as e:
         raise UserError(str(e)) from None
+    finally:
+        request.app.state.track("question_dictated", erfolg=ok, dauer_s=time.monotonic() - began)
 
 
 @router.patch("/files/{file_id}")
