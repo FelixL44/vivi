@@ -64,7 +64,7 @@ def system_prompt(fach_name: str | None = None) -> str:
 
 SYSTEM = system_prompt()
 # Auf dem Intel-Mac schreibt das Modell nur ~5 Tokens/s: jeder eingesparte Satz spart Sekunden
-FAST_RULE = "\n- Fasse dich kurz: Kernaussage und höchstens vier weitere Sätze."
+SHORT_RULE = "\n- Fasse dich kurz: Kernaussage und höchstens vier weitere Sätze."
 
 
 def _previous(history: list[dict]) -> str | None:
@@ -72,7 +72,7 @@ def _previous(history: list[dict]) -> str | None:
     return next((m["content"] for m in reversed(history) if m["role"] == "user" and memory.explicit(m["content"]) is None), None)
 
 
-def build_messages(question: str, sources: list[dict], history: list[dict], fast: bool = False, notebook: dict | None = None,
+def build_messages(question: str, sources: list[dict], history: list[dict], short_answer: bool = False, notebook: dict | None = None,
                    fach_name: str | None = None, web: bool = False, memories: list[dict] | None = None,
                    placement: str = "user", cloud: bool = False) -> list[dict]:
     # Hersteller-CLIs lesen „@pfad“ in der Eingabe teils als Dateianhang: für Cloud-Anbieter „@“ im Quelltext entschärfen
@@ -95,7 +95,7 @@ def build_messages(question: str, sources: list[dict], history: list[dict], fast
     about = memory.block(memories) + "\n\n" if memories else ""
     in_system = "\n\n" + about.strip() if about and placement == "system" else ""
     return [
-        {"role": "system", "content": project + system + (FAST_RULE if fast else "") + in_system},
+        {"role": "system", "content": project + system + (SHORT_RULE if short_answer else "") + in_system},
         # Sprache auch ganz am Ende: kleine Modelle halten sich am stärksten an das zuletzt Gelesene (Qwen → Chinesisch)
         {"role": "user", "content": f"{'' if in_system else about}Quellen:\n\n{context}\n\n{asked}\n\nAntworte auf Deutsch."},
     ]
@@ -410,6 +410,7 @@ def ask(chat_id: int, body: MessageIn, request: Request, s: Store = Depends(stor
     query = f"{previous}\n{body.content}" if previous else body.content
     fast = settings["fast_mode"] and anbieter is None
     count = FAST_SOURCES if fast else SOURCES
+    short_answer = settings["short_answers"] or fast
     module = s.folder(chat["module_id"]) if chat["module_id"] else None
     web = settings["web_search"]
     if web:  # Internetsuche (Schalter im Chat): nur die Frage geht an Exa, keine lokalen Unterlagen
@@ -434,7 +435,7 @@ def ask(chat_id: int, body: MessageIn, request: Request, s: Store = Depends(stor
         used = memory.for_prompt(s.conn, settings, chat["module_id"], anbieter, request.app.state.embed, body.content, fast)
         fach_name = fach.FAECHER.get(module["fach"] or "", {}).get("name") if module else None
         # Name/Beschreibung des Notebooks gehören zu keinem freigegebenen Ordner: an Cloud-Anbieter gehen sie nicht mit
-        messages = build_messages(body.content, sources, history, fast=fast, notebook=book if anbieter is None else None,
+        messages = build_messages(body.content, sources, history, short_answer=short_answer, notebook=book if anbieter is None else None,
                                   fach_name=fach_name, web=web, memories=used, placement=settings["memory_placement"],
                                   cloud=anbieter is not None)
         provider = CLOUD_PROVIDERS[anbieter](settings) if anbieter else get_provider(settings)
@@ -453,7 +454,7 @@ def ask(chat_id: int, body: MessageIn, request: Request, s: Store = Depends(stor
         )
         start = partial(iter, [f"{NOTHING_FOUND} {reason}"])
     question = (chat_id, body.content, chat["title"] == NEW_TITLE)
-    track = partial(request.app.state.track, modell=model, anbieter=anbieter or "lokal", schnellmodus=fast, internet=web)
+    track = partial(request.app.state.track, modell=model, anbieter=anbieter or "lokal", schnellmodus=fast, kurz=short_answer, internet=web)
     return StreamingResponse(
         _stream(request.app.state.db_path, question, sources, start, track, model=answer_model, memories=used,
                 after=partial(memory.schedule, request.app, chat_id)),

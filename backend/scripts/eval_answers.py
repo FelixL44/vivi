@@ -107,6 +107,7 @@ def main() -> None:
     parser.add_argument("--limit", type=int, help="nur die ersten n Fragen jeder Liste (schneller Probelauf)")
     parser.add_argument("--modul", help="Chats in diesem Modul (wie bei ihr), statt über alle Module")
     parser.add_argument("--fach", help="Fachpaket für das Modul, z. B. jura (ohne: Modul ohne Fach)")
+    parser.add_argument("--kurz", action="store_true", help="mit dem Schalter „Kurz“ messen (Ergebnis mit --tag getrennt ablegen)")
     parser.add_argument("--tag", help="Zusatz im Dateinamen, z. B. prompt-alt (sonst überschreibt der nächste Lauf)")
     parser.add_argument("-v", "--verbose", action="store_true", help="jede Antwort zeigen")
     args = parser.parse_args()
@@ -118,7 +119,7 @@ def main() -> None:
     with TestClient(app, base_url="http://127.0.0.1", headers={"X-Studirag": "1", "X-Felix-Token": app.state.session_token}) as client:
         if not client.get("/api/tree").json()["files"]:
             index_testdata(client)
-        client.put("/api/settings", json={"chat_model": args.modell, "fast_mode": False}).raise_for_status()
+        client.put("/api/settings", json={"chat_model": args.modell, "fast_mode": False, "short_answers": args.kurz}).raise_for_status()
         module = None
         if args.modul:
             module = next(f["id"] for f in client.get("/api/tree").json()["folders"] if f["parent_id"] is None and f["name"] == args.modul)

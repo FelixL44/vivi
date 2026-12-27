@@ -155,7 +155,7 @@ Daten: `<Datenverzeichnis>/Module/<Modul>/<Ordner>/…` (normale Dateien), inter
 
 ### Schnellmodus (Prio 2)
 
-- `settings.fast_mode` (Schalter im Chat-Kopf, optimistisch gesetzt): 3 statt 5 Quellen (`FAST_SOURCES`) und Prompt-Regel „Kernaussage und höchstens vier weitere Sätze“ (`FAST_RULE`; bis 12.12.2026 „höchstens 3 Sätze“, Messungen unten mit der alten Regel).
+- `settings.fast_mode` (Schalter im Chat-Kopf, optimistisch gesetzt): 3 statt 5 Quellen (`FAST_SOURCES`) und Prompt-Regel „Kernaussage und höchstens vier weitere Sätze“ (`SHORT_RULE`; bis 12.12.2026 „höchstens 3 Sätze“, Messungen unten mit der alten Regel).
 - Gemessen (Intel-Simulation, nur CPU): erstes Wort qwen2.5:3b 83 → 48 s, qwen2.5:7b 166 → 91 s (Prompt 3.112 → 1.995 Tokens).
 - Kosten: Suche Top 3 = 84 % statt Top 5 = 91 % (55 Fragen). Fehlt die richtige Stelle, sagt 7B „nichts gefunden“, 3B antwortete im Test falsch aus einer anderen Quelle.
 - `tempotest.py --schnell` misst diesen Modus.
@@ -406,6 +406,13 @@ Wunsch des Auftraggebers nach dem Vorbild von T3 (Mockups `prototypes/chat-einga
 - **Chatliste**: Suchfeld, Symbole „Neuer Chat“ und „Ausblenden“ (⌘\, gemerkt in `localStorage`, im Chat-Kopf wieder einblenden); Karten mit Modul-Kürzel, Zeit seit der letzten Nachricht, Titel, Bereich und Modell der letzten Antwort, gruppiert nach Heute / Diese Woche / Älter. `GET /chats` sortiert dafür nach letzter Nachricht und liefert `last_at`, `last_model`. Die Liste zeigt weiter nur die Chats des gewählten Moduls.
 - **Büroklammer** = normale Datei im aktuellen Modul: `POST /files` mit `sort=true` legt sie wie beim Eingang nach Dateiart in einen Ordner (`search._folder_in`); bei „Alle Module“ in den Eingang, im Notebook als Quelle. In einem neuen Chat grenzt sie die Suche auf die angehängten Dateien ein (`selectedFiles`); Senden wartet, bis sie eingelesen sind. Kärtchen entfernen löscht die Datei nicht.
 - **Mikrofon** = `MediaRecorder` → `POST /api/transcribe` → `indexing.transcribe_question`: dasselbe Whisper-Modell wie für Aufnahmen (`large-v3-turbo`, Deutsch fest), aber im App-Prozess, weil der Lese-Kindprozess beim Einlesen lange belegt sein kann. Das Modell bleibt danach geladen (~1 GB). Nichts verlässt den Rechner; bewusst nicht die Spracherkennung des Browsers (Safari schickt sie an Apple). M5: 5,7 s für eine Frage inkl. Laden des Modells. Mac-App: `NSMicrophoneUsageDescription` im Info.plist, beim Signieren die Berechtigung `com.apple.security.device.audio-input` (Hardened Runtime). Seit 1.0.5: WebKit verlangt den Text im Info-Dictionary des Fensterprozesses (Python, `main._open_window`), macOS rechnet die Anfrage dem Starter zu, deshalb bleibt `stub.c` als Elternprozess am Leben und setzt `VIVI_MIC`. Braucht eine neue DMG, das Update in der App tauscht den Starter nicht. **Nicht getestet**: Mikrofon in der signierten DMG, auf dem i9 und unter Windows.
+
+### Antwortlänge „Kurz“ (feat/antwortlaenge, FEL-243, 27.12.2026)
+
+Wunsch der Schwester: teilweise kürzere Antworten. Schalter „Kurz“ in der Eingabeleiste (`settings.short_answers`, Standard aus, bleibt gemerkt): nur `SHORT_RULE` im Prompt, weiter 5 Quellen, auch mit Cloud-Modellen. „Schnell“ (nur lokal, 3 Quellen) antwortet immer kurz, „Kurz“ ist dann aktiv und gesperrt. Statistik: `chat_answer.kurz` (auch bei „Schnell“ true).
+
+- Gemessen (`eval_answers.py --modell qwen3.5:9b --kurz --tag kurz`, 55 + 8 Fragen, 1 Lauf, gegen den Lauf vom 12.12.): Wörter Median 137 → 70, höchstens fünf Sätze 27/54 → 48/55, mit Beleg 98 = 98 %, richtige Stelle 46 → 45/49, gesamt 9,2 → 7,4 s. Claude Sonnet (1 Frage): 195 → 101 Wörter, sechs Sätze.
+- **„nichts gefunden“ wird öfter umformuliert** („In deinen Unterlagen finde ich keine Information …“), dann greifen Bremse und Internet-Hinweis nicht: 3 × 8 Fragen ausführlich 22/24, kurz 19/24, immer bei Ibuprofen und Widerrufsfrist. Ein Zusatzsatz zur Regel („gilt weiter: nur der eine feste Satz …“) half nicht (20/24) und ist nicht drin.
 
 ### Moodle (feat/moodle, 16.12.2026)
 

@@ -118,6 +118,14 @@ def test_fast_mode_uses_fewer_sources_and_short_answers(c, llm):
     assert "Fasse dich kurz" not in llm.calls[0][1][0]["content"] and "[5]" in llm.calls[0][1][-1]["content"]
 
 
+def test_short_answers_keep_all_sources(c, llm):
+    upload(c, {f"Entwicklungspsychologie/Mehr/{n}.txt": f"Objektpermanenz Beispiel {n}" for n in range(6)})
+    assert c.put("/api/settings", json={"short_answers": True}).json()["short_answers"] is True
+    events = ask(c, new_chat(c)["id"], "Objektpermanenz?")
+    assert len(events[0]["sources"]) == 5
+    assert "Fasse dich kurz" in llm.calls[0][1][0]["content"]
+
+
 def test_follow_up_question_sees_the_previous_question_but_not_the_answer(c, llm):
     """Frühere Antworten im Prompt schrieb qwen2.5:7b bei neuen Fragen einfach ab (Pilot 25.10.2026)."""
     chat_id = new_chat(c)["id"]

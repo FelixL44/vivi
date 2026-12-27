@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { api, byName, chatNoteText, copyText, descendants, effectiveShare, folderPaths, send, streamChat, track, type ChatModel, type ChatRow, type Memory, type Message, type Notebook, type Source, type Tree, type WebSearch } from './api'
+import { api, byName, chatNoteText, copyText, descendants, effectiveShare, folderPaths, send, streamChat, track, type ChatModel, type ChatRow, type Memory, type Message, type Notebook, type Source, type Switch, type Tree, type WebSearch } from './api'
 import { CardEditor, fileOptions } from './Cards'
 import { useDialog } from './Dialog'
 import { Markdown } from './Markdown'
@@ -15,6 +15,7 @@ type Props = {
   onNoteCreated: (file: { id: number; name: string }) => void
   fastMode: boolean
   setFastMode: (on: boolean) => void
+  shortAnswers: Switch
   web?: WebSearch
   onBusy: (busy: boolean) => void // während Antworten und Notiz-Dialogen fragt Vivi nicht nach Rückmeldung
   canRate: boolean // 👍/👎 nur mit Nutzungsstatistik, sonst käme die Bewertung nirgends an
@@ -26,7 +27,7 @@ type Props = {
   memoryOn?: boolean // Erinnerungen an (FEL-189): Merken-Knopf und Hinweise
 }
 
-export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCreated, fastMode, setFastMode, web, onBusy, canRate, notebook, modelLabels, fach, reloadTree, openConnections, memoryOn = false }: Props) {
+export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCreated, fastMode, setFastMode, shortAnswers, web, onBusy, canRate, notebook, modelLabels, fach, reloadTree, openConnections, memoryOn = false }: Props) {
   const notebookId = notebook?.id ?? null
   const [chats, setChats] = useState<ChatRow[]>([])
   const [chatId, setChatId] = useState<number | null>(null)
@@ -125,6 +126,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
     ?? chatModels.find((m) => m.default)
     ?? chatModels.find((m) => m.allowed)
   const isCloud = Boolean(activeModel?.anbieter)
+  const fast = fastMode && !isCloud // „Schnell“ gilt nur lokal und antwortet immer kurz
   const formatModel = (id: string) => modelLabels?.[id.replace(/:latest$/, '')] ?? chatModels.find((m) => m.model === id)?.label ?? id
 
   // Freigeben im Chat: der Bereich des Chats (Ordner, Modul, Modul des Notebooks); bei „Alle Module“ wählt sie Module
@@ -627,6 +629,11 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
                   <Icon name="bolt" scale={1} />Schnell
                 </button>
               )}
+              <button type="button" aria-pressed={shortAnswers.on || fast} disabled={fast} onClick={() => shortAnswers.set(!shortAnswers.on)}
+                className={`${chip(shortAnswers.on || fast)} disabled:opacity-60`}
+                title={fast ? '„Schnell“ antwortet immer kurz' : 'Kernaussage und höchstens vier weitere Sätze, bei gleich vielen Quellen'}>
+                <Icon name="lines" scale={1} />Kurz
+              </button>
               <span className="flex-1" />
               {chatModels.length > 0 && <ModelPicker models={chatModels} active={activeModel} disabled={busy} onPick={pickModel} />}
               <button type="button" onClick={toggleMic} disabled={mic === 'busy'} aria-pressed={mic === 'rec'}

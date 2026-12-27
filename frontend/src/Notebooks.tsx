@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, filesFromDrop, filesFromInput, send, uploadAll, type Folder, type Notebook, type NotebookDetail, type NotebookFile, type Source, type Tree, type Upload, type WebSearch } from './api'
+import { api, filesFromDrop, filesFromInput, send, uploadAll, type Folder, type Notebook, type NotebookDetail, type NotebookFile, type Source, type Tree, type Upload, type Switch, type WebSearch } from './api'
 import { Chat } from './Chat'
 import { fileOptions } from './Cards'
 import { useDialog } from './Dialog'
@@ -12,12 +12,12 @@ type Props = {
   openFile: (file: Note) => void
   openSource: (source: Source) => void
   openNote: (file: Note) => void
-  fastMode: boolean; setFastMode: (on: boolean) => void; web?: WebSearch
+  fastMode: boolean; setFastMode: (on: boolean) => void; shortAnswers: Switch; web?: WebSearch
   onBusy: (busy: boolean) => void; canRate: boolean; memoryOn?: boolean
   modelLabels?: Record<string, string>
 }
 
-export function Notebooks({ tree, module, name, reloadTree, openFile, openSource, openNote, fastMode, setFastMode, web, onBusy, canRate, modelLabels, memoryOn }: Props) {
+export function Notebooks({ tree, module, name, reloadTree, openFile, openSource, openNote, fastMode, setFastMode, shortAnswers, web, onBusy, canRate, modelLabels, memoryOn }: Props) {
   const [books, setBooks] = useState<Notebook[]>([])
   const [bookId, setBookId] = useState<number | null>(null)
   const [book, setBook] = useState<NotebookDetail | null>(null)
@@ -233,7 +233,7 @@ export function Notebooks({ tree, module, name, reloadTree, openFile, openSource
       </aside>
       <div className="min-h-0 min-w-0 flex-1">
         <Chat key={book.id} tree={tree} name={name} moduleId={module.id} initialFileId={null} notebook={book}
-          fastMode={fastMode} setFastMode={setFastMode} web={web} canRate={canRate} memoryOn={memoryOn} onBusy={setChatBusy} openSource={openSource} modelLabels={modelLabels}
+          fastMode={fastMode} setFastMode={setFastMode} shortAnswers={shortAnswers} web={web} canRate={canRate} memoryOn={memoryOn} onBusy={setChatBusy} openSource={openSource} modelLabels={modelLabels}
           onNoteCreated={(note) => { setRevision((n) => n + 1); openNote(note); reloadTree().catch((e) => setError(e.message)) }} />
       </div>
     </div> : book?.archived ? <p>Dieses Notebook ist archiviert. Unter „Alle Notebooks“ kannst du es wiederherstellen.</p> : <p role="status">Lade Notebook …</p>}

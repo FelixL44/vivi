@@ -42,6 +42,7 @@ export type Settings = {
   temperature: number
   num_ctx: number
   fast_mode: boolean
+  short_answers: boolean // kurze Antworten, gleich viele Quellen; gilt auch für Cloud-Modelle
   web_search: boolean // Chat sucht im Internet (Exa) statt in ihren Unterlagen
   theme: 'system' | 'light' | 'dark'
   sound: Sound
@@ -73,8 +74,10 @@ export type UsedMemory = { id: number; text: string }
 export type TrackedEvent = { ts: number; name: string; props: Record<string, unknown>; sent: boolean }
 export type Source = { n: number; file_id: number; file: string; module: string; folder: string; page: number | null; label: string; text: string
   url?: string } // Internetsuche: nur n, label, text, url
+/** Schalter in der Eingabeleiste. */
+export type Switch = { on: boolean; set: (on: boolean) => void }
 /** Schalter „Internetsuche“ im Chat; fehlt, solange kein Exa-Schlüssel gespeichert ist. */
-export type WebSearch = { on: boolean; set: (on: boolean) => void }
+export type WebSearch = Switch
 export type ChatCoverage = { shared: number; total: number; unit: string; partial: boolean; hint: string | null }
 export type ChatModel = {
   model: string

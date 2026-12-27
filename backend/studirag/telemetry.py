@@ -124,7 +124,7 @@ EVENTS: dict[str, dict[str, Callable]] = {
     "files_added": {"anzahl": _int, "endungen": list_of(EXTENSION), "mb": _float, "ziel": choice("modul", "eingang", "neues_modul")},
     "indexing_done": {"dateien": _int, "seiten": _int, "dauer_s": _float, "fehler": _int},
     "chat_answer": {
-        "erstes_wort_ms": _int, "gesamt_ms": _int, "quellen": _int, "belege": _int, "schnellmodus": _bool, "internet": _bool,
+        "erstes_wort_ms": _int, "gesamt_ms": _int, "quellen": _int, "belege": _int, "schnellmodus": _bool, "kurz": _bool, "internet": _bool,
         "modell": _model, "anbieter": choice("lokal", *ANBIETER, other="andere"),
         "nichts_gefunden": _bool, "neustart": _bool, "abgebrochen": _bool, "fehler": _bool,
         "erinnerungen": _int,  # wie viele Erinnerungen mitgingen (nie welche)

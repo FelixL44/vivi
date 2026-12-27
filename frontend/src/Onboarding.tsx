@@ -370,7 +370,7 @@ const STEPS: Step[] = [
     mood: 'idea',
     since: 2,
     text: () =>
-      'Unten schreibst du deine Frage. Mit der Büroklammer hängst du eine Datei an, sie landet im passenden Ordner. Mit dem Mikrofon sprichst du die Frage ein, ich schreibe sie hier auf deinem Laptop ab. Dauert dir eine Antwort zu lange, schalte „Schnell“ ein.',
+      'Unten schreibst du deine Frage. Mit der Büroklammer hängst du eine Datei an, sie landet im passenden Ordner. Mit dem Mikrofon sprichst du die Frage ein, ich schreibe sie hier auf deinem Laptop ab. Dauert dir eine Antwort zu lange, schalte „Schnell“ ein. Magst du es knapper, schalte „Kurz“ ein.',
   },
   {
     view: 'chat',

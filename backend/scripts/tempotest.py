@@ -106,7 +106,7 @@ def bench_chat(model: str, options: dict, fast: bool) -> dict:
             {"n": n, "label": label(f"Skript_{variant}_{n}.pdf", n, ""), "text": f"Abschnitt {variant}.{n}: {SOURCE_TEXT}"}
             for n in range(1, (FAST_SOURCES if fast else SOURCES) + 1)
         ]
-        messages = build_messages(f"Ab wann entsteht Objektpermanenz? (Runde {variant})", sources, [], fast=fast)
+        messages = build_messages(f"Ab wann entsteht Objektpermanenz? (Runde {variant})", sources, [], short_answer=fast)
         body = {
             "model": model,
             "messages": messages,

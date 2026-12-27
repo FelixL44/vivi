@@ -64,6 +64,7 @@ DEFAULTS = {
     "temperature": 0.4,  # sachlich, aber nicht eintönig (vorher 0.2)
     "num_ctx": 8192,  # Ollama-Standard (2048–4096) ist für Quellen + Verlauf zu klein
     "fast_mode": False,  # Schnellmodus: 3 statt 5 Quellen und knappe Antworten (für langsame Laptops)
+    "short_answers": False,  # kurze Antworten bei gleich vielen Quellen, auch mit Cloud-Modellen (Schalter im Chat)
     "web_search": False,  # Internetsuche: Chat sucht bei Exa statt in ihren Unterlagen (Schalter im Chat)
     "theme": "light",  # Darstellung: system | light | dark; Standard hell (Wunsch des Auftraggebers, 12.12.2026)
     "sound": "retro",  # Ton bei richtigen Antworten und geschafften Runden (frontend/src/reward.ts); off = aus
@@ -127,6 +128,7 @@ class SettingsIn(BaseModel):
     temperature: float | None = Field(default=None, ge=0, le=2)
     num_ctx: int | None = Field(default=None, ge=1024, le=131072)
     fast_mode: bool | None = None
+    short_answers: bool | None = None
     web_search: bool | None = None
     theme: str | None = Field(default=None, pattern="^(system|light|dark)$")
     sound: str | None = Field(default=None, pattern="^(pling|glocke|marimba|retro|off)$")

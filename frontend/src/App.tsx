@@ -158,6 +158,7 @@ export default function App() {
   }
 
   const setFastMode = (on: boolean) => saveSetting({ fast_mode: on })
+  const shortAnswers = { on: settings?.short_answers ?? false, set: (on: boolean) => saveSetting({ short_answers: on }) }
   const web = settings?.exa_api_key_set ? { on: settings.web_search, set: (on: boolean) => saveSetting({ web_search: on }) } : undefined
 
   function openNote(file: { id: number; name: string }) {
@@ -398,7 +399,7 @@ export default function App() {
         <div className="min-h-0 flex-1">
           {view === 'notebooks' && (fileModule ? <Notebooks key={fileModule.id} tree={tree} module={fileModule} name={name}
             reloadTree={load} openFile={(file) => setViewing({ file })} openSource={(s) => openSource(s, 'chat', s.n)} openNote={openNote}
-            fastMode={settings?.fast_mode ?? false} setFastMode={setFastMode} web={web} onBusy={setAnswering} canRate={settings?.telemetry === true} memoryOn={settings?.memory ?? false} modelLabels={settings?.model_labels} />
+            fastMode={settings?.fast_mode ?? false} setFastMode={setFastMode} shortAnswers={shortAnswers} web={web} onBusy={setAnswering} canRate={settings?.telemetry === true} memoryOn={settings?.memory ?? false} modelLabels={settings?.model_labels} />
             : <p className="mt-24 text-center text-gray-600">Lege zuerst links ein Modul an. Darin kannst du Notebooks für deine Themen erstellen.</p>)}
           {view === 'files' &&
             (fileModule ? (
@@ -434,6 +435,7 @@ export default function App() {
               initialFileId={chatFile}
               fastMode={settings?.fast_mode ?? false}
               setFastMode={setFastMode}
+              shortAnswers={shortAnswers}
               web={web}
               openSource={(s) => openSource(s, 'chat', s.n)}
               onNoteCreated={openNote}

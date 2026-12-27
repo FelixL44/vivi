@@ -120,6 +120,8 @@ Lieber im Browser? Dann **start.command** doppelklicken. Das Terminal-Fenster da
 - Auf älteren Laptops kann die erste Antwort eine Minute und länger dauern. **Schnellmodus** (Haken oben rechts im Chat):
   Vivi liest nur die 3 besten Stellen statt 5 und antwortet knapper. Das ist spürbar schneller, findet aber etwas
   seltener die richtige Stelle. Bei wichtigen Fragen ohne Schnellmodus nachfragen.
+- **Kurz** (Schalter unter dem Eingabefeld): knappe Antworten, aber weiter aus den 5 besten Stellen. Gilt auch für
+  Claude, Gemini und ChatGPT.
 
 **Suchen (Feld oben links)**
 - Ein Wort oder eine Frage eintippen, Enter. Vivi zeigt die passenden Stellen aus allen Modulen, das Wort ist markiert.

@@ -240,6 +240,11 @@ def test_fast_mode_is_ignored_for_cloud_models_and_exa_web_search_works(env, mon
     assert len(events[0]["sources"]) == chat.SOURCES  # 5 statt FAST_SOURCES (3)
     assert "Fasse dich kurz" not in claude.calls[0][1][0]["content"]
 
+    c.put("/api/settings", json={"short_answers": True})  # „Kurz“ gilt auch für Cloud-Modelle
+    events = [json.loads(line) for line in send_msg(c, chat_id, "Verantwortungsdiffusion?", model="claude/sonnet").text.splitlines()]
+    assert len(events[0]["sources"]) == chat.SOURCES
+    assert "Fasse dich kurz" in claude.calls[1][1][0]["content"]
+
     # Internetsuche (Exa) mit Cloud-Modell: keine lokalen Dateien, Antwort von Claude
     monkeypatch.setattr(exa, "search", lambda key, q, n: [{"url": "https://example.org/p", "label": "Web (example.org)", "text": "Webtext"}])
     c.put("/api/settings", json={"exa_api_key": "exa_k", "web_search": True})
@@ -283,12 +288,14 @@ def test_telemetry_records_only_allowlisted_models_and_anbieter(env):
     chat_id = new_chat(c, soz)["id"]
 
     send_msg(c, chat_id, "Frage 1?", model="claude/sonnet")
+    c.put("/api/settings", json={"short_answers": True})
     send_msg(c, chat_id, "Frage 2?", model="geheimes-eigenes-modell:7b")
 
     events = c.get("/api/events?limit=50").json()
     answers = [e["props"] for e in events if e["name"] == "chat_answer"]
     assert (answers[1]["modell"], answers[1]["anbieter"], answers[1]["schnellmodus"]) == ("claude/sonnet", "anthropic", False)
     assert (answers[0]["modell"], answers[0]["anbieter"]) == ("andere", "lokal")
+    assert (answers[1]["kurz"], answers[0]["kurz"]) == (False, True)
     dump = json.dumps(events, ensure_ascii=False)
     for secret in ("geheimes-eigenes-modell", "Sozialpsychologie", "Notizen", "Klausuren"):
         assert secret not in dump

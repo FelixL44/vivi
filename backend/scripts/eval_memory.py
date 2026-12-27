@@ -276,7 +276,7 @@ def part_b(args) -> None:
     with TestClient(app, base_url="http://127.0.0.1", headers={"X-Studirag": "1", "X-Felix-Token": app.state.session_token}) as c:
         if not c.get("/api/tree").json()["files"]:
             index_testdata(c)
-        c.put("/api/settings", json={"chat_model": args.modell if not cloud else DEFAULTS["chat_model"], "fast_mode": False,
+        c.put("/api/settings", json={"chat_model": args.modell if not cloud else DEFAULTS["chat_model"], "fast_mode": False, "short_answers": False,
                                      "memory_auto": "aus"}).raise_for_status()
         if cloud:  # nur die ausgedachten Testdaten im Eval-Ordner
             for f in c.get("/api/tree").json()["folders"]:
