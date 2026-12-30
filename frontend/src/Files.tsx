@@ -1,7 +1,8 @@
-import { useMemo, useState, type ChangeEvent } from 'react'
+import { useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { api, byName, effectiveShare, filesFromDrop, filesFromInput, folderPaths, send, type FileItem, type Folder, type Kind, type Tree, type Upload } from './api'
 import { useDialog } from './Dialog'
-import { dragged, endDrag, FolderTree, type Actions } from './FolderTree'
+import { claudeItem, dragged, endDrag, FolderTree, type Actions } from './FolderTree'
+import { Menu } from './Menu'
 import { Summaries } from './Summaries'
 
 export const button =
@@ -27,6 +28,7 @@ type Props = {
   notify: (text: string) => void
   openNotes: (file: { id: number; name: string }, slides: FileItem | null, slideFiles: FileItem[]) => void
   groqReady: boolean // Groq-Schlüssel eingetragen: dann gibt es „Mit Groq abschreiben“
+  claudeReady: boolean // Claude verbunden
   moodle: boolean // Moodle verbunden und diesem Modul ein Kurs zugeordnet: dann gibt es „Neu aus Moodle“
 }
 
@@ -39,8 +41,9 @@ export const moodleResult = (r: MoodleResult) =>
 const duration = (minutes: number) =>
   minutes < 90 ? `${minutes} Minuten` : `${(minutes / 60).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Stunden`
 
-export function Files({ tree, module, run, upload, openFile, chatWithFile, notify, openNotes, groqReady, moodle }: Props) {
+export function Files({ tree, module, run, upload, openFile, chatWithFile, notify, openNotes, groqReady, claudeReady, moodle }: Props) {
   const [open, setOpen] = useState(new Set<number>())
+  const folderInput = useRef<HTMLInputElement>(null)
   const { ask, dialog } = useDialog()
 
   const folders = useMemo(() => group(tree.folders, (f) => f.parent_id), [tree.folders])
@@ -115,6 +118,7 @@ export function Files({ tree, module, run, upload, openFile, chatWithFile, notif
     openFile,
     claude: toggleClaude,
     claudeShared,
+    claudeReady,
     chat: chatWithFile,
     write: (file) => openNotes(file, null, slideFiles),
     retry: (file) => run(() => send('POST', `/files/${file.id}/retry`)),
@@ -210,42 +214,32 @@ export function Files({ tree, module, run, upload, openFile, chatWithFile, notif
 
   return (
     <div className="min-h-full" onDragOver={(e) => e.preventDefault()} onDrop={(e) => actions.drop(module.id, e)}>
-      <header className="mb-6 flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto text-3xl font-light tracking-[-0.04em]">{module.name}</h2>
-        {moodle && (
-          <button className={button} onClick={() => run(async () => notify(moodleResult(await send<MoodleResult>('POST', '/moodle/sync', { module_id: module.id }))))}>
-            Neu aus Moodle
+      <header className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3">
+        <h2 className="mr-auto min-w-0 text-3xl font-light tracking-[-0.04em] break-words">{module.name}</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="cursor-pointer rounded-full bg-blue-600 px-4 py-1.5 font-medium text-white outline-offset-2 focus-within:outline-2 focus-within:outline-blue-600 hover:bg-blue-700">
+            Dateien hinzufügen
+            <input type="file" multiple className="sr-only" onChange={fromInput} />
+          </label>
+          <button className={button} onClick={startNotes}>
+            Mitschreiben
           </button>
-        )}
-        <button className={button} onClick={startNotes}>
-          Mitschreiben
-        </button>
-        <button className={button} onClick={() => actions.rename('folder', module)}>
-          Umbenennen
-        </button>
-        <button className={button} onClick={() => toggleClaude(module)}>
-          {claudeShared(module) ? 'Claude-Freigabe aufheben' : 'Für Claude freigeben'}
-        </button>
-        <button className={button} onClick={() => actions.remove('folder', module)}>
-          Modul löschen
-        </button>
+          {moodle && (
+            <button className={button} onClick={() => run(async () => notify(moodleResult(await send<MoodleResult>('POST', '/moodle/sync', { module_id: module.id }))))}>
+              Neu aus Moodle
+            </button>
+          )}
+          <Menu label={`Aktionen für das Modul „${module.name}“`} className="h-9 w-9 bg-gray-900/5 hover:bg-mint hover:text-ink" items={[
+            { label: 'Neuer Ordner', onClick: () => actions.newFolder(module) },
+            { label: 'Ordner hochladen', onClick: () => folderInput.current?.click() },
+            { label: 'Neu einlesen', title: 'Änderungen übernehmen, die im Finder gemacht wurden', onClick: () => run(() => send('POST', '/rescan')) },
+            { label: 'Umbenennen', onClick: () => actions.rename('folder', module) },
+            claudeItem(module, actions),
+            { label: 'Modul löschen', danger: true, onClick: () => actions.remove('folder', module) },
+          ]} />
+          <input ref={folderInput} type="file" className="hidden" onChange={fromInput} {...{ webkitdirectory: '' }} />
+        </div>
       </header>
-      <div className="mb-4 flex flex-wrap gap-2">
-        <button className={button} onClick={() => actions.newFolder(module)}>
-          Neuer Ordner
-        </button>
-        <label className={`${button} cursor-pointer`}>
-          Dateien hochladen
-          <input type="file" multiple className="sr-only" onChange={fromInput} />
-        </label>
-        <label className={`${button} cursor-pointer`}>
-          Ordner hochladen
-          <input type="file" className="sr-only" onChange={fromInput} {...{ webkitdirectory: '' }} />
-        </label>
-        <button className={button} onClick={() => run(() => send('POST', '/rescan'))} title="Änderungen übernehmen, die im Finder gemacht wurden">
-          Neu einlesen
-        </button>
-      </div>
 
       <Summaries moduleId={module.id} openNote={(file) => openNotes(file, null, slideFiles)} />
       <section className="rounded-lg border border-gray-200 bg-white p-2">

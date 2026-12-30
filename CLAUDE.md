@@ -405,9 +405,18 @@ Nach dem i9-Test (Einstellungen „hässlich und unintuitiv“, Claude ließ sic
 - **Verbindungen wie Integrationsseiten**: Raster „Verbunden / Verfügbar / Bald“ (Mistral, ChatGPT, Gemini nur als „Bald“), Suche und Kategorien, Details in einer Schublade. `GET /api/connections` (Claude installiert/angemeldet, Exa/Groq-Schlüssel ja/nein); `POST /api/connections/claude/login` öffnet auf dem Mac das Terminal mit `claude auth login` (fester Befehl, Pfad mit Anführungszeichen wird abgelehnt).
 - **Freigaben pro Anbieter**: oben Anbieter wählen, je Modul ein Schalter (halb = teilweise), Unterordner aufklappbar, abweichende mit „wie darüber“. Modul umschalten hebt Abweichungen für diesen Anbieter auf. Freigeben fragt weiter nach (Dialog).
 - **Freigabe im Chat**: `/api/chat/models` liefert Cloud-Modelle immer, mit `connected` und `allowed`. Nicht verbunden → „Verbinden“ (springt zu Einstellungen → Verbindungen), nicht freigegeben → Abfrage unter dem Eingabefeld mit Häkchen je Unterordner (Klausuren vorab aus; bei „Alle Module“ Modulauswahl). Gesperrt wird weiter beim Senden (`_validate_model`, 409).
-- **Freigabe im Menü** (FEL-185): Dateiansicht, Modulkopf und ⋯ jedes Ordners: „Für Claude freigeben“ / „Claude-Freigabe aufheben“ (gleicht der Ordner danach seinem Elternordner, erbt er wieder), freigegebene Ordner tragen „Claude“.
+- **Freigabe im Menü** (FEL-185): im ⋯ von Modulkopf und Ordnern „Für Claude freigeben“ (nur, wenn Claude verbunden ist) / „Claude-Freigabe aufheben“ (immer; gleicht der Ordner danach seinem Elternordner, erbt er wieder), freigegebene Ordner tragen „Claude“.
 - **Problem melden** (FEL-126, Einstellungen → Allgemein): `GET /api/report` = Version, System, Modelle, Dateizählung, Hinweis der App und die letzten 64 KB von `~/Library/Logs/Vivi.log`, Benutzerordner als `~`. Vivi verschickt nichts: Text im Dialog bearbeiten, kopieren oder als Datei sichern. Das Protokoll enthält Datei- und Ordnernamen, darauf weist der Dialog hin.
 - **Gründlich oder schnell** (FEL-186): `settings.slow_machine` (alles außer Apple Silicon); dann fragt die Einrichtung nach Zustimmung/Updates einmal und setzt `fast_mode` (i9: 120 s gegenüber 26 s bis zum ersten Wort).
+
+### Dateien: Klick öffnet, Rest im „⋯“ (FEL-273, 30.12.2026)
+
+Erstes Ticket der Design-Durchsicht (FEL-272). Vorher verdeckte die Aktionsleiste beim Zeigen den Dateinamen, ein Klick auf den Namen startete einen Chat.
+
+- **Zeile** = ein Knopf bis zum „⋯“ (Datei öffnen, Ordner aufklappen), alle anderen Aktionen in `Menu.tsx` (natives `popover`, braucht Safari 17/macOS 14 wie Ollama; Pfeiltasten, Pos1/Ende, Esc, Tab; schließt beim Scrollen). Löschen steht zuletzt und rot (`danger`). Neue Aktionen gehören ins Menü.
+- **Modulkopf**: „Dateien hinzufügen“ (violett), „Mitschreiben“, ggf. „Neu aus Moodle“ (bleibt ein Klick), Rest im „⋯“.
+- **Modul bleibt beim Bereichswechsel** (`show()` in App.tsx): Was Dateien oder Notebooks zeigen, zeigt danach auch der Chat. In den Einstellungen öffnet ein Klick auf ein Modul es in Dateien.
+- **Markdown-Dateien** zeigt der Viewer mit `<Markdown quote breaks>` statt roh; markiert wird die ganze Zeile mit der Fundstelle (25/25 Treffern in .md der Testdaten).
 
 ### Eingabeleiste im Chat (19.12.2026)
 

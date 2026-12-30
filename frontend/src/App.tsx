@@ -56,6 +56,7 @@ export default function App() {
   const [notice, setNotice] = useState<string | null>(null)
   const [dropTarget, setDropTarget] = useState(false)
   const [feedback, setFeedback] = useState<Question | null>(null) // Vivi fragt nach
+  const [claudeReady, setClaudeReady] = useState(false)
   const [answering, setAnswering] = useState(false) // Chat-Antwort läuft
   const { ask, dialog } = useDialog()
   const lastCounts = useRef('')
@@ -78,6 +79,11 @@ export default function App() {
   useEffect(() => {
     if (settings) setSound(settings.sound)
   }, [settings])
+
+  // Ob Claude verbunden ist (für „Für Claude freigeben“); beim Öffnen von Dateien, damit eine neue Verbindung gleich zählt
+  useEffect(() => {
+    if (view === 'files') api<{ claude: { logged_in: boolean } }>('/connections').then((c) => setClaudeReady(c.claude.logged_in), () => {})
+  }, [view])
 
   const theme = settings?.theme ?? 'light'
   useEffect(() => {
@@ -135,6 +141,13 @@ export default function App() {
   /** Ob Vivi jetzt nach Rückmeldung fragt, entscheidet das Backend (höchstens 1× pro Woche). */
   function askFeedback(trigger: 'start' | 'runde') {
     send<{ question: Question | null }>('POST', '/feedback/prompt', { trigger }).then((r) => r.question && setFeedback(r.question), () => {})
+  }
+
+  /** Bereich wechseln und dabei das sichtbare Modul mitnehmen: Dateien und Notebooks zeigen ohne Wahl das erste. */
+  function show(next: View) {
+    if (fileModule && (view === 'files' || view === 'notebooks')) setModuleId(fileModule.id)
+    setChatFile(null)
+    setView(next)
   }
 
   async function run(action: () => Promise<unknown>) {
@@ -220,7 +233,8 @@ export default function App() {
   const counts = status?.counts ?? {}
   const working = (counts.pending ?? 0) + (counts.processing ?? 0)
   const transcribing = status?.transcribing
-  const selected = view === 'search' || view === 'inbox' ? undefined : view === 'chat' || view === 'learn' ? moduleId : fileModule?.id
+  const noModule = view === 'search' || view === 'inbox' || view === 'settings' // gehören zu keinem Modul
+  const selected = noModule ? undefined : view === 'chat' || view === 'learn' ? moduleId : fileModule?.id
   // Zeile der Seitenleiste wie die Metadaten-Zeilen auf stripe.dev: gepunktete Trennlinie, aktiv = violetter Balken links
   const row = (active: boolean) =>
     `flex w-full items-center gap-2 border-b border-dotted border-gray-400 px-2 py-2 text-left text-sm ${active ? 'bg-blue-50 font-medium text-blue-800 shadow-[inset_2px_0_0_var(--color-blue-600)]' : 'hover:bg-gray-100'}`
@@ -230,7 +244,7 @@ export default function App() {
       onClick={() => {
         setChatFile(null)
         setModuleId(id)
-        if (view === 'search' || view === 'inbox') setView('files') // Suche und Eingang gehören zu keinem Modul
+        if (noModule) setView('files')
       }}
       aria-current={id === selected}
       className={`${row(id === selected)} truncate`}
@@ -252,10 +266,7 @@ export default function App() {
             <button
               key={v}
               data-tour={`nav-${v}`}
-              onClick={() => {
-                setChatFile(null)
-                setView(v)
-              }}
+              onClick={() => show(v)}
               aria-current={v === view}
               aria-label={title}
               title={title}
@@ -274,7 +285,7 @@ export default function App() {
             const q = String(new FormData(e.currentTarget).get('q') ?? '').trim()
             if (!q) return
             setQuery(q)
-            setView('search')
+            show('search')
           }}
         >
           <input
@@ -287,7 +298,7 @@ export default function App() {
         </form>
         <div className="mx-3 mb-6 border-t border-dotted border-gray-400">
           <button
-            onClick={() => setView('inbox')}
+            onClick={() => show('inbox')}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
               e.preventDefault()
@@ -299,7 +310,7 @@ export default function App() {
             <Icon name="inbox" /> Eingang
             {inboxCount > 0 && <span className="ml-auto rounded-sm bg-blue-600 px-1.5 py-0.5 font-mono text-[11px] leading-none text-white">{inboxCount}</span>}
           </button>
-          <button onClick={() => setView('notebooks')} aria-current={view === 'notebooks'} className={row(view === 'notebooks')}>
+          <button onClick={() => show('notebooks')} aria-current={view === 'notebooks'} className={row(view === 'notebooks')}>
             <Icon name="notebook" /> Notebooks
           </button>
         </div>
@@ -417,13 +428,17 @@ export default function App() {
                   setView('chat')
                 }}
                 openNotes={(file, slides, slideFiles) => setWriting({ file, slides, slideFiles })}
+                claudeReady={claudeReady}
                 groqReady={settings?.groq_api_key_set ?? false}
                 moodle={!!settings?.moodle_connected && Object.values(settings.moodle_courses ?? {}).includes(fileModule.id)}
               />
             ) : (
               <div className="mx-auto mt-24 max-w-md text-center text-gray-600">
                 <p className="mb-4 text-lg">Noch keine Module.</p>
-                <p>Lege links ein Modul an, z. B. „Entwicklungspsychologie“, oder ziehe einen ganzen Ordner aus dem Finder auf die Modulliste.</p>
+                <p>Ein Modul ist ein Fach, z. B. „Entwicklungspsychologie“. Du kannst auch einen ganzen Ordner aus dem Finder auf die Modulliste links ziehen.</p>
+                <button onClick={newModule} className="mt-6 rounded-full bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700">
+                  Erstes Modul anlegen
+                </button>
               </div>
             ))}
           {view === 'chat' && (

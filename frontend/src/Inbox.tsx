@@ -77,7 +77,7 @@ export function Inbox({ tree, run, upload, openFile }: Props) {
           </button>
         )}
         <label className={`${button} cursor-pointer`}>
-          Dateien hochladen
+          Dateien hinzufügen
           <input type="file" multiple className="sr-only" onChange={fromInput} />
         </label>
       </header>

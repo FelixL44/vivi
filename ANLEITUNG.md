@@ -97,7 +97,7 @@ Lieber im Browser? Dann **start.command** doppelklicken. Das Terminal-Fenster da
 - Links ein Modul wählen oder **Alle Module**. Bei einem neuen Chat kannst du oben auch einen einzelnen Ordner wählen.
 - Für eine bestimmte Auswahl: **Nur ausgewählte Dateien verwenden** anhaken und eine oder mehrere eingelesene Dateien wählen.
   Vivi sucht dann nur darin; die Auswahl bleibt mit dem Chat gespeichert und ist unter **Ausgewählte Dateien ansehen** sichtbar.
-  Direkt bei einer Datei geht es auch über **Mit dieser Datei chatten** (Aktionen mit der Maus oder Tastatur-Fokus einblenden).
+  Direkt bei einer Datei geht es auch über **⋯** → **Mit dieser Datei chatten**.
   Für eine andere Auswahl einen neuen Chat starten. Gelöschte oder aus dem gewählten Bereich verschobene Dateien werden nicht
   durch andere Quellen ersetzt; ist keine ausgewählte Datei mehr durchsuchbar, sagt Vivi das ausdrücklich.
 - Frage eintippen, Enter drücken. Sofort erscheinen die Stellen, die Vivi gefunden hat: Du kannst schon darin lesen
@@ -217,7 +217,7 @@ Dateien, die du in der App löschst, landen im Papierkorb und lassen sich dort w
 | Eine Datei zeigt „Fehler“ | Die Meldung darunter erklärt den Grund. Bei Bedarf mit der Maus über die Datei → **Erneut versuchen**. |
 | Vivi findet nichts, obwohl es in deinen Unterlagen steht | Schau unter „Dateien“, ob dort „wartet“ steht. Dann ist die Datei noch nicht gelesen: Vivi offen lassen, bis unten links „Alle Dateien durchsuchbar ✓“ steht. |
 | Antworten sind sehr langsam | Unter **Einstellungen** ein kleineres Chat-Modell wählen oder im Chat **Schnell** einschalten. |
-| Dateien im Finder geändert, App zeigt alten Stand | Im Bereich „Dateien“ auf **Neu einlesen** klicken. |
+| Dateien im Finder geändert, App zeigt alten Stand | Im Bereich „Dateien“ oben rechts **⋯** → **Neu einlesen**. |
 | Gelber Hinweis „Die gespeicherte Modell-Adresse wurde blockiert“ | Eine alte Einstellung zeigt auf einen fremden Server. Vivi verwendet diese Adresse nicht. Unter Einstellungen die Ollama-Adresse auf `http://127.0.0.1:11434` korrigieren; für LM Studio eine lokale Server-Adresse wie `http://127.0.0.1:1234/v1` verwenden. |
 
 Wenn gar nichts geht: In `~/Library/Logs/Vivi.log` steht, was beim Start passiert ist. Unter **Einstellungen → Allgemein → Problem melden** kannst du das kopieren und weitergeben.

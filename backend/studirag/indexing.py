@@ -423,7 +423,7 @@ class Indexer:
         except NotFound:
             return 0, None  # inzwischen gelöscht
         except FileNotFoundError:
-            self._set(conn, file_id, "error", "Die Datei wurde außerhalb der App verschoben oder gelöscht. Bitte „Neu einlesen“.")
+            self._set(conn, file_id, "error", "Die Datei wurde außerhalb der App verschoben oder gelöscht. Bitte im Bereich „Dateien“ oben rechts „⋯“ → „Neu einlesen“ wählen.")
             return 0, "einlesen_datei_fehlt"
         except IndexingError as e:
             self._set(conn, file_id, "error", str(e))

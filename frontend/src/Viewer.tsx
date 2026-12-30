@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, clock, isMedia, isVideo, rawUrl, unescape } from './api'
+import { Markdown } from './Markdown'
 
 const IMAGE = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg']
-const TEXT = ['txt', 'md', 'csv', 'json']
+const MARKDOWN = ['md', 'markdown']
+const TEXT = ['txt', 'csv', 'json', ...MARKDOWN]
 const OFFICE = ['docx', 'pptx', 'xlsx', 'doc', 'ppt', 'xls'] // Browser kann sie nicht anzeigen: gelesener Text je Seite
 
 // Links in PDFs öffnen im neuen Tab/Standardbrowser statt das App-Fenster ohne Adresszeile zu ersetzen
@@ -157,6 +159,14 @@ export function FileView({ file, page, quote }: Shown) {
     body = <iframe title={file.name} src={src} className="h-full w-full" />
   } else if (IMAGE.includes(ext)) {
     body = <img src={rawUrl(file.id)} alt={file.name} className="m-auto max-h-full max-w-full object-contain" />
+  } else if (MARKDOWN.includes(ext) && text !== null) {
+    body = (
+      <div className="h-full w-full overflow-auto p-6">
+        <div className="mx-auto max-w-[70ch] leading-relaxed">
+          <Markdown text={text} quote={quote} breaks />
+        </div>
+      </div>
+    )
   } else if (TEXT.includes(ext)) {
     body = <pre className="h-full w-full overflow-auto whitespace-pre-wrap p-6 font-sans leading-relaxed">{text === null ? 'Lädt …' : mark(text, quote)}</pre>
   } else if (ext === 'html' || ext === 'htm') {
