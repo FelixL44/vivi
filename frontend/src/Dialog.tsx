@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { danger as dangerButton, field, primary, quiet } from './ui'
 
 // Eigener Dialog statt window.prompt/confirm: die funktionieren im App-Fenster (WebKit) nicht zuverlässig
 type Ask = {
@@ -22,15 +23,10 @@ export function useDialog() {
 }
 
 function DialogView({ title, message, input, options, confirm = 'OK', danger, onClose }: Ask & { onClose: (v: string | null) => void }) {
-  const ref = useRef<HTMLDialogElement>(null)
   const [value, setValue] = useState(input ?? options?.[0]?.value ?? '')
-  useEffect(() => {
-    if (!ref.current?.open) ref.current?.showModal() // StrictMode ruft Effekte doppelt auf
-  }, [])
-  const field = 'w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-2 focus:outline-blue-500'
 
   return (
-    <dialog ref={ref} onCancel={() => onClose(null)} className="m-auto rounded-xl p-0 shadow-xl backdrop:bg-black/30">
+    <Modal label={title} onClose={() => onClose(null)}>
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -41,10 +37,10 @@ function DialogView({ title, message, input, options, confirm = 'OK', danger, on
         <h2 className="text-lg font-semibold">{title}</h2>
         {message && <p className="text-gray-600">{message}</p>}
         {input !== undefined && (
-          <input autoFocus aria-label={title} value={value} onChange={(e) => setValue(e.target.value)} className={field} />
+          <input data-autofocus aria-label={title} value={value} onChange={(e) => setValue(e.target.value)} className={`${field} w-full`} />
         )}
         {options && (
-          <select autoFocus aria-label={title} value={value} onChange={(e) => setValue(e.target.value)} className={field}>
+          <select data-autofocus aria-label={title} value={value} onChange={(e) => setValue(e.target.value)} className={`${field} w-full`}>
             {options.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
@@ -53,18 +49,58 @@ function DialogView({ title, message, input, options, confirm = 'OK', danger, on
           </select>
         )}
         <div className="flex justify-end gap-2 pt-2">
-          <button type="button" onClick={() => onClose(null)} className="rounded-md px-4 py-2 hover:bg-gray-100">
+          <button type="button" onClick={() => onClose(null)} className={quiet}>
             Abbrechen
           </button>
           <button
             type="submit"
-            autoFocus={input === undefined && !options}
-            className={`rounded-full px-4 py-2 font-medium text-white ${danger ? 'bg-red-600 hover:bg-red-700' : 'bg-blue-600 hover:bg-blue-700'}`}
+            data-autofocus={input === undefined && !options ? true : undefined}
+            className={danger ? dangerButton : primary}
           >
             {confirm}
           </button>
         </div>
       </form>
+    </Modal>
+  )
+}
+
+/** Fokus auf das innerste `data-autofocus`; `autoFocus` von React greift, bevor der Dialog offen ist. */
+function show(dialog: HTMLDialogElement) {
+  dialog.showModal()
+  ;[...dialog.querySelectorAll<HTMLElement>('[data-autofocus]')].at(-1)?.focus()
+}
+
+/** Jedes Fenster über der App: nativer Dialog, also bleibt der Fokus darin und kehrt beim Schließen zurück. Ohne `onClose` schließt Esc nicht.
+ *  `outside`: ein Klick daneben schließt auch (nur, wo dabei nichts Getipptes verloren geht). */
+export function Modal({ label, onClose, outside, className = 'rounded-xl border border-gray-300 bg-white shadow-xl', children }: {
+  label: string; onClose?: () => void; outside?: boolean; className?: string; children: ReactNode
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useLayoutEffect(() => { // nicht useEffect: beim Abbau ist der Dialog dort schon weg und gibt den Fokus nicht zurück
+    const dialog = ref.current!
+    show(dialog)
+    return () => dialog.close()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      aria-label={label}
+      className={`m-auto p-0 text-gray-900 backdrop:bg-black/40 ${className}`}
+      onClick={(e) => outside && e.target === e.currentTarget && onClose?.()}
+      onCancel={(e) => {
+        if (e.target !== e.currentTarget) return // eine Dateiauswahl darin wurde abgebrochen
+        e.preventDefault()
+        onClose?.()
+      }}
+      onClose={(e) => {
+        // Chromium schließt beim zweiten Esc trotz preventDefault selbst: wieder öffnen und fragen wie beim ersten
+        if (e.currentTarget.open || !e.currentTarget.isConnected) return
+        show(e.currentTarget)
+        onClose?.()
+      }}
+    >
+      {children}
     </dialog>
   )
 }

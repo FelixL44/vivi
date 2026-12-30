@@ -29,7 +29,8 @@ Installiert wird nur in `~/Library/Application Support/Vivi`, deine Unterlagen l
 3. Es öffnet sich ein Fenster mit Text. Das ist normal: Vivi installiert dort ihre Programmteile (einige Minuten).
 4. Danach öffnet sich Vivi von selbst, begrüßt dich und richtet den Rest mit dir ein: Sie zeigt dir, wo du **Ollama**
    herunterlädst (das Programm, in dem das Sprachmodell läuft), merkt von selbst, wenn es läuft, und lädt dann ihre
-   Modelle (ca. 6 GB) mit Fortschrittsbalken. Zum Schluss zeigt sie dir in einem kurzen Rundgang alles, was sie kann.
+   Modelle (ca. 6 GB) mit Fortschrittsbalken. Zum Schluss zeigt sie dir in fünf
+   kurzen Schritten, wo du was findest. Alles Weitere erklärt sie, wenn du es zum ersten Mal öffnest.
 
 ## 2. Vivi starten
 
@@ -43,7 +44,7 @@ Lieber im Browser? Dann **start.command** doppelklicken. Das Terminal-Fenster da
 ## 3. So benutzt du Vivi
 
 **Unterlagen ablegen (Bereich „Dateien“)**
-- Links auf **+ Neues Modul**, z. B. „Entwicklungspsychologie“. Darin findest du schon die Ordner Vorlesungsfolien, Paper und Notizen.
+- Links auf **Neues Modul**, z. B. „Entwicklungspsychologie“. Darin findest du schon die Ordner Vorlesungsfolien, Paper und Notizen.
 - Dateien oder ganze Ordner aus dem Finder **ins Fenster ziehen**. Auf einen Ordner gezogen, landen sie direkt dort.
 - Hast du schon einen fertigen Ordner pro Fach? Zieh ihn auf die **Modulliste links**, dann wird er ein neues Modul.
 - Einzelne Dateien, bei denen du nicht weißt wohin: einfach auf die Modulliste oder auf **Eingang** ziehen. Sobald Vivi sie gelesen hat,
@@ -57,8 +58,8 @@ Lieber im Browser? Dann **start.command** doppelklicken. Das Terminal-Fenster da
   Vivi verarbeitet alle eingelesenen Textabschnitte der Datei. Bei langen Unterlagen kann das auf älteren Laptops lange dauern.
 - Unter **Lernzusammenfassungen** siehst du den Fortschritt. **Entwurf prüfen** öffnet das Ergebnis mit Datei- und Seitenbelegen
   (bei Textdateien mit Abschnittsnamen). Vorschau ausschalten, um den Text zu bearbeiten.
-- **Prüfe Aussagen und Belege am Original.** Auch wenn alle Textabschnitte verarbeitet wurden, kann das Modell Inhalte auslassen,
-  falsch zusammenfassen oder einen unpassenden Beleg wählen. Die Zusammenfassung ersetzt die Unterlage nicht.
+- **Prüfe Aussagen und Quellen am Original.** Auch wenn alle Textabschnitte verarbeitet wurden, kann das Modell Inhalte auslassen,
+  falsch zusammenfassen oder eine unpassende Quelle wählen. Die Zusammenfassung ersetzt die Unterlage nicht.
 - Eindeutig als „References“, „Bibliography“ oder „Literaturverzeichnis“ gegliederte Teile werden als Literaturverzeichnis
   mit Quellenhinweis gekennzeichnet, statt aus Literaturtiteln Lerninhalte abzuleiten. Bei nicht erkannten Überschriften
   gilt diese Erkennung nicht; prüfe den Entwurf deshalb auch darauf.
@@ -67,7 +68,7 @@ Lieber im Browser? Dann **start.command** doppelklicken. Das Terminal-Fenster da
 
 **Notebooks: ein Arbeitsplatz pro Thema**
 
-- Links ein Modul wählen, dann **Notebooks → + Neues Notebook**. Name und optional eine Beschreibung eingeben,
+- Links ein Modul wählen, dann **Notebooks → Neues Notebook**. Name und optional eine Beschreibung eingeben,
   zum Beispiel das Thema einer Hausarbeit. Ein Modul kann mehrere Notebooks enthalten.
 - Unter **Quellen** Dateien hochladen oder hineinziehen, **Vorhandene** Dateien verknüpfen oder eine **Text**quelle einfügen.
   Neue Dateien liegen auch im Bereich „Dateien“ des Moduls. Eine vorhandene Quelle kann zu mehreren Notebooks gehören,
@@ -75,10 +76,10 @@ Lieber im Browser? Dann **start.command** doppelklicken. Das Terminal-Fenster da
 - Die Häkchen bestimmen den Suchbereich des Notebook-Chats. Er verwendet nur eingeschlossene Quellen und eingelesene Notizen
   dieses Notebooks. Ändert sich die Auswahl, gilt das auch für den nächsten Beitrag in einem bestehenden Chat.
   Gelöschte oder in ein anderes Modul verschobene Quellen werden nicht durch andere Dateien ersetzt.
-- **+ Neue Notiz** öffnet den bekannten Editor. **Als Notiz speichern** unter einer Notebook-Chat-Antwort legt die Notiz
+- **Neue Notiz** öffnet den bekannten Editor. **Als Notiz speichern** unter einer Notebook-Chat-Antwort legt die Notiz
   direkt in diesem Notebook an. Erst mit **Fertig** wird sie durchsuchbar.
 - **Archivieren** blendet ein Notebook aus der aktiven Liste aus; unter **Archivierte Notebooks** lässt es sich wiederherstellen.
-  **Entfernen** löscht nach Bestätigung das Notebook und seine Chats. Alle Dateien und Notizen bleiben im Modul erhalten.
+  **⋯ → Notebook löschen** löscht nach Bestätigung das Notebook und seine Chats. Alle Dateien und Notizen bleiben im Modul erhalten.
 
 **YouTube als Quelle im Notebook**
 
@@ -97,14 +98,18 @@ Lieber im Browser? Dann **start.command** doppelklicken. Das Terminal-Fenster da
 - Links ein Modul wählen oder **Alle Module**. Bei einem neuen Chat kannst du oben auch einen einzelnen Ordner wählen.
 - Für eine bestimmte Auswahl: **Nur ausgewählte Dateien verwenden** anhaken und eine oder mehrere eingelesene Dateien wählen.
   Vivi sucht dann nur darin; die Auswahl bleibt mit dem Chat gespeichert und ist unter **Ausgewählte Dateien ansehen** sichtbar.
-  Direkt bei einer Datei geht es auch über **Mit dieser Datei chatten** (Aktionen mit der Maus oder Tastatur-Fokus einblenden).
+  Direkt bei einer Datei geht es auch über **⋯** → **Mit dieser Datei chatten**.
   Für eine andere Auswahl einen neuen Chat starten. Gelöschte oder aus dem gewählten Bereich verschobene Dateien werden nicht
   durch andere Quellen ersetzt; ist keine ausgewählte Datei mehr durchsuchbar, sagt Vivi das ausdrücklich.
 - Frage eintippen, Enter drücken. Sofort erscheinen die Stellen, die Vivi gefunden hat: Du kannst schon darin lesen
   (Klick öffnet die Datei), während Vivi die Antwort schreibt. Die Antwort erscheint dann Wort für Wort.
-- Die kleinen Zahlen **[1]** und die Liste darunter sind die Belege. Mit der Maus darüber siehst du einen Ausschnitt,
+- Du musst nicht warten: Andere Chats und Bereiche bleiben benutzbar, in der Chatliste steht „schreibt …“. Kommst du zurück,
+  ist die Antwort da. Vivi muss dafür offen bleiben.
+- **Stoppen**: Der runde Knopf zum Senden wird während der Antwort zum Stopp-Knopf. Vor dem ersten Wort kommt deine Frage
+  zurück ins Eingabefeld, danach bleibt der Anfang mit „Abgebrochen“ stehen, und **Noch einmal fragen** fragt neu.
+- Die kleinen Zahlen **[1]** und die Liste darunter sind die Quellen. Mit der Maus darüber siehst du einen Ausschnitt,
   ein Klick öffnet die Datei an der Stelle, und die Stelle ist gelb markiert (bei eingescannten PDFs nur die Seite).
-- **Prüf wichtige Aussagen kurz an der Quelle nach.** Das Modell kann sich irren, die Belege machen das schnell sichtbar.
+- **Prüf wichtige Aussagen kurz an der Quelle nach.** Das Modell kann sich irren, die Quellen machen das schnell sichtbar.
 - Steht etwas nicht in deinen Unterlagen, antwortet Vivi: „Dazu habe ich in deinen Unterlagen nichts gefunden.“
 - Bricht das Modell wegen seines Ausgabelimits ab oder endet die Übertragung vom Modell zu früh, zeigt Vivi eine Warnung.
   Eine schon begonnene Antwort bleibt mit Abbruchhinweis und Quellen im Chat erhalten. Versuche eine kürzere Frage.
@@ -112,13 +117,13 @@ Lieber im Browser? Dann **start.command** doppelklicken. Das Terminal-Fenster da
 - **Als Notiz speichern** unter einer fertigen Antwort: Modul und Namen wählen. Frage, Antwort und Quellen landen als
   Markdown-Datei im Ordner „Notizen“, mit dem Hinweis „KI-generiert“. Die Notiz öffnet sich zum Prüfen und Bearbeiten;
   erst mit **Fertig** liest Vivi sie für die Suche und Lernfunktionen ein. Der ursprüngliche Chat bleibt erhalten.
-- Auf älteren Laptops kann die erste Antwort eine Minute und länger dauern. **Schnellmodus** (Haken oben rechts im Chat):
+- Auf älteren Laptops kann die erste Antwort eine Minute und länger dauern. **Schnell** (Schalter unter dem Eingabefeld):
   Vivi liest nur die 3 besten Stellen statt 5 und antwortet knapper. Das ist spürbar schneller, findet aber etwas
-  seltener die richtige Stelle. Bei wichtigen Fragen ohne Schnellmodus nachfragen.
+  seltener die richtige Stelle. Bei wichtigen Fragen ohne „Schnell“ nachfragen.
 - **Kurz** (Schalter unter dem Eingabefeld): knappe Antworten, aber weiter aus den 5 besten Stellen. Gilt auch für
   Claude, Gemini und ChatGPT.
 - **So soll Vivi antworten** (Einstellungen → Allgemein): eigener Wunsch für alle Chats, zum Beispiel „Gib mir am Ende
-  eine Eselsbrücke“. Belege bleiben immer. Das lokale Modell hält sich nicht an jeden Wunsch (Stichpunkte klappen selten).
+  eine Eselsbrücke“. Quellen bleiben immer. Das lokale Modell hält sich nicht an jeden Wunsch (Stichpunkte klappen selten).
 
 **Suchen (Feld oben links)**
 - Ein Wort oder eine Frage eintippen, Enter. Vivi zeigt die passenden Stellen aus allen Modulen, das Wort ist markiert.
@@ -132,12 +137,12 @@ Links ein Modul wählen. Oben wählst du zwischen **Karteikarten**, **Frag mich 
 *Karteikarten:* Jedes Modul hat seinen eigenen Karteikasten. Karten entstehen auf drei Wegen:
 - **Aus Datei erstellen**: Vivi schlägt Karten aus einer Vorlesung oder einem Paper vor. Das läuft im Hintergrund und kann
   ein paar Minuten dauern. Die Vorschläge findest du dann unter **Vorschläge**: übernehmen, bearbeiten oder verwerfen.
-  (Auch im Bereich „Dateien“ an jeder Datei: mit der Maus darüber → **Karteikarten**.)
+  (Auch im Bereich „Dateien“ an jeder Datei: **⋯** → **Karteikarten erstellen**.)
 - **Aus dem Chat oder der Abfrage**: **Als Karteikarte speichern**.
 - **Selbst schreiben**: **Neue Karte**.
 
-Zum Lernen die Karte anklicken oder **Leertaste** drücken, dann dreht sie sich um. Danach **Kann ich gut** (Taste **2**),
-**Kann ich weniger gut** (Taste **1**) oder **Verwerfen** (löscht die Karte, deshalb ohne Taste). Was du weniger gut kannst,
+Unter **Üben** die Karte anklicken oder **Leertaste** drücken, dann dreht sie sich um. Danach **Kann ich gut** (Taste **2**),
+**Kann ich weniger gut** (Taste **1**) oder **Karte löschen** (ohne Taste, mit **Rückgängig** holst du sie zurück). Was du weniger gut kannst,
 kommt in jeder Runde zuerst dran. Bei „Frag mich ab“ mit Multiple Choice wählst du mit **A–D**.
 
 Richtige Antworten klingen kurz, eine geschaffte Runde gibt eine kleine Fanfare mit Konfetti. Den Ton wählst oder
@@ -168,9 +173,9 @@ nach dem letzten vollständig gespeicherten Teil fort; der gerade laufende Teil 
 Ist die Quelldatei inzwischen anders eingelesen oder in ein anderes Modul verschoben worden, starte dort einen neuen Auftrag.
 Aufträge aus älteren App-Versionen konnten ihren Status noch nicht speichern; bereits erzeugte Karten und Begriffe bleiben erhalten.
 
-**Hell oder dunkel:** Unter **Einstellungen → Darstellung**. Normalerweise richtet sich Vivi nach deinem Mac.
+**Hell oder dunkel:** Unter **Einstellungen → Allgemein**. Normalerweise ist Vivi hell; sie kann sich auch nach deinem Laptop richten.
 
-**Name ändern oder Rundgang wiederholen:** Unter **Einstellungen → Vivi**. Dort prüft Vivi auch noch einmal, ob Ollama
+**Name ändern oder Rundgang wiederholen:** Unter **Einstellungen → Allgemein**. Der Rundgang prüft auch noch einmal, ob Ollama
 und alle Modelle da sind, und lädt fehlende nach.
 
 Unterstützt werden PDF (auch eingescannt), PowerPoint, Word, Excel, Text, Markdown, HTML und Bilder (Fotos von Tafelbildern).
@@ -212,12 +217,12 @@ Dateien, die du in der App löschst, landen im Papierkorb und lassen sich dort w
 
 | Was du siehst | Was hilft |
 |---|---|
-| Gelber Hinweis „Ollama ist nicht erreichbar“ | Ollama aus dem Programme-Ordner starten. Unter **Einstellungen → Verbindung testen** steht, was sonst noch fehlt. |
+| Gelber Hinweis „Ollama ist nicht erreichbar“ | Ollama aus dem Programme-Ordner starten. Der Knopf **Prüfen** im Hinweis zeigt, was sonst noch fehlt. |
 | „Das Modell … fehlt“ | Programm **Terminal** öffnen, den angezeigten Befehl (z. B. `ollama pull qwen2.5:7b`) eintippen, Enter. |
 | Eine Datei zeigt „Fehler“ | Die Meldung darunter erklärt den Grund. Bei Bedarf mit der Maus über die Datei → **Erneut versuchen**. |
 | Vivi findet nichts, obwohl es in deinen Unterlagen steht | Schau unter „Dateien“, ob dort „wartet“ steht. Dann ist die Datei noch nicht gelesen: Vivi offen lassen, bis unten links „Alle Dateien durchsuchbar ✓“ steht. |
 | Antworten sind sehr langsam | Unter **Einstellungen** ein kleineres Chat-Modell wählen oder im Chat **Schnell** einschalten. |
-| Dateien im Finder geändert, App zeigt alten Stand | Im Bereich „Dateien“ auf **Neu einlesen** klicken. |
+| Dateien im Finder geändert, App zeigt alten Stand | Im Bereich „Dateien“ oben rechts **⋯** → **Neu einlesen**. |
 | Gelber Hinweis „Die gespeicherte Modell-Adresse wurde blockiert“ | Eine alte Einstellung zeigt auf einen fremden Server. Vivi verwendet diese Adresse nicht. Unter Einstellungen die Ollama-Adresse auf `http://127.0.0.1:11434` korrigieren; für LM Studio eine lokale Server-Adresse wie `http://127.0.0.1:1234/v1` verwenden. |
 
 Wenn gar nichts geht: In `~/Library/Logs/Vivi.log` steht, was beim Start passiert ist. Unter **Einstellungen → Allgemein → Problem melden** kannst du das kopieren und weitergeben.

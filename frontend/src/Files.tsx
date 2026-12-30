@@ -1,11 +1,10 @@
-import { useMemo, useState, type ChangeEvent } from 'react'
+import { useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { api, byName, effectiveShare, filesFromDrop, filesFromInput, folderPaths, send, type FileItem, type Folder, type Kind, type Tree, type Upload } from './api'
 import { useDialog } from './Dialog'
-import { dragged, endDrag, FolderTree, type Actions } from './FolderTree'
+import { claudeItem, dragged, endDrag, FolderTree, type Actions } from './FolderTree'
+import { Menu } from './Menu'
 import { Summaries } from './Summaries'
-
-export const button =
-  'rounded-sm bg-gray-900/5 px-3 py-1.5 hover:bg-mint hover:text-ink focus-within:outline-2 focus-within:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-gray-900/5 disabled:hover:text-inherit'
+import { button, page, PageHeader, primary } from './ui'
 
 function group<T extends { name: string }, K>(items: T[], key: (t: T) => K) {
   const map = new Map<K, T[]>()
@@ -27,6 +26,7 @@ type Props = {
   notify: (text: string) => void
   openNotes: (file: { id: number; name: string }, slides: FileItem | null, slideFiles: FileItem[]) => void
   groqReady: boolean // Groq-Schlüssel eingetragen: dann gibt es „Mit Groq abschreiben“
+  claudeReady: boolean // Claude verbunden
   moodle: boolean // Moodle verbunden und diesem Modul ein Kurs zugeordnet: dann gibt es „Neu aus Moodle“
 }
 
@@ -39,8 +39,9 @@ export const moodleResult = (r: MoodleResult) =>
 const duration = (minutes: number) =>
   minutes < 90 ? `${minutes} Minuten` : `${(minutes / 60).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Stunden`
 
-export function Files({ tree, module, run, upload, openFile, chatWithFile, notify, openNotes, groqReady, moodle }: Props) {
+export function Files({ tree, module, run, upload, openFile, chatWithFile, notify, openNotes, groqReady, claudeReady, moodle }: Props) {
   const [open, setOpen] = useState(new Set<number>())
+  const folderInput = useRef<HTMLInputElement>(null)
   const { ask, dialog } = useDialog()
 
   const folders = useMemo(() => group(tree.folders, (f) => f.parent_id), [tree.folders])
@@ -115,6 +116,7 @@ export function Files({ tree, module, run, upload, openFile, chatWithFile, notif
     openFile,
     claude: toggleClaude,
     claudeShared,
+    claudeReady,
     chat: chatWithFile,
     write: (file) => openNotes(file, null, slideFiles),
     retry: (file) => run(() => send('POST', `/files/${file.id}/retry`)),
@@ -139,7 +141,7 @@ export function Files({ tree, module, run, upload, openFile, chatWithFile, notif
         const confirmed = await ask({
           title: `Lernzusammenfassung aus „${file.name}“`,
           message: `Vivi verarbeitet die ganze Datei in ${parts} ${parts === 1 ? 'Teil' : 'Teilen'} im Hintergrund. `
-            + `Auf dem Intel-MacBook dauert ein Teil grob 2–3 Minuten, insgesamt also etwa ${duration(parts * 2)} bis ${duration(parts * 3)}; auf neueren Macs deutlich kürzer. `
+            + `Auf älteren Laptops dauert ein Teil grob 2–3 Minuten, insgesamt also etwa ${duration(parts * 2)} bis ${duration(parts * 3)}; auf neueren deutlich kürzer. `
             + 'Karteikarten- und Glossar-Aufträge warten so lange. Du kannst jederzeit abbrechen und später fortsetzen. '
             + 'Den Fortschritt und den Entwurf zum Prüfen findest du hier unter „Lernzusammenfassungen“.',
           confirm: 'Erstellen',
@@ -150,13 +152,13 @@ export function Files({ tree, module, run, upload, openFile, chatWithFile, notif
     async makeCards(file) {
       const count = await ask({
         title: `Karteikarten aus „${file.name}“`,
-        message: 'Vivi schlägt Karten vor, du prüfst sie danach im Bereich „Karten“ unter „Vorschläge“. Das läuft im Hintergrund.',
+        message: 'Vivi schlägt Karten vor, du prüfst sie danach unter Lernen → Karteikarten → Vorschläge. Das läuft im Hintergrund.',
         options: ['5', '10', '20'].map((n) => ({ value: n, label: `${n} Karten` })),
         confirm: 'Erstellen',
       })
       if (!count) return
       await run(() => send('POST', '/cards/generate', { file_id: file.id, count: Number(count) }))
-      notify(`Vivi erstellt Karteikarten aus „${file.name}“. Du findest sie gleich unter „Karten“ → „Vorschläge“.`)
+      notify(`Vivi erstellt Karteikarten aus „${file.name}“. Du findest sie gleich unter Lernen → Karteikarten → Vorschläge.`)
     },
     async newFolder(parent) {
       const name = await ask({ title: `Neuer Ordner in „${parent.name}“`, input: '', confirm: 'Anlegen' })
@@ -209,43 +211,30 @@ export function Files({ tree, module, run, upload, openFile, chatWithFile, notif
   }
 
   return (
-    <div className="min-h-full" onDragOver={(e) => e.preventDefault()} onDrop={(e) => actions.drop(module.id, e)}>
-      <header className="mb-6 flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto text-3xl font-light tracking-[-0.04em]">{module.name}</h2>
-        {moodle && (
-          <button className={button} onClick={() => run(async () => notify(moodleResult(await send<MoodleResult>('POST', '/moodle/sync', { module_id: module.id }))))}>
-            Neu aus Moodle
+    <div className={`${page} min-h-full`} onDragOver={(e) => e.preventDefault()} onDrop={(e) => actions.drop(module.id, e)}>
+      <PageHeader title={module.name}>
+          <label data-tour="add-files" className={`${primary} cursor-pointer`}>
+            Dateien hinzufügen
+            <input type="file" multiple className="sr-only" onChange={fromInput} />
+          </label>
+          <button className={button} onClick={startNotes}>
+            Mitschreiben
           </button>
-        )}
-        <button className={button} onClick={startNotes}>
-          Mitschreiben
-        </button>
-        <button className={button} onClick={() => actions.rename('folder', module)}>
-          Umbenennen
-        </button>
-        <button className={button} onClick={() => toggleClaude(module)}>
-          {claudeShared(module) ? 'Claude-Freigabe aufheben' : 'Für Claude freigeben'}
-        </button>
-        <button className={button} onClick={() => actions.remove('folder', module)}>
-          Modul löschen
-        </button>
-      </header>
-      <div className="mb-4 flex flex-wrap gap-2">
-        <button className={button} onClick={() => actions.newFolder(module)}>
-          Neuer Ordner
-        </button>
-        <label className={`${button} cursor-pointer`}>
-          Dateien hochladen
-          <input type="file" multiple className="sr-only" onChange={fromInput} />
-        </label>
-        <label className={`${button} cursor-pointer`}>
-          Ordner hochladen
-          <input type="file" className="sr-only" onChange={fromInput} {...{ webkitdirectory: '' }} />
-        </label>
-        <button className={button} onClick={() => run(() => send('POST', '/rescan'))} title="Änderungen übernehmen, die im Finder gemacht wurden">
-          Neu einlesen
-        </button>
-      </div>
+          {moodle && (
+            <button className={button} onClick={() => run(async () => notify(moodleResult(await send<MoodleResult>('POST', '/moodle/sync', { module_id: module.id }))))}>
+              Neu aus Moodle
+            </button>
+          )}
+          <Menu label={`Aktionen für das Modul „${module.name}“`} className="h-9 w-9 bg-gray-900/5 hover:bg-mint hover:text-ink" items={[
+            { label: 'Neuer Ordner', onClick: () => actions.newFolder(module) },
+            { label: 'Ordner hochladen', onClick: () => folderInput.current?.click() },
+            { label: 'Neu einlesen', title: 'Änderungen übernehmen, die du außerhalb von Vivi gemacht hast', onClick: () => run(() => send('POST', '/rescan')) },
+            { label: 'Umbenennen', onClick: () => actions.rename('folder', module) },
+            claudeItem(module, actions),
+            { label: 'Modul löschen', danger: true, onClick: () => actions.remove('folder', module) },
+          ]} />
+          <input ref={folderInput} type="file" className="hidden" onChange={fromInput} {...{ webkitdirectory: '' }} />
+      </PageHeader>
 
       <Summaries moduleId={module.id} openNote={(file) => openNotes(file, null, slideFiles)} />
       <section className="rounded-lg border border-gray-200 bg-white p-2">

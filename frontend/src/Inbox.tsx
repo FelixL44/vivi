@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
 import { api, byName, filesFromDrop, filesFromInput, folderPaths, send, track, type FileItem, type Tree, type Upload } from './api'
 import { useDialog } from './Dialog'
-import { button } from './Files'
 import { Icon } from './Icon'
+import { button, page, PageHeader, primary } from './ui'
 
 type Props = {
   tree: Tree
@@ -62,28 +62,24 @@ export function Inbox({ tree, run, upload, openFile }: Props) {
 
   return (
     <div
-      className="mx-auto min-h-full max-w-3xl"
+      className={`${page} min-h-full`}
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.preventDefault()
         filesFromDrop(e.dataTransfer).then(upload)
       }}
     >
-      <header className="mb-2 flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto text-3xl font-light tracking-[-0.04em]">Eingang</h2>
+      <PageHeader title="Eingang" note="Hier landen einzelne Dateien, die du in kein Modul gezogen hast. Sobald Vivi eine gelesen hat, schlägt sie vor, wohin sie gehört.">
         {sortable.length > 1 && (
-          <button onClick={sortAll} className="rounded-full bg-blue-600 px-3 py-1.5 font-medium text-white hover:bg-blue-700">
+          <button onClick={sortAll} className={primary}>
             Alle wie vorgeschlagen einsortieren
           </button>
         )}
         <label className={`${button} cursor-pointer`}>
-          Dateien hochladen
+          Dateien hinzufügen
           <input type="file" multiple className="sr-only" onChange={fromInput} />
         </label>
-      </header>
-      <p className="mb-6 text-gray-600">
-        Hier landen einzelne Dateien, die du in kein Modul gezogen hast. Sobald Vivi eine gelesen hat, schlägt sie vor, wohin sie gehört.
-      </p>
+      </PageHeader>
       {!hasModules && files.length > 0 && (
         <p className="mb-4 rounded-md bg-blue-50 px-4 py-3 text-blue-800">Leg zuerst links ein Modul an, dann weiß Vivi, wohin damit.</p>
       )}
@@ -104,7 +100,7 @@ export function Inbox({ tree, run, upload, openFile }: Props) {
                   ) : s ? (
                     <>
                       <span className="text-sm text-gray-600">Gehört wohl zu</span>
-                      <button onClick={() => sort(f, s[0])} className="rounded-full bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700">
+                      <button onClick={() => sort(f, s[0])} className={`${primary} text-sm`}>
                         {where(s[0])}
                       </button>
                       {s[1] !== undefined && (
@@ -112,7 +108,7 @@ export function Inbox({ tree, run, upload, openFile }: Props) {
                           oder {where(s[1])}
                         </button>
                       )}
-                      <button onClick={() => choose(f)} className="text-sm text-gray-600 underline hover:text-gray-900">
+                      <button onClick={() => choose(f)} className="py-1 text-sm text-gray-600 underline hover:text-gray-900">
                         woandershin …
                       </button>
                     </>
@@ -135,7 +131,7 @@ export function Inbox({ tree, run, upload, openFile }: Props) {
         </ul>
       ) : (
         <p className="rounded-lg border-2 border-dashed border-gray-300 p-10 text-center text-gray-500">
-          Alles einsortiert ✓<br />
+          Alles einsortiert.<br />
           Einzelne Dateien hierher oder auf die Modulliste ziehen.
         </p>
       )}

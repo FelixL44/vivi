@@ -3,17 +3,19 @@ import { api, send, type CardSource, type Term, type Tree } from './api'
 import { CardEditor, fileOptions } from './Cards'
 import { CancelJob, JobFailures, useJobs } from './Jobs'
 import { useDialog } from './Dialog'
-import { button } from './Files'
+import { useUndo } from './Undo'
 import { Rich } from './Markdown'
+import { button, field, page, PageHeader } from './ui'
 
-type Props = { tree: Tree; moduleId: number | null; openSource: (s: CardSource) => void }
+type Props = { tabs: React.ReactNode; tree: Tree; moduleId: number | null; openSource: (s: CardSource) => void }
 
-export function Glossary({ tree, moduleId, openSource }: Props) {
+export function Glossary({ tabs, tree, moduleId, openSource }: Props) {
   const [terms, setTerms] = useState<Term[]>([])
   const [filter, setFilter] = useState('')
   const [editing, setEditing] = useState<Term | 'new' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const { ask, dialog } = useDialog()
+  const { remove, bar } = useUndo()
 
   const load = useCallback(async () => {
     const found = await api<Term[]>(`/glossary${moduleId === null ? '' : `?module_id=${moduleId}`}`)
@@ -47,32 +49,31 @@ export function Glossary({ tree, moduleId, openSource }: Props) {
     }
   }
 
-  async function remove(term: Term) {
+  async function removeTerm(term: Term) {
     setError(null)
     try {
-      await send('DELETE', `/glossary/${term.id}`)
+      await remove(`/glossary/${term.id}`, `„${term.term}“ gelöscht`, load)
     } catch (e) {
       setError((e as Error).message)
+      await load()
     }
-    await load()
   }
 
-  const moduleName = tree.folders.find((f) => f.id === moduleId)?.name
   const needle = filter.trim().toLocaleLowerCase('de')
   const shown = terms.filter((t) => `${t.term} ${t.definition}`.toLocaleLowerCase('de').includes(needle))
   const running = jobs.filter((j) => j.status === 'waiting' || j.status === 'running')
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <header className="mb-6 flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto text-3xl font-light tracking-[-0.04em]">Glossar{moduleName ? ` – ${moduleName}` : ''}</h2>
+    <div className={page}>
+      <PageHeader title="Glossar">
         <button className={button} disabled={moduleId === null} title={moduleId === null ? 'Erst links ein Modul wählen' : undefined} onClick={() => setEditing('new')}>
           Neuer Begriff
         </button>
         <button className={button} onClick={collect}>
           Aus Datei sammeln
         </button>
-      </header>
+      </PageHeader>
+      <div className="mb-6">{tabs}</div>
       {moduleId === null && <p className="mb-4 text-sm text-gray-600">Für einen neuen Begriff links ein Modul wählen. „Aus Datei sammeln“ geht auch über alle Module.</p>}
 
       {running.map((j) => (
@@ -95,7 +96,7 @@ export function Glossary({ tree, moduleId, openSource }: Props) {
           onChange={(e) => setFilter(e.target.value)}
           placeholder={`${terms.length} Begriffe durchsuchen`}
           aria-label="Glossar durchsuchen"
-          className="mb-4 w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-2 focus:outline-blue-500"
+          className={`${field} mb-4 w-full`}
         />
       )}
 
@@ -111,14 +112,14 @@ export function Glossary({ tree, moduleId, openSource }: Props) {
               <dd className="mt-1 whitespace-pre-wrap text-gray-700"><Rich text={t.definition} /></dd>
               <dd className="mt-2 flex flex-wrap items-center gap-4 text-sm">
                 {t.source && (
-                  <button className="mr-auto text-gray-500 hover:underline" onClick={() => openSource(t.source!)}>
+                  <button className="py-1 mr-auto text-gray-500 hover:underline" onClick={() => openSource(t.source!)}>
                     {t.source.label}
                   </button>
                 )}
-                <button className="text-blue-700 hover:underline" onClick={() => setEditing(t)}>
+                <button className="py-1 text-blue-700 hover:underline" onClick={() => setEditing(t)}>
                   Bearbeiten
                 </button>
-                <button className="text-red-700 hover:underline" onClick={() => remove(t)}>
+                <button className="py-1 text-red-700 hover:underline" onClick={() => removeTerm(t)}>
                   Löschen
                 </button>
               </dd>
@@ -142,6 +143,7 @@ export function Glossary({ tree, moduleId, openSource }: Props) {
         />
       )}
       {dialog}
+      {bar}
     </div>
   )
 }

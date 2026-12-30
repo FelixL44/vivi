@@ -194,7 +194,8 @@ def test_quitting_while_reading_is_not_a_file_error(client, monkeypatch):
 
 def test_update_reads_files_again_that_failed_only_because_vivi_was_closed(tmp_path):
     conn = connect(tmp_path / "alt.db")
-    for number, sql in enumerate(MIGRATIONS[:-1], start=1):
+    before = next(i for i, sql in enumerate(MIGRATIONS) if "Beim Lesen ist das Programm" in sql)
+    for number, sql in enumerate(MIGRATIONS[:before], start=1):
         conn.executescript(f"{sql}; PRAGMA user_version = {number};")
     conn.executescript("""INSERT INTO folders (id, name) VALUES (1, 'M');
         INSERT INTO files (folder_id, name, size, mtime, status, error) VALUES

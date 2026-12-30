@@ -1,12 +1,15 @@
 """Modellantworten erst nach bestätigtem Abschluss annehmen; kein echter Modellaufruf."""
 
 import json
+import socket
+import threading
+import time
 from unittest.mock import Mock
 
 import httpx
 import pytest
 
-from studirag import providers
+from studirag import ollama_peer, providers
 from studirag.settings import DEFAULTS
 
 
@@ -190,3 +193,29 @@ def test_openai_error_event_cannot_be_hidden_by_a_done_marker(monkeypatch):
     provider = providers.OpenAICompatible({**DEFAULTS, "openai_url": "http://127.0.0.1:1234/v1"})
     with pytest.raises(providers.ProviderError, match="Fehler während der Antwort"):
         list(provider.chat_stream("test", []))
+
+
+def test_stop_ends_a_request_that_still_waits_for_the_first_word(monkeypatch):
+    """Ollama schickt bis zum ersten Wort nichts (Intel-Mac: Minuten); „Stopp“ kommt aus einem anderen Thread."""
+    monkeypatch.setattr(providers.Ollama, "thinks", lambda *args: False)
+    monkeypatch.setattr(ollama_peer, "owns_connection", lambda *args: True)
+    asked, hung_up = threading.Event(), threading.Event()
+
+    def silent_ollama():
+        conn, _ = server.accept()
+        with conn:
+            conn.recv(65536)
+            asked.set()
+            while conn.recv(65536):
+                pass
+            hung_up.set()
+
+    with socket.create_server(("127.0.0.1", 0)) as server:
+        threading.Thread(target=silent_ollama, daemon=True).start()
+        provider = providers.Ollama({**DEFAULTS, "ollama_url": f"http://127.0.0.1:{server.getsockname()[1]}"})
+        provider.abort = providers.Abort()
+        threading.Thread(target=lambda: asked.wait(5) and provider.abort.stop(), daemon=True).start()
+        began = time.monotonic()
+        with pytest.raises(providers.ProviderError):
+            list(provider.chat_stream("test", [{"role": "user", "content": "Testfrage"}]))
+        assert time.monotonic() - began < 5 and hung_up.wait(5)

@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { send, track, type CardSource, type Grade, type QuizQuestion } from './api'
 import { CardEditor } from './Cards'
-import { button } from './Files'
+import { Icon } from './Icon'
 import { Rich } from './Markdown'
 import { play } from './reward'
+import { button, Choice, field, page, PageHeader, primary } from './ui'
 
-type Props = { name: string; moduleId: number | null; choice: boolean; setChoice: (on: boolean) => void; openSource: (s: CardSource) => void }
+type Props = { tabs: ReactNode; name: string; moduleId: number | null; choice: boolean; setChoice: (on: boolean) => void; openSource: (s: CardSource) => void }
 type Result = Grade | 'unknown' // unknown = „Weiß ich nicht“
 
 const VERDICT = {
@@ -13,10 +14,7 @@ const VERDICT = {
   teilweise: { text: 'Teilweise richtig', style: 'border-amber-300 bg-amber-50 text-amber-900' },
   falsch: { text: 'Leider nicht richtig', style: 'border-red-200 bg-red-50 text-red-800' },
 }
-const MODES: [boolean, string][] = [
-  [true, 'Multiple Choice'],
-  [false, 'Freie Antwort'],
-]
+const MODES = [['mc', 'Multiple Choice'], ['frei', 'Freie Antwort']] as const
 // Antwortkarten bei Multiple Choice: vor der Wahl, die richtige, die falsch gewählte, die übrigen
 const OPTION = {
   open: 'border-gray-200 bg-white hover:border-blue-400 hover:bg-blue-50',
@@ -25,60 +23,72 @@ const OPTION = {
   other: 'border-gray-200 bg-white text-gray-500',
 }
 
-export function Quiz({ name, moduleId, choice, setChoice, openSource }: Props) {
-  const [question, setQuestion] = useState<QuizQuestion | null>(null)
-  const options = question?.options
-  const [answer, setAnswer] = useState('')
-  const [picked, setPicked] = useState<number | null>(null) // gewählte Antwort bei Multiple Choice
-  const [result, setResult] = useState<Result | null>(null)
-  const [grading, setGrading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [saveCard, setSaveCard] = useState(false)
-  const [stats, setStats] = useState({ richtig: 0, teilweise: 0, falsch: 0 })
+type Round = {
+  question: QuizQuestion | null
+  answer: string
+  picked: number | null // gewählte Antwort bei Multiple Choice
+  result: Result | null
+  grading: boolean
+  error: string | null
+  waited: number // Sekunden, die sie auf die Frage gewartet hat (Nutzungsdaten)
   // Die nächste Frage entsteht schon, während sie antwortet; auf älteren Laptops dauert eine Frage bis zu einer Minute
-  const next = useRef<Promise<QuizQuestion> | null>(null)
-  const waited = useRef(0) // Sekunden, die sie auf die Frage gewartet hat (Nutzungsdaten)
+  next: Promise<QuizQuestion> | null
+  stats: { richtig: number; teilweise: number; falsch: number; unknown: number }
+}
+const FRESH: Round = {
+  question: null, answer: '', picked: null, result: null, grading: false, error: null, waited: 0, next: null,
+  stats: { richtig: 0, teilweise: 0, falsch: 0, unknown: 0 },
+}
+// Je Modul und Art eine Runde, außerhalb von React: Ein Blick ins Glossar kostet sonst Frage und Zählung
+const rounds = new Map<string, Round>()
+const listeners = new Set<() => void>()
+const subscribe = (f: () => void) => {
+  listeners.add(f)
+  return () => listeners.delete(f)
+}
 
-  const fetchQuestion = () => send<QuizQuestion>('POST', '/quiz/question', { folder_id: moduleId, choice })
-  function prefetch() {
-    const p = fetchQuestion()
-    p.catch(() => {}) // Fehler zeigt erst showNext, falls sie die Frage wirklich braucht
-    next.current = p
+export function Quiz({ tabs, name, moduleId, choice, setChoice, openSource }: Props) {
+  const id = `${moduleId ?? 'alle'}-${choice}`
+  const { question, answer, picked, result, grading, error, waited, stats } = useSyncExternalStore(subscribe, () => rounds.get(id) ?? FRESH)
+  const options = question?.options
+  const [saveCard, setSaveCard] = useState(false)
+  const heading = useRef<HTMLHeadingElement>(null)
+
+  function change(patch: Partial<Round>) {
+    rounds.set(id, { ...(rounds.get(id) ?? FRESH), ...patch })
+    listeners.forEach((f) => f())
   }
 
+  const fetchQuestion = () => send<QuizQuestion>('POST', '/quiz/question', { folder_id: moduleId, choice })
+
   async function showNext() {
-    setQuestion(null)
-    setAnswer('')
-    setPicked(null)
-    setResult(null)
-    setError(null)
-    const pending = next.current ?? fetchQuestion()
-    next.current = null
+    const pending = rounds.get(id)?.next ?? fetchQuestion()
+    change({ question: null, answer: '', picked: null, result: null, error: null, next: null })
     const asked = Date.now()
     try {
-      setQuestion(await pending)
-      waited.current = (Date.now() - asked) / 1000
-      prefetch()
+      const question = await pending
+      const next = fetchQuestion()
+      next.catch(() => {}) // Fehler zeigt erst showNext, falls sie die Frage wirklich braucht
+      change({ question, waited: (Date.now() - asked) / 1000, next })
     } catch (e) {
-      setError((e as Error).message)
+      change({ error: (e as Error).message })
     }
   }
 
   useEffect(() => {
-    showNext()
+    if (!rounds.has(id)) showNext()
   }, []) // Wechsel von Modul oder Art baut die Komponente neu (key)
+  useEffect(() => {
+    if (options && !result) heading.current?.focus() // erst die Frage lesen, dann A–D
+  }, [question])
 
-  function count(verdict: Grade['verdict']) {
-    setStats((s) => ({ ...s, [verdict]: s[verdict] + 1 }))
-  }
+  const count = (verdict: keyof Round['stats']) => ({ stats: { ...stats, [verdict]: stats[verdict] + 1 } })
 
   // Multiple Choice: sofort bewertet, ohne das Modell noch einmal zu fragen
   function pick(i: number) {
     const verdict = i === question?.correct ? 'richtig' : 'falsch'
-    setPicked(i)
-    setResult({ verdict, feedback: '' })
-    count(verdict)
-    track('quiz_answered', { art: 'mc', ergebnis: verdict, wartezeit_s: waited.current })
+    change({ picked: i, result: { verdict, feedback: '' }, ...count(verdict) })
+    track('quiz_answered', { art: 'mc', ergebnis: verdict, wartezeit_s: waited })
     if (verdict === 'richtig') play('right')
   }
 
@@ -97,57 +107,43 @@ export function Quiz({ name, moduleId, choice, setChoice, openSource }: Props) {
 
   async function grade() {
     if (!question || !answer.trim()) return
-    setGrading(true)
-    setError(null)
+    change({ grading: true, error: null })
     const asked = Date.now()
     try {
       const graded = await send<Grade>('POST', '/quiz/grade', { question: question.question, expected: question.expected, answer })
-      track('quiz_answered', { art: 'frei', ergebnis: graded.verdict, wartezeit_s: waited.current, bewertung_s: (Date.now() - asked) / 1000 })
-      setResult(graded)
-      count(graded.verdict)
+      track('quiz_answered', { art: 'frei', ergebnis: graded.verdict, wartezeit_s: waited, bewertung_s: (Date.now() - asked) / 1000 })
+      change({ result: graded, ...count(graded.verdict) })
       if (graded.verdict === 'richtig') play('right')
     } catch (e) {
-      setError((e as Error).message)
+      change({ error: (e as Error).message })
     }
-    setGrading(false)
+    change({ grading: false })
   }
 
   function dontKnow() {
-    setResult('unknown')
-    count('falsch')
-    track('quiz_answered', { art: question?.options ? 'mc' : 'frei', ergebnis: 'weiss_nicht', wartezeit_s: waited.current })
+    change({ result: 'unknown', ...count('unknown') })
+    track('quiz_answered', { art: question?.options ? 'mc' : 'frei', ergebnis: 'weiss_nicht', wartezeit_s: waited })
   }
 
-  const answered = stats.richtig + stats.teilweise + stats.falsch
+  const answered = stats.richtig + stats.teilweise + stats.falsch + stats.unknown
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <header className="mb-6 flex flex-wrap items-baseline gap-2">
-        <h2 className="mr-auto text-3xl font-light tracking-[-0.04em]">Frag mich ab</h2>
+    <div className={page}>
+      <PageHeader title="Frag mich ab">
         {answered > 0 && (
           <p className="text-sm text-gray-600">
-            {stats.richtig} richtig{stats.teilweise ? ` · ${stats.teilweise} teilweise` : ''} · {stats.falsch} falsch
+            {stats.richtig} richtig{stats.teilweise ? ` · ${stats.teilweise} teilweise` : ''} · {stats.falsch} falsch{stats.unknown ? ` · ${stats.unknown} nicht gewusst` : ''}
           </p>
         )}
-      </header>
-      <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3">
-        <p className="mr-auto text-gray-600">
-          Vivi stellt dir Fragen zu zufälligen Stellen aus {moduleId === null ? 'allen Modulen' : 'diesem Modul'} und sagt dir, ob deine
-          Antwort stimmt.
-        </p>
-        <div role="group" aria-label="Art der Fragen" className="flex gap-0.5">
-          {MODES.map(([on, label]) => (
-            <button
-              key={label}
-              onClick={() => setChoice(on)}
-              aria-pressed={on === choice}
-              className={`smallcaps rounded-sm px-3 py-1.5 ${on === choice ? 'bg-gray-900 text-white' : 'bg-gray-900/5 hover:bg-mint hover:text-ink'}`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+      </PageHeader>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        {tabs}
+        <Choice label="Art der Fragen" value={choice ? 'mc' : 'frei'} options={MODES} onChange={(m) => setChoice(m === 'mc')} />
       </div>
+      <p className="mb-4 text-gray-600">
+        Vivi stellt dir Fragen zu zufälligen Stellen aus {moduleId === null ? 'allen Modulen' : 'diesem Modul'} und sagt dir, ob deine
+        Antwort stimmt.
+      </p>
 
       {error && (
         <div role="alert" className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-red-800">
@@ -166,7 +162,7 @@ export function Quiz({ name, moduleId, choice, setChoice, openSource }: Props) {
 
       {question && (
         <div className="rounded-xl border border-gray-200 bg-white p-8 shadow-sm">
-          <p className="text-xl font-medium whitespace-pre-wrap"><Rich text={question.question} /></p>
+          <h2 ref={heading} id="quiz-frage" tabIndex={-1} className="text-xl font-medium whitespace-pre-wrap outline-none"><Rich text={question.question} /></h2>
           {options && (
             <ul className="mt-6 space-y-2">
               {options.map((option, i) => {
@@ -175,12 +171,11 @@ export function Quiz({ name, moduleId, choice, setChoice, openSource }: Props) {
                   <li key={i}>
                     <button
                       disabled={!!result}
-                      autoFocus={i === 0}
                       onClick={() => pick(i)}
-                      className={`flex w-full items-start gap-3 rounded-lg border px-4 py-3 text-left transition-colors focus:outline-2 focus:outline-blue-500 ${OPTION[state]}`}
+                      className={`flex w-full items-start gap-3 rounded-lg border px-4 py-3 text-left transition-colors ${OPTION[state]}`}
                     >
                       <span aria-hidden className="flex size-6 shrink-0 items-center justify-center rounded-sm border border-current font-mono text-xs">
-                        {state === 'right' ? '✓' : state === 'wrong' ? '✕' : 'ABCD'[i]}
+                        {state === 'right' ? <Icon name="check" /> : state === 'wrong' ? <Icon name="close" /> : 'ABCD'[i]}
                       </span>
                       <span><Rich text={option} /></span>
                     </button>
@@ -207,15 +202,16 @@ export function Quiz({ name, moduleId, choice, setChoice, openSource }: Props) {
                 <span className="sr-only">Deine Antwort</span>
                 <textarea
                   autoFocus
+                  aria-describedby="quiz-frage"
                   rows={4}
                   value={answer}
                   disabled={grading}
-                  onChange={(e) => setAnswer(e.target.value)}
+                  onChange={(e) => change({ answer: e.target.value })}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) grade()
                   }}
                   placeholder="Deine Antwort, in eigenen Worten"
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-2 focus:outline-blue-500"
+                  className={`${field} w-full`}
                 />
               </label>
               <div className="flex flex-wrap items-center justify-end gap-2">
@@ -230,7 +226,7 @@ export function Quiz({ name, moduleId, choice, setChoice, openSource }: Props) {
                 <button
                   type="submit"
                   disabled={grading || !answer.trim()}
-                  className="rounded-full bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                  className={primary}
                 >
                   Antwort prüfen
                 </button>
@@ -257,7 +253,7 @@ export function Quiz({ name, moduleId, choice, setChoice, openSource }: Props) {
                 <p className="text-sm font-medium text-gray-500">Laut deinen Unterlagen</p>
                 {/* Multiple Choice: die richtige Antwort ist schon markiert, hier steht die Kernaussage dazu */}
                 <p className="text-lg whitespace-pre-wrap"><Rich text={(options && question.explanation) || question.expected} /></p>
-                <button className="mt-2 text-sm text-blue-700 hover:underline" onClick={() => openSource(question.source)}>
+                <button className="py-1 mt-2 text-sm text-blue-700 hover:underline" onClick={() => openSource(question.source)}>
                   Quelle: {question.source.label}
                 </button>
               </div>
@@ -265,7 +261,7 @@ export function Quiz({ name, moduleId, choice, setChoice, openSource }: Props) {
                 <button className={button} onClick={() => setSaveCard(true)}>
                   Als Karteikarte speichern
                 </button>
-                <button autoFocus className="rounded-full bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700" onClick={showNext}>
+                <button autoFocus className={primary} onClick={showNext}>
                   Nächste Frage
                 </button>
               </div>

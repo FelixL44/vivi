@@ -30,6 +30,7 @@ from .db import connect
 from .providers import FOREIGN_SCRIPT, ProviderError, get_provider
 from .settings import load
 from .storage import NotFound, Store, UserError
+from .undo import delete as delete_row
 
 log = logging.getLogger("studirag.memory")
 router = APIRouter(prefix="/api")
@@ -483,18 +484,17 @@ def undo(memory_id: int, request: Request, s: Store = Depends(store)):
 @router.delete("/memories/{memory_id}")
 def delete_memory(memory_id: int, request: Request, s: Store = Depends(store)):
     _row(s.conn, memory_id)
-    with s.conn:
-        s.conn.execute("DELETE FROM memories WHERE id = ?", (memory_id,))
     request.app.state.track("memory_deleted", quelle="manuell")
-    return {"ok": True}
+    return delete_row(request, s.conn, "memories", memory_id)
 
 
 @router.delete("/memories")
-def delete_all(s: Store = Depends(store)):
+def delete_all(request: Request, s: Store = Depends(store)):
     """Alles vergessen: auch ersetzte, archivierte und berechnete Vektoren (stehen in derselben Zeile)."""
     with s.conn:
         n = s.conn.execute("DELETE FROM memories").rowcount
         s.conn.execute("UPDATE messages SET memories = NULL")
+    request.app.state.deleted = {k: v for k, v in request.app.state.deleted.items() if v[0] != "memories"}
     return {"deleted": n}
 
 

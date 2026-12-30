@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { send, type CardSource, type SearchHit } from './api'
+import { page, PageHeader } from './ui'
 
 type Props = { query: string; openSource: (s: CardSource, position: number) => void }
 
@@ -15,8 +16,8 @@ export function Search({ query, openSource }: Props) {
   const pattern = terms.length ? new RegExp(`(${terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi') : null
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <h2 className="mb-6 text-3xl font-light tracking-[-0.04em]">Suche: „{query}“</h2>
+    <div className={page}>
+      <PageHeader title={`Suche: „${query}“`} />
       {error && (
         <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-red-800">
           {error}
@@ -36,7 +37,7 @@ export function Search({ query, openSource }: Props) {
                 {h.label}
               </button>
               <p className="text-sm text-gray-500">{[h.module, h.folder].filter(Boolean).join(' › ')}</p>
-              <p className="mt-2 text-gray-700">{highlight(snippet(h.text, pattern), pattern)}</p>
+              <p className="mt-2 max-w-[75ch] text-gray-700">{highlight(snippet(h.text, pattern), pattern)}</p>
             </li>
           ))}
         </ul>

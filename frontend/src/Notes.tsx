@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { rawUrl, send, track, type FileItem } from './api'
+import { fileText, send, track, type FileItem } from './api'
+import { Modal } from './Dialog'
 import { Markdown } from './Markdown'
 import { FileView } from './Viewer'
+import { button, field, primary } from './ui'
 
 type Props = { file: { id: number; name: string }; slides: FileItem | null; slideFiles: FileItem[]; onClose: () => void }
 
@@ -25,11 +27,12 @@ const Tool = ({ title, onClick, children }: { title?: string; onClick: () => voi
 /** Mitschreiben: links optional die Folien, rechts die Mitschrift als Markdown-Datei. Beim Schreiben sieht sie die Zeichen
  *  (**fett**, ## Überschrift, - Punkt); klickt sie hinaus, wird alles so dargestellt wie im Chat. */
 export function Notes({ file, slides: firstSlides, slideFiles, onClose }: Props) {
-  const ref = useRef<HTMLDialogElement>(null)
   const area = useRef<HTMLTextAreaElement>(null)
   const pane = useRef<HTMLDivElement>(null)
   const stored = useRef('') // zuletzt gespeicherter Text
-  const [text, setText] = useState<string | null>(null)
+  const [text, setText] = useState<string | null>(null) // null = nicht geladen, dann speichert „Fertig“ auch nichts
+  const [failed, setFailed] = useState<string | null>(null)
+  const [tries, setTries] = useState(0)
   const [slides, setSlides] = useState(firstSlides)
   const [slidePage, setSlidePage] = useState<number | null>(null) // angesprungene Folie, wird eingerahmt
   const [editing, setEditing] = useState(true)
@@ -37,19 +40,18 @@ export function Notes({ file, slides: firstSlides, slideFiles, onClose }: Props)
   const t = text ?? ''
 
   useEffect(() => {
-    if (!ref.current?.open) ref.current?.showModal() // StrictMode ruft Effekte doppelt auf
     track('view_opened', { bereich: 'mitschreiben' })
   }, [])
   useEffect(() => {
-    fetch(rawUrl(file.id))
-      .then((r) => r.text())
+    fileText(file.id)
       .then((loaded) => {
         stored.current = loaded
         const named = loaded.match(SLIDES_LINE)?.[1].trim()
         if (!firstSlides && named) setSlides(slideFiles.find((f) => f.name === named) ?? null)
         setText(firstSlides ? withSlides(loaded, firstSlides.name) : loaded)
       })
-  }, [file.id, firstSlides, slideFiles])
+      .catch((e) => setFailed(e.message))
+  }, [file.id, firstSlides, slideFiles, tries])
   // Automatisch speichern, 1,5 s nach dem letzten Tastendruck; eingelesen wird erst bei „Fertig“
   useEffect(() => {
     if (text === null || text === stored.current) return
@@ -163,15 +165,8 @@ export function Notes({ file, slides: firstSlides, slideFiles, onClose }: Props)
   }
 
   return (
-    <dialog
-      ref={ref}
-      onCancel={(e) => {
-        e.preventDefault() // Esc: erst speichern, dann schließen
-        finish()
-      }}
-      aria-label={`Mitschrift ${file.name}`}
-      className="m-auto h-[96vh] w-[96vw] max-w-none overflow-hidden rounded-xl p-0 shadow-2xl backdrop:bg-black/40"
-    >
+    // Esc: erst speichern, dann schließen
+    <Modal label={`Mitschrift ${file.name}`} onClose={finish} className="h-[96vh] w-[96vw] max-w-none overflow-hidden rounded-xl border border-gray-300 bg-white shadow-2xl">
       <div className="flex h-full flex-col">
         <header className="flex flex-wrap items-center gap-3 border-b border-gray-200 px-4 py-2">
           <h2 className="mr-auto truncate font-medium">{file.name.replace(/\.(md|markdown|txt)$/i, '')}</h2>
@@ -186,7 +181,7 @@ export function Notes({ file, slides: firstSlides, slideFiles, onClose }: Props)
                   setText((old) => (old === null ? old : withSlides(old, next?.name ?? null)))
                   setSaved('saving')
                 }}
-                className="max-w-56 rounded-md border border-gray-300 bg-white px-2 py-1"
+                className={`${field} max-w-56`}
               >
                 <option value="">keine</option>
                 {slideFiles.map((f) => (
@@ -198,9 +193,9 @@ export function Notes({ file, slides: firstSlides, slideFiles, onClose }: Props)
             </label>
           )}
           <span role="status" className={`text-sm ${saved === 'error' ? 'text-red-700' : 'text-gray-500'}`}>
-            {saved === 'saved' ? 'Gespeichert ✓' : saved === 'saving' ? 'Speichert …' : 'Nicht gespeichert. Läuft Vivi noch?'}
+            {saved === 'saved' ? 'Gespeichert' : saved === 'saving' ? 'Speichert …' : 'Nicht gespeichert. Läuft Vivi noch?'}
           </span>
-          <button onClick={finish} className="rounded-full bg-blue-600 px-4 py-1.5 font-medium text-white hover:bg-blue-700">
+          <button onClick={finish} className={primary}>
             Fertig
           </button>
         </header>
@@ -208,7 +203,7 @@ export function Notes({ file, slides: firstSlides, slideFiles, onClose }: Props)
           {slides && (
             <div ref={pane} className="flex min-h-0 w-1/2 border-r border-gray-200">
               {/* PDF blättert über pdf.js selbst (showSlide); ein neues #page lüde den PDF-Viewer neu */}
-              <FileView key={slides.id} file={slides} page={slides.name.toLowerCase().endsWith('.pdf') ? null : slidePage} />
+              <FileView key={slides.id} file={slides} page={slides.name.toLowerCase().endsWith('.pdf') ? null : slidePage} onEscape={finish} />
             </div>
           )}
           <div className="flex min-h-0 flex-1 flex-col">
@@ -226,7 +221,12 @@ export function Notes({ file, slides: firstSlides, slideFiles, onClose }: Props)
               <span className="ml-auto text-xs text-gray-500">⌘B fett · Enter setzt die Aufzählung fort</span>
             </div>
             {text === null ? (
-              <p className="p-6 text-gray-600">Lädt …</p>
+              failed ? (
+                <div role="alert" className="space-y-3 p-6">
+                  <p>Die Mitschrift lässt sich gerade nicht öffnen. {failed}</p>
+                  <button className={button} onClick={() => { setFailed(null); setTries(tries + 1) }}>Noch einmal versuchen</button>
+                </div>
+              ) : <p className="p-6 text-gray-600">Lädt …</p>
             ) : editing ? (
               <textarea
                 ref={area}
@@ -268,6 +268,6 @@ export function Notes({ file, slides: firstSlides, slideFiles, onClose }: Props)
           </div>
         </div>
       </div>
-    </dialog>
+    </Modal>
   )
 }

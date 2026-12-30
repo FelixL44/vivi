@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { send, type Settings } from './api'
-import { button } from './Files'
+import { Modal } from './Dialog'
+import { button, primary } from './ui'
 
 /** Updates der Mac-App (backend/studirag/updates.py). Nur sichtbar, wenn Vivi über die App gestartet wurde. */
 type Release = { version: string; notes: string }
 type Check = { current: string; available: Release | null; managed: boolean }
 
-const primary = 'rounded-full bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700 disabled:opacity-50'
 
 function useInstall() {
   const [installing, setInstalling] = useState(false)
@@ -22,12 +22,12 @@ function useInstall() {
     }
   }
   const overlay = installing && (
-    <div role="status" aria-live="polite" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="max-w-md rounded-lg bg-white p-6 shadow-xl">
+    <Modal label="Vivi wird aktualisiert">
+      <div role="status" tabIndex={-1} data-autofocus className="max-w-md p-6 outline-none">
         <p className="font-semibold">Vivi wird aktualisiert</p>
         <p className="mt-2 text-gray-700">Ich lade die neue Version und richte sie ein. Das kann ein paar Minuten dauern, danach öffne ich mich von selbst neu.</p>
       </div>
-    </div>
+    </Modal>
   )
   return { install, installing, error, overlay }
 }
@@ -79,7 +79,7 @@ export function UpdateBanner({ settings, busy }: { settings: Settings; busy: boo
 }
 
 /** Einstellungen → Updates */
-export function UpdateSettings({ settings, onSaved, busy }: { settings: Settings; onSaved: (s: Settings) => void; busy: boolean }) {
+export function UpdateSettings({ settings, save, busy }: { settings: Settings; save: (changes: Partial<Settings>) => void; busy: boolean }) {
   const [release, setRelease] = useState<Release | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [checking, setChecking] = useState(false)
@@ -106,7 +106,7 @@ export function UpdateSettings({ settings, onSaved, busy }: { settings: Settings
         <input
           type="checkbox"
           checked={settings.auto_updates === true}
-          onChange={(e) => send<Settings>('PUT', '/settings', { auto_updates: e.target.checked }).then(onSaved)}
+          onChange={(e) => save({ auto_updates: e.target.checked })}
           className="mt-1 h-4 w-4"
         />
         <span>

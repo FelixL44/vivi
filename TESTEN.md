@@ -11,6 +11,7 @@ Notiere dir zuerst: **Rechner** (z. B. MacBook Air M2, 16 GB / Windows-Laptop mi
 - [ ] Öffnet sich Vivi danach von selbst? Fragt sie nach deinem Namen?
 - [ ] Führt er dich verständlich durch Ollama und das Laden der Modelle? Merkt er von selbst, wenn Ollama läuft?
 - [ ] Rundgang: Zeigt er bei jedem Schritt auf die richtige Stelle? Ist irgendwo etwas verdeckt oder unklar?
+- [ ] Helfen dir die Tipps, die danach beim ersten Öffnen einer Ansicht erscheinen?
 - [ ] Wie lange hat die ganze Einrichtung gedauert?
 - [ ] Mac: Startet **Vivi.** später per Doppelklick in einem eigenen Fenster? Erscheint das Symbol im Dock?
 - [ ] Windows: Öffnet **start.bat** den Browser mit Vivi?
@@ -24,16 +25,16 @@ Notiere dir zuerst: **Rechner** (z. B. MacBook Air M2, 16 GB / Windows-Laptop mi
 
 ## 2a. Notebooks
 
-- [ ] In einem Testmodul **Notebooks → + Neues Notebook**: Name und Beschreibung anlegen. Ein zweites Notebook im selben Modul anlegen.
+- [ ] In einem Testmodul **Notebooks → Neues Notebook**: Name und Beschreibung anlegen. Ein zweites Notebook im selben Modul anlegen.
 - [ ] Datei hochladen, Datei hineinziehen und Textquelle einfügen. Erscheinen die Dateien auch im Modul unter „Dateien“, und werden sie eingelesen?
 - [ ] **Vorhandene**: dieselbe eingelesene Testdatei in beiden Notebooks verknüpfen. Bleibt es auf der Platte bei einer Datei?
 - [ ] Im Notebook-Chat nach einem Inhalt fragen. Quellenbeleg öffnen. Eine Quelle abwählen: Reagiert das Häkchen sofort, und verwendet die nächste Antwort diese Quelle nicht mehr?
 - [ ] Alle Quellen/Notizen abwählen oder ein leeres Notebook öffnen. Sagt der Chat, dass im Notebook nichts durchsuchbar ist, statt aus anderen Moduldateien zu antworten?
-- [ ] **+ Neue Notiz** und **Als Notiz speichern** unter einer Antwort ausprobieren. Landen beide im richtigen Notebook? Zwei gleich benannte Notizen in zwei Notebooks dürfen sich beim Bearbeiten nicht gegenseitig ändern.
+- [ ] **Neue Notiz** und **Als Notiz speichern** unter einer Antwort ausprobieren. Landen beide im richtigen Notebook? Zwei gleich benannte Notizen in zwei Notebooks dürfen sich beim Bearbeiten nicht gegenseitig ändern.
 - [ ] Eine Notebook-Notiz bearbeiten und **Fertig** klicken: Wird sie danach vom Notebook-Chat gefunden?
 - [ ] Eine verknüpfte Testdatei umbenennen, in einen anderen Ordner desselben Moduls und dann in ein anderes Modul verschieben. Bleibt die Verknüpfung erhalten, und wird sie außerhalb des Moduls klar als ausgeschlossen angezeigt?
 - [ ] Notebook archivieren und wiederherstellen; App neu starten: Sind Quellen, Notizen und Chats noch da?
-- [ ] Eine Quelle aus dem Notebook entfernen: Bleibt die Datei im Modul und im anderen Notebook erhalten? Notebook entfernen: Bleiben alle Dateien/Notizen im Modul erhalten, während nur dessen Chats verschwinden?
+- [ ] Eine Quelle aus dem Notebook entfernen: Bleibt die Datei im Modul und im anderen Notebook erhalten? Notebook löschen (**⋯**): Bleiben alle Dateien/Notizen im Modul erhalten, während nur dessen Chats verschwinden?
 - [ ] **YouTube**: öffentlichen Video-Link mit verfügbaren Untertiteln importieren. Ist vorher klar, dass YouTube kontaktiert wird? Erscheinen Original-Link, Sprache, Hinweis auf automatische Untertitel und Zeitmarken in der lokalen Datei?
 - [ ] Dasselbe Video im zweiten Notebook importieren: Wird die vorhandene Quelle wiederverwendet? App ohne Netz neu starten: Bleibt das gespeicherte Transkript durchsuchbar?
 - [ ] Ungültigen Link und ein Video ohne abrufbare Untertitel probieren: verständliche Meldung, Eingaben noch vorhanden, keine leere Quelle angelegt?
@@ -42,7 +43,7 @@ Notiere dir zuerst: **Rechner** (z. B. MacBook Air M2, 16 GB / Windows-Laptop mi
 ## 3. Chat
 - [ ] Eine Frage zu deinen Dateien: Stimmt die Antwort? Öffnet ein Klick auf eine Quelle die richtige Seite?
 - [ ] Eine Frage, die nicht in den Dateien steht: Sagt Vivi, dass es nichts gefunden hat?
-- [ ] Wie lange bis zum ersten Wort? Mit und ohne **Schnellmodus**.
+- [ ] Wie lange bis zum ersten Wort? Mit und ohne **Schnell**.
 - [ ] Optional nur mit Testdateien: Während einer längeren Antwort Ollama beenden. Bleiben der empfangene Text und die Quellen mit einer verständlichen Abbruchwarnung erhalten, auch nach erneutem Öffnen des Chats? Ollama danach wieder starten.
 - [ ] Unter einer fertigen Antwort **Als Notiz speichern**: Modul und Namen wählen. Steht im Namensfeld „Chatnotiz …“ statt einer Modulnummer?
 - [ ] Öffnet sich die Notiz zum Bearbeiten? Sind Frage, Antwort, Formeln, Quellen mit Seiten/Folien und der Hinweis **KI-generiert** erhalten?
@@ -73,7 +74,7 @@ Notiere dir zuerst: **Rechner** (z. B. MacBook Air M2, 16 GB / Windows-Laptop mi
 - [ ] **Dateien → Mitschreiben** mit Folien daneben: ein paar Stichpunkte, **fett**, eine Überschrift, **Folie**. Hinausklicken: sieht es gut aus? Klick auf „Folie …“: springen die Folien dorthin? **Fertig**: ist die Datei unter „Notizen“, und findet der Chat danach den Inhalt?
 
 ## 5. Rest
-- [ ] **Einstellungen → Verbindung testen**: Was steht da?
+- [ ] **Einstellungen → Modelle → Status**: Was steht da?
 - [ ] Nur mit Testdaten: Eine fremde Modell-Adresse wie `http://192.0.2.1:11434` eingeben und speichern. Wird sie mit einem verständlichen Hinweis abgelehnt, und bleibt die bisherige Einstellung erhalten? Danach eine lokale Adresse verwenden.
 - [ ] Beim Einrichten: Fragt Vivi verständlich, ob sie anonym mitzählen darf? **Einstellungen → Datenschutz → Was wird gesendet?**: Steht dort irgendetwas, das nach deinen Unterlagen oder deinem Namen aussieht? (Sollte nie.)
 - [ ] Unter einer Chat-Antwort 👍 oder 👎 (mit Grund) drücken: Kommt „Danke!“?

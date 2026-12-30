@@ -1,10 +1,13 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import { api, copyText, descendants, effectiveShare, modelLabel, rawApiUrl, send, type Folder, type Memory, type Settings, type TrackedEvent, type Tree } from './api'
 import { UpdateSettings } from './Updates'
-import { useDialog } from './Dialog'
-import { button, moodleResult, type MoodleResult } from './Files'
+import { useUndo } from './Undo'
+import { Modal, useDialog } from './Dialog'
+import { Icon } from './Icon'
+import { moodleResult, type MoodleResult } from './Files'
 import { StatsInfo } from './Onboarding'
 import { preview, SOUNDS } from './reward'
+import { button, Choice, field, navRow, PageHeader, primary } from './ui'
 
 /** Einstellungen mit Seitenleiste (FEL-182, Prototyp prototypes/einstellungen-v3.html). */
 export type SettingsSection = 'allgemein' | 'erinnerungen' | 'modelle' | 'verbindungen' | 'freigaben' | 'toene' | 'daten' | 'updates'
@@ -23,78 +26,92 @@ type Problem = { title: string; help: string }
 type CliState = { installed: boolean; logged_in: boolean }
 type Connections = { claude: CliState; gemini: CliState; chatgpt: CliState; exa: boolean; groq: boolean; moodle: boolean }
 type Props = {
-  tree: Tree; settings: Settings; busy: boolean; onSaved: (s: Settings) => void; reloadTree: () => void; onTour: () => void
+  tree: Tree; settings: Settings; busy: boolean; problem: string | null; onSaved: (s: Settings) => void; reloadTree: () => void; onTour: () => void
   section: SettingsSection; setSection: (s: SettingsSection) => void
 }
 
-const field = 'rounded-md border border-gray-300 bg-white px-3 py-1.5 focus:outline-2 focus:outline-blue-500'
-const primary = 'rounded-full bg-blue-600 px-4 py-1.5 font-medium text-white hover:bg-blue-700 disabled:opacity-50'
 
-export function SettingsPage({ tree, settings, busy, onSaved, reloadTree, onTour, section, setSection }: Props) {
+/** Speichert sofort; scheitert es, steht der Grund oben auf der Seite und die Steuerung zeigt weiter den gespeicherten Stand. */
+type Save = (changes: Partial<Settings>) => Promise<void>
+/** Jede andere Aktion, deren Fehler oben auf der Seite stehen soll. */
+type Attempt = (action: Promise<unknown>) => Promise<void>
+
+export function SettingsPage({ tree, settings, busy, problem, onSaved, reloadTree, onTour, section, setSection }: Props) {
   const { ask, dialog } = useDialog()
   const modules = tree.folders.filter((f) => f.parent_id === null && f.id !== tree.inbox)
   const visible = SECTIONS.filter(([id]) => (id !== 'updates' || settings.updates_managed) && (id !== 'freigaben' || modules.length > 0))
   const current = visible.some(([id]) => id === section) ? section : 'allgemein'
+  const [error, setError] = useState<string | null>(null)
+  const attempt: Attempt = (action) => action.then(() => setError(null), (e) => setError((e as Error).message))
+  const save: Save = (changes) => attempt(send<Settings>('PUT', '/settings', changes).then(onSaved, (e) => { throw new Error(`Nicht gespeichert: ${e.message}`) }))
 
   return (
-    <div className="flex gap-10 pb-12">
+    <div className="pb-12">
+      <PageHeader title="Einstellungen" />
+      <div className="flex gap-10">
       <nav aria-label="Einstellungen" className="w-48 shrink-0">
         {visible.map(([id, label]) => (
           <button
             key={id}
             data-tour={`settings-${id}`}
-            onClick={() => setSection(id)}
+            onClick={() => {
+              setSection(id)
+              setError(null)
+            }}
             aria-current={current === id ? 'page' : undefined}
-            className={`block w-full border-b border-dotted border-gray-300 px-3 py-2 text-left ${current === id ? 'border-l-2 border-l-blue-600 bg-blue-50 font-medium text-blue-700' : 'hover:bg-gray-100'}`}
+            className={navRow(current === id)}
           >
             {label}
           </button>
         ))}
       </nav>
-      <div className="min-w-0 max-w-3xl flex-1">
-        <h2 className="mb-6 text-3xl font-light tracking-[-0.04em]">{SECTIONS.find(([id]) => id === current)![1]}</h2>
-        {current === 'allgemein' && <General settings={settings} onSaved={onSaved} onTour={onTour} />}
-        {current === 'erinnerungen' && <Memories settings={settings} onSaved={onSaved} modules={modules} ask={ask} />}
-        {current === 'modelle' && <Models settings={settings} onSaved={onSaved} modules={modules} reloadTree={reloadTree} ask={ask} />}
+      <section aria-label={SECTIONS.find(([id]) => id === current)![1]} className="min-w-0 max-w-3xl flex-1">
+        {error && (
+          <p role="alert" className="sticky top-0 z-10 mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-red-800">{error}</p>
+        )}
+        {current === 'allgemein' && <General settings={settings} save={save} attempt={attempt} onSaved={onSaved} onTour={onTour} />}
+        {current === 'erinnerungen' && <Memories settings={settings} save={save} attempt={attempt} modules={modules} ask={ask} />}
+        {current === 'modelle' && <Models settings={settings} save={save} attempt={attempt} problem={problem} onSaved={onSaved} modules={modules} reloadTree={reloadTree} ask={ask} />}
         {current === 'verbindungen' && <ConnectionsPage tree={tree} reloadTree={reloadTree} settings={settings} onSaved={onSaved} toShares={() => setSection('freigaben')} />}
-        {current === 'freigaben' && <Shares tree={tree} anbieter={settings.anbieter} ask={ask} reloadTree={reloadTree} />}
+        {current === 'freigaben' && <Shares tree={tree} anbieter={settings.anbieter} attempt={attempt} ask={ask} reloadTree={reloadTree} />}
         {current === 'toene' && (
           <Group>
-            <Row label="Ton bei richtigen Antworten">
-              <select className={field} value={settings.sound} onChange={(e) => send<Settings>('PUT', '/settings', { sound: e.target.value }).then(onSaved)}>
+            <Row label="Ton bei richtigen Antworten" id="ton">
+              <select id="ton" className={field} value={settings.sound} onChange={(e) => save({ sound: e.target.value as Settings['sound'] })}>
                 {SOUNDS.map(([sound, label]) => <option key={sound} value={sound}>{label}</option>)}
               </select>
               <button className={button} onClick={() => preview(settings.sound)}>Anhören</button>
             </Row>
           </Group>
         )}
-        {current === 'daten' && <Privacy settings={settings} onSaved={onSaved} />}
-        {current === 'updates' && <Group><div className="space-y-3 p-4"><UpdateSettings settings={settings} onSaved={onSaved} busy={busy} /></div></Group>}
+        {current === 'daten' && <Privacy settings={settings} save={save} />}
+        {current === 'updates' && <Group><div className="space-y-3 p-4"><UpdateSettings settings={settings} save={save} busy={busy} /></div></Group>}
+      </section>
       </div>
       {dialog}
     </div>
   )
 }
 
-function General({ settings, onSaved, onTour }: { settings: Settings; onSaved: (s: Settings) => void; onTour: () => void }) {
+function General({ settings, save, attempt, onSaved, onTour }: { settings: Settings; save: Save; attempt: Attempt; onSaved: (s: Settings) => void; onTour: () => void }) {
   const [name, setName] = useState(settings.user_name)
-  const saveName = () => name.trim() && name.trim() !== settings.user_name && send<Settings>('PUT', '/settings', { user_name: name.trim() }).then(onSaved)
+  const saveName = () => name.trim() && name.trim() !== settings.user_name && save({ user_name: name.trim() })
   return (
     <Group>
-      <Row label="Name">
-        <input className={field} maxLength={40} value={name} placeholder="Dein Name" onChange={(e) => setName(e.target.value)} onBlur={saveName}
+      <Row label="Name" id="name">
+        <input id="name" className={field} maxLength={40} value={name} placeholder="Dein Name" onChange={(e) => setName(e.target.value)} onBlur={saveName}
           onKeyDown={(e) => e.key === 'Enter' && saveName()} />
       </Row>
       <Row label="Darstellung">
-        <Seg value={settings.theme} options={[['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']]}
-          onChange={(theme) => send<Settings>('PUT', '/settings', { theme }).then(onSaved)} />
+        <Choice label="Darstellung" value={settings.theme} options={[['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']]}
+          onChange={(theme) => save({ theme })} />
       </Row>
       <AnswerStyle settings={settings} onSaved={onSaved} />
       <Row label="Einrichtung und Rundgang">
         <button className={button} onClick={onTour}>Noch einmal zeigen</button>
       </Row>
       <Row label="Problem melden" hint="Systeminfos und Protokoll zum Weitergeben">
-        <ProblemReport />
+        <ProblemReport attempt={attempt} />
       </Row>
     </Group>
   )
@@ -114,7 +131,7 @@ function AnswerStyle({ settings, onSaved }: { settings: Settings; onSaved: (s: S
         placeholder="Zum Beispiel: Erklär es einfach und gib mir am Ende eine Eselsbrücke." onChange={(e) => setText(e.target.value)} />
       <div className="flex flex-wrap items-center gap-3">
         <p id="answer-style-hint" className="min-w-40 flex-1 text-sm text-gray-500">
-          Gilt für alle Chats, auch mit Claude, Gemini und ChatGPT. Belege bleiben immer. {text.length} von 300 Zeichen
+          Gilt für alle Chats, auch mit Claude, Gemini und ChatGPT. Quellen bleiben immer. {text.length} von 300 Zeichen
         </p>
         <button className={button} disabled={!changed} onClick={save}>{changed ? 'Speichern' : 'Gespeichert'}</button>
       </div>
@@ -124,10 +141,10 @@ function AnswerStyle({ settings, onSaved }: { settings: Settings; onSaved: (s: S
 }
 
 /** FEL-126: Vivi stellt den Text zusammen, verschickt aber nichts; sie sieht ihn vorher und kann ihn kürzen. */
-function ProblemReport() {
+function ProblemReport({ attempt }: { attempt: Attempt }) {
   const [text, setText] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
-  const open = () => api<{ text: string }>('/report').then((r) => { setText(r.text); setCopied(false) })
+  const open = () => attempt(api<{ text: string }>('/report').then((r) => { setText(r.text); setCopied(false) }))
   const save = () => {
     const link = document.createElement('a')
     link.href = URL.createObjectURL(new Blob([text ?? ''], { type: 'text/plain' }))
@@ -139,39 +156,48 @@ function ProblemReport() {
     <>
       <button className={button} onClick={open}>Bericht erstellen</button>
       {text !== null && (
-        <div role="dialog" aria-modal="true" aria-label="Problem melden" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="flex max-h-[85vh] w-full max-w-2xl flex-col gap-3 rounded-lg bg-white p-6 shadow-xl">
-            <p className="text-xl">Problem melden</p>
+        <Modal label="Problem melden" onClose={() => setText(null)}>
+          <div className="flex max-h-[85vh] w-[42rem] max-w-full flex-col gap-3 p-6">
+            <h2 className="text-lg font-semibold">Problem melden</h2>
             <p className="text-sm text-gray-600">Enthält Datei- und Ordnernamen aus dem Protokoll. Lösch, was nicht raus soll, und schick den Text per Nachricht oder Mail.</p>
-            <textarea aria-label="Bericht" className="min-h-72 flex-1 rounded-md border border-gray-300 p-3 font-mono text-xs" value={text} onChange={(e) => setText(e.target.value)} />
+            <textarea data-autofocus aria-label="Bericht" className="min-h-72 flex-1 rounded-md border border-gray-400 p-3 font-mono text-xs" value={text} onChange={(e) => setText(e.target.value)} />
             <div className="flex flex-wrap gap-2">
               <button className={primary} onClick={() => copyText(text).then(() => setCopied(true))}>{copied ? 'Kopiert' : 'Kopieren'}</button>
               <button className={button} onClick={save}>Als Datei sichern</button>
               <button className={`${button} ml-auto`} onClick={() => setText(null)}>Schließen</button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
     </>
   )
 }
 
-function Models({ settings, onSaved, modules, reloadTree, ask }: {
-  settings: Settings; onSaved: (s: Settings) => void; modules: Folder[]; reloadTree: () => void; ask: ReturnType<typeof useDialog>['ask']
+function Models({ settings, save, attempt, problem, onSaved, modules, reloadTree, ask }: {
+  settings: Settings; save: Save; attempt: Attempt; problem: string | null; onSaved: (s: Settings) => void; modules: Folder[]; reloadTree: () => void; ask: ReturnType<typeof useDialog>['ask']
 }) {
   const [form, setForm] = useState({ ...settings, openai_api_key: '' })
-  const [models, setModels] = useState<string[] | string>([]) // string = warum es keine Liste gibt
+  const [models, setModels] = useState<string[]>([]) // leer auch, wenn der Modell-Server nicht läuft; das steht dann unter „Status“
   const [problems, setProblems] = useState<Problem[] | null>(null)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
   const set = (changes: Partial<typeof form>) => setForm((f) => ({ ...f, ...changes }))
-  const loadModels = () => api<string[]>('/models').then(setModels).catch((e) => setModels(e.message))
+  const loadModels = () => api<string[]>('/models').then(setModels, () => setModels([]))
   useEffect(() => {
     loadModels()
   }, [])
-  const modelList = Array.isArray(models) ? models : []
+  const check = () => {
+    setProblems(null)
+    send<{ problems: Problem[] }>('POST', '/settings/check')
+      .then((r) => setProblems(r.problems), (e) => setProblems([{ title: 'Das Prüfen hat nicht geklappt', help: e.message }]))
+  }
+  // Prüft von selbst: beim Öffnen (auch über „Prüfen“ im Hinweis oben), nach jeder Änderung und wenn sich das Hindernis ändert
+  const own = modules.map((m) => m.chat_model).join()
+  useEffect(() => {
+    check()
+  }, [problem, own, settings.chat_model, settings.cards_model, settings.embed_model, settings.provider, settings.ollama_url, settings.openai_url])
   const hasFaecher = Object.keys(settings.faecher ?? {}).length > 0
 
-  async function save() {
+  async function saveServer() {
     setMessage(null)
     const reindex = form.embed_model !== settings.embed_model
     if (reindex && (await ask({
@@ -185,8 +211,6 @@ function Models({ settings, onSaved, modules, reloadTree, ask }: {
         provider: rest.provider,
         ollama_url: rest.ollama_url,
         ...(rest.provider === 'openai' ? { openai_url: rest.openai_url } : {}),
-        chat_model: rest.chat_model,
-        cards_model: rest.cards_model,
         embed_model: rest.embed_model,
         temperature: rest.temperature,
         num_ctx: rest.num_ctx,
@@ -201,30 +225,35 @@ function Models({ settings, onSaved, modules, reloadTree, ask }: {
     }
   }
 
-  const modelSelect = (value: string, onChange: (v: string) => void, label: string) =>
-    modelList.length ? (
-      <select aria-label={label} className={field} value={value} onChange={(e) => onChange(e.target.value)}>
-        {!modelList.includes(value) && <option value={value}>{value || 'Bitte wählen …'}</option>}
-        {modelList.map((m) => <option key={m} value={m}>{modelLabel(settings, m)}</option>)}
+  const modelSelect = (key: 'chat_model' | 'cards_model', label: string) => {
+    const value = settings[key]
+    return models.length ? (
+      <select aria-label={label} className={field} value={value} onChange={(e) => save({ [key]: e.target.value })}>
+        {!models.includes(value) && <option value={value}>{value || 'Bitte wählen …'}</option>}
+        {models.map((m) => <option key={m} value={m}>{modelLabel(settings, m)}</option>)}
       </select>
-    ) : (
-      <input aria-label={label} className={field} value={value} onChange={(e) => onChange(e.target.value)} />
-    )
+    ) : <span title="Zur Auswahl muss der Modell-Server laufen">{modelLabel(settings, value) || 'Keins gewählt'}</span>
+  }
 
   return (
     <>
       <Group>
-        <Row label="Chat">{modelSelect(form.chat_model, (v) => set({ chat_model: v }), 'Chat-Modell')}</Row>
-        <Row label="Karteikarten, Glossar, Abfragen">{modelSelect(form.cards_model, (v) => set({ cards_model: v }), 'Lernmodell')}</Row>
-        <Row label="Schnellmodus" hint="3 statt 5 Quellen, kürzere Antworten">
-          <Toggle label="Schnellmodus" on={settings.fast_mode} onChange={(fast_mode) => send<Settings>('PUT', '/settings', { fast_mode }).then(onSaved)} />
+        <Row label="Chat">{modelSelect('chat_model', 'Chat-Modell')}</Row>
+        <Row label="Karteikarten, Glossar, Abfragen">{modelSelect('cards_model', 'Lernmodell')}</Row>
+        <Row label="Schnell" hint="3 statt 5 Stellen, kürzere Antworten">
+          <Toggle label="Schnell" on={settings.fast_mode} onChange={(fast_mode) => save({ fast_mode })} />
         </Row>
         <Row label="Status">
-          {problems && <span className={problems.length ? 'text-amber-800' : 'text-green-700'}>{problems.length ? `${problems.length} Problem${problems.length > 1 ? 'e' : ''}` : 'Alles bereit'}</span>}
-          <button className={button} onClick={async () => setProblems((await send<{ problems: Problem[] }>('POST', '/settings/check')).problems)}>Prüfen</button>
+          <span role="status" className={!problems ? 'text-gray-600' : problems.length ? 'text-amber-900' : 'text-green-700'}>
+            {!problems ? 'prüfe …' : problems.length ? `${problems.length} Problem${problems.length > 1 ? 'e' : ''}` : 'Alles bereit'}
+          </span>
+          <button className={button} onClick={() => {
+            loadModels()
+            check()
+          }}>Noch einmal prüfen</button>
         </Row>
         {problems && problems.length > 0 && (
-          <div role="status" className="space-y-2 border-t border-dotted border-gray-300 px-4 py-3">
+          <div className="space-y-2 px-4 py-3">
             {problems.map((p) => <p key={p.title}><span className="font-medium">{p.title}</span><span className="block text-sm text-gray-600">{p.help}</span></p>)}
           </div>
         )}
@@ -238,15 +267,15 @@ function Models({ settings, onSaved, modules, reloadTree, ask }: {
                 aria-label={`Modell für ${m.name}`}
                 className={field}
                 value={m.chat_model ?? ''}
-                onChange={(e) => send('PATCH', `/folders/${m.id}`, { chat_model: e.target.value || null }).then(reloadTree)}
+                onChange={(e) => attempt(send('PATCH', `/folders/${m.id}`, { chat_model: e.target.value || null }).then(reloadTree))}
               >
                 <option value="">{m.fach && settings.faecher[m.fach] ? `${settings.faecher[m.fach]}-Modell` : 'wie oben'}</option>
-                {m.chat_model && !modelList.includes(m.chat_model) && <option value={m.chat_model}>{modelLabel(settings, m.chat_model)} (fehlt)</option>}
-                {modelList.map((model) => <option key={model} value={model}>{modelLabel(settings, model)}</option>)}
+                {m.chat_model && !models.includes(m.chat_model) && <option value={m.chat_model}>{modelLabel(settings, m.chat_model)} (fehlt)</option>}
+                {models.map((model) => <option key={model} value={model}>{modelLabel(settings, model)}</option>)}
               </select>
               {hasFaecher && (
                 <select aria-label={`Fach für ${m.name}`} className={field} value={m.fach ?? ''}
-                  onChange={(e) => send('PATCH', `/folders/${m.id}`, { fach: e.target.value || null }).then(reloadTree)}>
+                  onChange={(e) => attempt(send('PATCH', `/folders/${m.id}`, { fach: e.target.value || null }).then(reloadTree))}>
                   <option value="">Kein Fach</option>
                   {Object.entries(settings.faecher).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
                 </select>
@@ -259,53 +288,50 @@ function Models({ settings, onSaved, modules, reloadTree, ask }: {
       <Group>
         <details className="px-4 pb-2">
           <summary className="cursor-pointer py-3 text-gray-600">Erweitert</summary>
-          <Row label="Modell-Server">
-            <select className={field} value={form.provider} onChange={(e) => set({ provider: e.target.value as Settings['provider'] })}>
+          <Row label="Modell-Server" id="server">
+            <select id="server" className={field} value={form.provider} onChange={(e) => set({ provider: e.target.value as Settings['provider'] })}>
               <option value="ollama">Ollama</option>
               <option value="openai">OpenAI-kompatibel (lokal)</option>
             </select>
           </Row>
-          <Row label="Ollama-Adresse"><input className={field} value={form.ollama_url} onChange={(e) => set({ ollama_url: e.target.value })} /></Row>
+          <Row label="Ollama-Adresse" id="ollama"><input id="ollama" className={field} value={form.ollama_url} onChange={(e) => set({ ollama_url: e.target.value })} /></Row>
           {form.provider === 'openai' && (
             <>
-              <Row label="Server-Adresse" hint="nur 127.0.0.1, localhost oder [::1]"><input className={field} value={form.openai_url} onChange={(e) => set({ openai_url: e.target.value })} /></Row>
-              <Row label="API-Schlüssel">
-                <input type="password" className={field} value={form.openai_api_key} placeholder={settings.openai_api_key_set ? 'gespeichert' : ''}
+              <Row label="Server-Adresse" hint="nur 127.0.0.1, localhost oder [::1]" id="openai"><input id="openai" className={field} value={form.openai_url} onChange={(e) => set({ openai_url: e.target.value })} /></Row>
+              <Row label="API-Schlüssel" id="openai-key">
+                <input id="openai-key" type="password" className={field} value={form.openai_api_key} placeholder={settings.openai_api_key_set ? 'gespeichert' : ''}
                   onChange={(e) => set({ openai_api_key: e.target.value })} />
               </Row>
             </>
           )}
-          <Row label="Suchmodell" hint="Wechsel liest alles neu ein"><input className={field} value={form.embed_model} onChange={(e) => set({ embed_model: e.target.value })} /></Row>
-          <Row label={`Kreativität ${form.temperature.toFixed(1).replace('.', ',')}`}>
-            <input type="range" min={0} max={1} step={0.1} value={form.temperature} onChange={(e) => set({ temperature: Number(e.target.value) })} />
+          <Row label="Suchmodell" hint="Wechsel liest alles neu ein" id="suchmodell"><input id="suchmodell" className={field} value={form.embed_model} onChange={(e) => set({ embed_model: e.target.value })} /></Row>
+          <Row label={`Kreativität ${form.temperature.toFixed(1).replace('.', ',')}`} id="kreativ">
+            <input id="kreativ" className="h-6" type="range" min={0} max={1} step={0.1} value={form.temperature} onChange={(e) => set({ temperature: Number(e.target.value) })} />
           </Row>
-          <Row label="Kontextlänge">
-            <select className={field} value={form.num_ctx} onChange={(e) => set({ num_ctx: Number(e.target.value) })}>
+          <Row label="Kontextlänge" id="kontext">
+            <select id="kontext" className={field} value={form.num_ctx} onChange={(e) => set({ num_ctx: Number(e.target.value) })}>
               {[4096, 8192, 16384, 32768].map((n) => <option key={n} value={n}>{n.toLocaleString('de-DE')} Tokens</option>)}
             </select>
           </Row>
+          <div className="flex flex-wrap items-center gap-3 px-4 py-3">
+            <button onClick={saveServer} className={primary}>Speichern</button>
+            {message && <span role="status" className={message.ok ? 'text-green-700' : 'text-red-700'}>{message.text}</span>}
+          </div>
         </details>
       </Group>
-
-      <div className="flex items-center gap-3">
-        <button onClick={save} className={primary}>Speichern</button>
-        {message && <span role="status" className={message.ok ? 'text-green-700' : 'text-red-700'}>{message.text}</span>}
-        {typeof models === 'string' && <span className="text-sm text-gray-600">{models}</span>}
-      </div>
     </>
   )
 }
 
 /** Verbindungen wie Integrationsseiten: Raster nach Status, Details in einer Schublade (FEL-184). */
-type Tile = { id: string; mark: string; color: string; name: string; meta: string; cat: 'ki' | 'suche' | 'audio' | 'uni'; soon?: boolean }
+type Tile = { id: string; mark: string; color: string; name: string; meta: string; cat: 'ki' | 'suche' | 'audio' | 'uni' }
 const TILES: Tile[] = [
-  { id: 'claude', mark: 'Cl', color: '#c96442', name: 'Claude', meta: 'Anthropic · USA', cat: 'ki' },
+  { id: 'claude', mark: 'Cl', color: '#b35231', name: 'Claude', meta: 'Anthropic · USA', cat: 'ki' },
   { id: 'exa', mark: 'Ex', color: '#1f1f1f', name: 'Internetsuche', meta: 'Exa · USA', cat: 'suche' },
-  { id: 'moodle', mark: 'Mo', color: '#f98012', name: 'Moodle', meta: 'Deine Uni', cat: 'uni' },
-  { id: 'groq', mark: 'Gq', color: '#f55036', name: 'Groq', meta: 'Aufnahmen · USA', cat: 'audio' },
-  { id: 'mistral', mark: 'Mi', color: '#fa7a1e', name: 'Mistral', meta: 'EU', cat: 'ki', soon: true },
-  { id: 'chatgpt', mark: 'Gp', color: '#10a37f', name: 'ChatGPT', meta: 'OpenAI · USA', cat: 'ki' },
-  { id: 'gemini', mark: 'Ge', color: '#4b7bec', name: 'Gemini', meta: 'Google · USA', cat: 'ki' },
+  { id: 'moodle', mark: 'Mo', color: '#b85500', name: 'Moodle', meta: 'Deine Uni', cat: 'uni' },
+  { id: 'groq', mark: 'Gq', color: '#cf3a20', name: 'Groq', meta: 'Aufnahmen · USA', cat: 'audio' },
+  { id: 'chatgpt', mark: 'Gp', color: '#0b7d61', name: 'ChatGPT', meta: 'OpenAI · USA', cat: 'ki' },
+  { id: 'gemini', mark: 'Ge', color: '#3767dc', name: 'Gemini', meta: 'Google · USA', cat: 'ki' },
 ]
 const CATS = [['alle', 'Alle'], ['ki', 'KI-Modelle'], ['suche', 'Suche'], ['audio', 'Aufnahmen'], ['uni', 'Uni']] as const
 
@@ -313,10 +339,11 @@ function ConnectionsPage({ tree, reloadTree, settings, onSaved, toShares }: {
   tree: Tree; reloadTree: () => void; settings: Settings; onSaved: (s: Settings) => void; toShares: () => void
 }) {
   const [conns, setConns] = useState<Connections | null>(null)
+  const [failed, setFailed] = useState(false)
   const [open, setOpen] = useState<string | null>(null)
   const [query, setQuery] = useState('')
-  const [cat, setCat] = useState<string>('alle')
-  const load = () => api<Connections>('/connections').then(setConns).catch(() => {})
+  const [cat, setCat] = useState<(typeof CATS)[number][0]>('alle')
+  const load = () => api<Connections>('/connections').then(setConns).catch(() => setFailed(true))
   useEffect(() => {
     load()
   }, [settings.exa_api_key_set, settings.groq_api_key_set])
@@ -324,37 +351,35 @@ function ConnectionsPage({ tree, reloadTree, settings, onSaved, toShares }: {
   const connected = (id: string) => (id in CLI_STEPS ? !!conns?.[id as keyof typeof CLI_STEPS].logged_in : id === 'exa' ? settings.exa_api_key_set : id === 'groq' ? settings.groq_api_key_set : id === 'moodle' ? settings.moodle_connected : false)
   const shown = TILES.filter((t) => (cat === 'alle' || t.cat === cat) && `${t.name} ${t.meta}`.toLowerCase().includes(query.toLowerCase()))
   const groups: [string, Tile[]][] = [
-    ['Verbunden', shown.filter((t) => !t.soon && connected(t.id))],
-    ['Verfügbar', shown.filter((t) => !t.soon && !connected(t.id))],
-    ['Bald', shown.filter((t) => t.soon)],
+    ['Verbunden', shown.filter((t) => connected(t.id))],
+    ['Verfügbar', shown.filter((t) => !connected(t.id))],
   ]
+  const close = () => {
+    setOpen(null)
+    setTimeout(() => document.getElementById(`tile-${open}`)?.focus()) // die Kachel kann inzwischen in „Verbunden“ gerutscht sein
+  }
   const tile = open ? TILES.find((t) => t.id === open)! : null
 
   return (
     <>
       <div className="mb-6 flex flex-wrap items-center gap-2">
-        <input className={`${field} w-56`} placeholder="Suchen" value={query} onChange={(e) => setQuery(e.target.value)} />
-        {CATS.map(([id, label]) => (
-          <button key={id} onClick={() => setCat(id)}
-            className={`rounded-full border px-3 py-1 text-sm ${cat === id ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-300 bg-white hover:bg-gray-100'}`}>
-            {label}
-          </button>
-        ))}
+        <input type="search" aria-label="Verbindungen durchsuchen" className={`${field} w-56`} placeholder="Suchen" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <Choice label="Kategorie" value={cat} options={CATS} onChange={setCat} />
       </div>
       {groups.filter(([, tiles]) => tiles.length).map(([title, tiles]) => (
         <section key={title} className="mb-6">
-          <p className="smallcaps mb-2 text-gray-500">{title}</p>
+          <h2 className="smallcaps mb-2 text-gray-500">{title}</h2>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3">
             {tiles.map((t) => (
-              <button key={t.id} disabled={t.soon} onClick={() => setOpen(t.id)}
-                className="flex flex-col gap-3 rounded-md bg-white p-3.5 text-left shadow-sm hover:ring-1 hover:ring-blue-600 disabled:cursor-default disabled:opacity-55 disabled:hover:ring-0">
+              <button key={t.id} id={`tile-${t.id}`} onClick={() => setOpen(t.id)}
+                className="flex flex-col gap-3 rounded-md bg-white p-3.5 text-left shadow-sm hover:ring-1 hover:ring-blue-600">
                 <span className="flex items-center gap-2.5">
                   <Mark tile={t} />
                   <span><span className="block font-medium">{t.name}</span><span className="smallcaps text-gray-500">{t.meta}</span></span>
                 </span>
                 <span className={`smallcaps flex items-center gap-1.5 ${connected(t.id) ? 'text-green-700' : 'text-gray-500'}`}>
-                  <span className={`h-1.5 w-1.5 rounded-full ${t.soon ? 'border border-current' : 'bg-current'}`} />
-                  {t.soon ? 'Bald' : connected(t.id) ? 'Verbunden' : 'Verbinden'}
+                  <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                  {connected(t.id) ? 'Verbunden' : t.id in CLI_STEPS && !conns && !failed ? 'prüfe …' : 'Verbinden'}
                 </span>
               </button>
             ))}
@@ -363,13 +388,12 @@ function ConnectionsPage({ tree, reloadTree, settings, onSaved, toShares }: {
       ))}
 
       {tile && (
-        <>
-          <div className="fixed inset-0 z-40 bg-black/15" onClick={() => setOpen(null)} />
-          <aside role="dialog" aria-label={tile.name} className="fixed inset-y-0 right-0 z-50 w-[420px] overflow-auto bg-white p-6 shadow-xl">
+        <Modal label={tile.name} outside onClose={close} className="mr-0 h-dvh max-h-none w-[420px] overflow-auto border-l border-gray-300 bg-white shadow-xl">
+          <div className="min-h-full p-6">
             <div className="mb-5 flex items-center gap-3">
               <Mark tile={tile} />
-              <div><p className="text-xl">{tile.name}</p><p className="smallcaps text-gray-500">{tile.meta}</p></div>
-              <button className={`${button} ml-auto`} onClick={() => setOpen(null)}>Schließen</button>
+              <div><h2 className="text-xl">{tile.name}</h2><p className="smallcaps text-gray-500">{tile.meta}</p></div>
+              <button data-autofocus className={`${button} ml-auto`} onClick={close}>Schließen</button>
             </div>
             {tile.id in CLI_STEPS && conns && <CliSteps id={tile.id as keyof typeof CLI_STEPS} state={conns[tile.id as keyof typeof CLI_STEPS]} reload={load} toShares={toShares} />}
             {tile.id === 'exa' && (
@@ -387,15 +411,15 @@ function ConnectionsPage({ tree, reloadTree, settings, onSaved, toShares }: {
                 <p className="border-t border-dotted border-gray-300 pt-3 text-sm text-gray-600">Sendet: nur Aufnahmen, die du einzeln dafür auswählst. Vorlesungen nie.</p>
               </div>
             )}
-          </aside>
-        </>
+          </div>
+        </Modal>
       )}
     </>
   )
 }
 
 function Mark({ tile }: { tile: Tile }) {
-  return <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-sm font-bold text-white" style={{ background: tile.color }}>{tile.mark}</span>
+  return <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-sm font-bold text-[#fff] ring-1 ring-gray-300" style={{ background: tile.color }}>{tile.mark}</span>
 }
 
 type Course = { id: number; name: string; module_id: number | null }
@@ -454,7 +478,7 @@ function MoodleSteps({ tree, reloadTree, settings, onSaved }: { tree: Tree; relo
           <li>
             Adresse deines Uni-Moodle:
             <div className="mt-1.5 flex gap-2">
-              <input className={`${field} min-w-0 flex-1`} placeholder="moodle.univie.ac.at" value={url} onChange={(e) => setUrl(e.target.value)} />
+              <input className={`${field} min-w-0 flex-1`} aria-label="Adresse deines Uni-Moodle" placeholder="moodle.univie.ac.at" value={url} onChange={(e) => setUrl(e.target.value)} />
               <button className={primary} disabled={!url.trim()} onClick={start}>Anmelden</button>
             </div>
           </li>
@@ -483,7 +507,7 @@ function MoodleSteps({ tree, reloadTree, settings, onSaved }: { tree: Tree; relo
           {courses?.map((c) => (
             <li key={c.id} className="grid gap-1">
               <span className="text-sm">{c.name}</span>
-              <select className={field} value={c.module_id ?? ''} onChange={(e) => assign(c, e.target.value)}>
+              <select aria-label={`Modul für ${c.name}`} className={field} value={c.module_id ?? ''} onChange={(e) => assign(c, e.target.value)}>
                 <option value="">Nicht abrufen</option>
                 {modules.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
                 <option value="neu">Neues Modul „{c.name}“</option>
@@ -540,7 +564,7 @@ function CliSteps({ id, state, reload, toShares }: { id: keyof typeof CLI_STEPS;
         {steps.map(([title, body], i) => (
           <li key={title} className="grid grid-cols-[28px_1fr] gap-2.5">
             <span className={`grid h-6 w-6 place-items-center rounded-full border text-xs ${i < step ? 'border-green-700 bg-green-700 text-white' : i === step ? 'border-blue-600 bg-blue-600 text-white' : 'border-gray-300'}`}>
-              {i < step ? '✓' : i + 1}
+              {i < step ? <Icon name="check" scale={1} /> : i + 1}
             </span>
             <div><p className="font-medium">{title}</p>{i === step && body}</div>
           </li>
@@ -553,11 +577,12 @@ function CliSteps({ id, state, reload, toShares }: { id: keyof typeof CLI_STEPS;
 }
 
 /** Freigaben pro Anbieter (FEL-185): Modul an/aus, Unterordner erben oder weichen ab (folders.freigabe: null = wie darüber). */
-function Shares({ tree, anbieter, ask, reloadTree }: {
-  tree: Tree; anbieter: Record<string, string>; ask: ReturnType<typeof useDialog>['ask']; reloadTree: () => void
+function Shares({ tree, anbieter, attempt, ask, reloadTree }: {
+  tree: Tree; anbieter: Record<string, string>; attempt: Attempt; ask: ReturnType<typeof useDialog>['ask']; reloadTree: () => void
 }) {
   const [prov, setProv] = useState(Object.keys(anbieter)[0])
   const [openIds, setOpenIds] = useState<number[]>([])
+  const providers = Object.keys(anbieter).filter((k) => k !== 'mistral') // noch nicht verbindbar
   const folders = tree.folders.filter((f) => f.id !== tree.inbox)
   const modules = folders.filter((f) => f.parent_id === null).sort((a, b) => a.name.localeCompare(b.name, 'de'))
   const shared = (f: Folder) => effectiveShare(folders, f).includes(prov)
@@ -605,7 +630,7 @@ function Shares({ tree, anbieter, ask, reloadTree }: {
   return (
     <>
       <div className="mb-4 flex items-center gap-4">
-        <Seg value={prov} options={Object.keys(anbieter).map((k) => [k, name(k)])} onChange={setProv} />
+        <Choice label="Anbieter" value={prov} options={providers.map((k) => [k, name(k)])} onChange={setProv} />
         <span className="text-gray-600">{seen ? `${name(prov)} sieht ${seen} von ${all} Ordnern` : `${name(prov)} sieht nichts`}</span>
       </div>
       <Group>
@@ -617,12 +642,12 @@ function Shares({ tree, anbieter, ask, reloadTree }: {
           return (
             <div key={m.id} className="border-b border-dotted border-gray-300 last:border-0">
               <div className="flex items-center gap-2.5 px-4 py-2.5">
-                <button aria-label={open ? 'Zuklappen' : 'Aufklappen'} disabled={!subs.length}
-                  className={`w-5 text-gray-500 transition-transform disabled:opacity-0 ${open ? 'rotate-90' : ''}`}
-                  onClick={() => setOpenIds(open ? openIds.filter((id) => id !== m.id) : [...openIds, m.id])}>▸</button>
+                <button aria-label={`Ordner in „${m.name}“`} aria-expanded={open} disabled={!subs.length}
+                  className="grid size-6 place-items-center text-gray-500 disabled:opacity-0"
+                  onClick={() => setOpenIds(open ? openIds.filter((id) => id !== m.id) : [...openIds, m.id])}><Icon name={open ? 'chevronDown' : 'chevronRight'} scale={1} /></button>
                 <span className="font-medium">{m.name}</span>
                 {subs.length > 0 && <span className="smallcaps text-gray-500">{subs.filter(shared).length}/{subs.length}</span>}
-                <span className="ml-auto"><Toggle label={`${m.name} freigeben`} on={state === 'on'} part={state === 'part'} onChange={() => toggleModule(m)} /></span>
+                <span className="ml-auto flex"><Toggle label={`${m.name} freigeben`} on={state === 'on'} part={state === 'part'} onChange={() => attempt(toggleModule(m))} /></span>
               </div>
               {open && subs.map((f) => {
                 const depth = folders.filter((x) => descendants(folders, x.id).some((d) => d.id === f.id)).length
@@ -632,10 +657,10 @@ function Shares({ tree, anbieter, ask, reloadTree }: {
                     {f.freigabe !== null && (
                       <>
                         <span className="tag text-blue-700">abweichend</span>
-                        <button className="text-xs text-gray-500 underline" onClick={() => send('PATCH', `/folders/${f.id}`, { freigabe: null }).then(reloadTree)}>wie darüber</button>
+                        <button className="py-1 text-xs text-gray-600 underline" onClick={() => attempt(send('PATCH', `/folders/${f.id}`, { freigabe: null }).then(reloadTree))}>wie darüber</button>
                       </>
                     )}
-                    <span className="ml-auto"><Toggle label={`${f.name} freigeben`} on={shared(f)} onChange={() => toggleFolder(f)} /></span>
+                    <span className="ml-auto flex"><Toggle label={`${f.name} freigeben`} on={shared(f)} onChange={() => attempt(toggleFolder(f))} /></span>
                   </div>
                 )
               })}
@@ -674,7 +699,7 @@ function ApiKey({ name, isSet, placeholder, onSaved }: { name: 'groq_api_key' | 
   )
 }
 
-function Privacy({ settings, onSaved }: { settings: Settings; onSaved: (s: Settings) => void }) {
+function Privacy({ settings, save }: { settings: Settings; save: Save }) {
   const [events, setEvents] = useState<TrackedEvent[] | null>(null)
   useEffect(() => {
     api<TrackedEvent[]>('/events?limit=50').then(setEvents, () => setEvents([]))
@@ -684,7 +709,7 @@ function Privacy({ settings, onSaved }: { settings: Settings; onSaved: (s: Setti
     <>
       <Group title="Statistik">
         <Row label="Anonyme Nutzungsstatistik" hint="einmal am Tag an PostHog (EU), nur Zahlen und feste Werte">
-          <Toggle label="Anonyme Nutzungsstatistik" on={settings.telemetry === true} onChange={(telemetry) => send<Settings>('PUT', '/settings', { telemetry }).then(onSaved)} />
+          <Toggle label="Anonyme Nutzungsstatistik" on={settings.telemetry === true} onChange={(telemetry) => save({ telemetry })} />
         </Row>
         <details className="px-4 pb-3">
           <summary className="cursor-pointer py-2 text-gray-600">Was wird gesendet?</summary>
@@ -694,7 +719,7 @@ function Privacy({ settings, onSaved }: { settings: Settings; onSaved: (s: Setti
               {events.map((e, i) => (
                 <li key={i}>
                   <span className="text-gray-500">{time(e.ts)}</span> <span className="font-semibold">{e.name}</span> {JSON.stringify(e.props)}{' '}
-                  <span className="text-gray-500">{e.sent ? '✓ gesendet' : '· wartet'}</span>
+                  <span className="text-gray-500">{e.sent ? 'gesendet' : 'wartet'}</span>
                 </li>
               ))}
             </ul>
@@ -717,28 +742,26 @@ const KATEGORIEN: [Memory['kategorie'], string][] = [
 ]
 
 /** Erinnerungen (FEL-189): alles sichtbar, bearbeitbar, löschbar; Vivi gibt sie jedem Chat-Modell mit. */
-function Memories({ settings, onSaved, modules, ask }: {
-  settings: Settings; onSaved: (s: Settings) => void; modules: Folder[]; ask: ReturnType<typeof useDialog>['ask']
+function Memories({ settings, save, attempt, modules, ask }: {
+  settings: Settings; save: Save; attempt: Attempt; modules: Folder[]; ask: ReturnType<typeof useDialog>['ask']
 }) {
   const [items, setItems] = useState<Memory[]>([])
   const [text, setText] = useState('')
   const [editing, setEditing] = useState<{ id: number; text: string } | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const load = () => api<Memory[]>('/memories').then(setItems).catch((e) => setError(e.message))
+  const load = () => api<Memory[]>('/memories').then(setItems)
+  const { remove, bar } = useUndo()
   useEffect(() => {
-    load()
+    attempt(load())
   }, [])
-  const put = (changes: Partial<Settings>) => send<Settings>('PUT', '/settings', changes).then(onSaved)
-  const patch = (id: number, body: object) => send('PATCH', `/memories/${id}`, body).then(load).catch((e) => setError(e.message))
-  const add = () => text.trim() && send('POST', '/memories', { text: text.trim() }).then(() => { setText(''); load() }).catch((e) => setError(e.message))
+  const patch = (id: number, body: object) => attempt(send('PATCH', `/memories/${id}`, body).then(load))
+  const add = () => text.trim() && attempt(send('POST', '/memories', { text: text.trim() }).then(() => { setText(''); return load() }))
   const saveEdit = () => {
     if (editing && editing.text.trim()) patch(editing.id, { text: editing.text.trim() })
     setEditing(null)
   }
   async function forgetAll() {
     if ((await ask({ title: 'Alle Erinnerungen löschen?', message: 'Vivi vergisst alles, was sie sich über dich gemerkt hat. Das lässt sich nicht rückgängig machen.', confirm: 'Alle löschen', danger: true })) === null) return
-    await send('DELETE', '/memories')
-    load()
+    attempt(send('DELETE', '/memories').then(load))
   }
   const proposals = items.filter((m) => m.status === 'vorschlag')
 
@@ -746,15 +769,15 @@ function Memories({ settings, onSaved, modules, ask }: {
     <>
       <Group>
         <Row label="Erinnerungen benutzen" hint="Vivi gibt sie jedem Modell mit, lokal und in der Cloud">
-          <Toggle label="Erinnerungen benutzen" on={settings.memory} onChange={(memory) => put({ memory })} />
+          <Toggle label="Erinnerungen benutzen" on={settings.memory} onChange={(memory) => save({ memory })} />
         </Row>
         {settings.memory && <>
-          <Row label="Selbst merken" hint="Liest dafür nur deine eigenen Nachrichten, immer auf diesem Rechner">
-            <Seg value={settings.memory_auto} options={[['aus', 'Aus'], ['fragen', 'Erst fragen'], ['automatisch', 'Automatisch']]}
-              onChange={(memory_auto) => put({ memory_auto })} />
+          <Row label="Selbst merken" hint="Liest dafür nur deine eigenen Nachrichten, immer auf deinem Laptop">
+            <Choice label="Selbst merken" value={settings.memory_auto} options={[['aus', 'Aus'], ['fragen', 'Erst fragen'], ['automatisch', 'Automatisch']]}
+              onChange={(memory_auto) => save({ memory_auto })} />
           </Row>
           <Row label="Auch an Cloud-Modelle" hint="Claude, Gemini, ChatGPT; einzelne Erinnerungen kannst du auf „nur lokal“ stellen">
-            <Toggle label="Erinnerungen auch an Cloud-Modelle" on={settings.memory_cloud} onChange={(memory_cloud) => put({ memory_cloud })} />
+            <Toggle label="Erinnerungen auch an Cloud-Modelle" on={settings.memory_cloud} onChange={(memory_cloud) => save({ memory_cloud })} />
           </Row>
         </>}
       </Group>
@@ -764,14 +787,13 @@ function Memories({ settings, onSaved, modules, ask }: {
           aria-label="Neue Erinnerung" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
         <button className={primary} disabled={!text.trim()} onClick={add}>Merken</button>
       </div>
-      {error && <p className="mb-3 text-sm text-red-700">{error}</p>}
 
       {proposals.length > 0 && (
         <Group title="Vorschläge">
           {proposals.map((m) => (
             <Row key={m.id} label={m.text}>
               <button className={primary} onClick={() => patch(m.id, { status: 'aktiv' })}>Merken</button>
-              <button className={button} onClick={() => send('DELETE', `/memories/${m.id}`).then(load)}>Verwerfen</button>
+              <button className={button} onClick={() => attempt(remove(`/memories/${m.id}`, 'Vorschlag verworfen', load))}>Verwerfen</button>
             </Row>
           ))}
         </Group>
@@ -787,26 +809,32 @@ function Memories({ settings, onSaved, modules, ask }: {
                 {editing?.id === m.id ? (
                   <input autoFocus className={`${field} min-w-60 flex-1`} maxLength={300} value={editing.text} aria-label="Erinnerung bearbeiten"
                     onChange={(e) => setEditing({ id: m.id, text: e.target.value })} onBlur={saveEdit}
-                    onKeyDown={(e) => { if (e.key === 'Enter') saveEdit(); if (e.key === 'Escape') setEditing(null) }} />
+                    onKeyDown={(e) => {
+                      if (e.key !== 'Enter' && e.key !== 'Escape') return
+                      const row = e.currentTarget.parentElement
+                      if (e.key === 'Enter') saveEdit()
+                      else setEditing(null)
+                      setTimeout(() => row?.querySelector('button')?.focus())
+                    }} />
                 ) : (
                   <button className="min-w-60 flex-1 text-left" title="Klicken zum Bearbeiten" onClick={() => setEditing({ id: m.id, text: m.text })}>
                     {m.text}
                     {m.quelle === 'chat' && <span className="ml-2 text-xs text-gray-500">selbst gemerkt</span>}
                   </button>
                 )}
-                <select className="rounded-md border border-gray-300 bg-white px-2 py-1 text-sm" aria-label="Gilt für" value={m.module_id ?? ''}
+                <select className={`${field} text-sm`} aria-label={`„${m.text}“ gilt für`} value={m.module_id ?? ''}
                   onChange={(e) => patch(m.id, e.target.value ? { module_id: Number(e.target.value) } : { clear_module: true })}>
                   <option value="">Überall</option>
                   {modules.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
                 </select>
                 <label className="flex items-center gap-1.5 text-sm text-gray-600" title="Geht nie an Claude, Gemini oder ChatGPT">
-                  <input type="checkbox" checked={m.nur_lokal} onChange={(e) => patch(m.id, { nur_lokal: e.target.checked })} />nur lokal
+                  <input type="checkbox" aria-label={`nur lokal: „${m.text}“`} checked={m.nur_lokal} onChange={(e) => patch(m.id, { nur_lokal: e.target.checked })} />nur lokal
                 </label>
                 <label className="flex items-center gap-1.5 text-sm text-gray-600" title="Immer mitgeben, auch wenn es sehr viele Erinnerungen sind">
-                  <input type="checkbox" checked={m.angepinnt} onChange={(e) => patch(m.id, { angepinnt: e.target.checked })} />immer
+                  <input type="checkbox" aria-label={`immer: „${m.text}“`} checked={m.angepinnt} onChange={(e) => patch(m.id, { angepinnt: e.target.checked })} />immer
                 </label>
-                <button className="px-1 text-gray-400 hover:text-red-700" aria-label={`„${m.text}“ löschen`}
-                  onClick={() => send('DELETE', `/memories/${m.id}`).then(load)}>✕</button>
+                <button className="grid size-7 place-items-center rounded-sm text-gray-500 hover:text-red-700" aria-label={`„${m.text}“ löschen`}
+                  onClick={() => attempt(remove(`/memories/${m.id}`, 'Erinnerung gelöscht', load))}><Icon name="close" scale={1.5} /></button>
               </div>
             ))}
           </Group>
@@ -819,6 +847,7 @@ function Memories({ settings, onSaved, modules, ask }: {
           <button className={button} onClick={forgetAll}>Alle löschen</button>
         </div>
       )}
+      {bar}
     </>
   )
 }
@@ -826,18 +855,21 @@ function Memories({ settings, onSaved, modules, ask }: {
 function Group({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <section className="mb-5 rounded-md bg-white shadow-sm">
-      {title && <p className="smallcaps px-4 pt-3 text-gray-500">{title}</p>}
+      {title && <h2 className="smallcaps px-4 pt-3 text-gray-500">{title}</h2>}
       {children}
     </section>
   )
 }
 
-function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+/** Zeile mit Beschriftung. `id` = das Feld, zu dem sie gehört; ohne (mehrere Knöpfe) heißt die ganze Gruppe so. */
+function Row({ label, hint, id, children }: { label: string; hint?: string; id?: string; children: ReactNode }) {
+  const own = useId()
   return (
-    <div className="flex flex-wrap items-center gap-3 border-b border-dotted border-gray-300 px-4 py-3 last:border-0">
+    <div role={id ? undefined : 'group'} aria-labelledby={id ? undefined : own} aria-describedby={!id && hint ? `${own}-hint` : undefined}
+      className="flex flex-wrap items-center gap-3 border-b border-dotted border-gray-300 px-4 py-3 last:border-0">
       <div className="min-w-40 flex-1">
-        <span>{label}</span>
-        {hint && <span className="block text-sm text-gray-500">{hint}</span>}
+        {id ? <label htmlFor={id}>{label}</label> : <span id={own}>{label}</span>}
+        {hint && <span id={`${own}-hint`} className="block text-sm text-gray-500">{hint}</span>}
       </div>
       {children}
     </div>
@@ -847,21 +879,8 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
 function Toggle({ label, on, part = false, onChange }: { label: string; on: boolean; part?: boolean; onChange: (on: boolean) => void }) {
   return (
     <button role="switch" aria-checked={part ? 'mixed' : on} aria-label={label} onClick={() => onChange(!on)}
-      className={`relative h-[22px] w-[38px] shrink-0 rounded-full transition-colors ${on ? 'bg-blue-600' : part ? 'bg-blue-300' : 'bg-gray-300'}`}>
-      <span className={`absolute top-[3px] h-4 w-4 rounded-full bg-white transition-all ${on ? 'left-[19px]' : part ? 'left-[11px]' : 'left-[3px]'}`} />
+      className={`relative h-6 w-10 shrink-0 rounded-full transition-colors ${on ? 'bg-blue-600' : part ? 'bg-blue-400' : 'bg-gray-400'}`}>
+      <span className={`absolute top-1 h-4 w-4 rounded-full bg-white transition-all ${on ? 'left-5' : part ? 'left-3' : 'left-1'}`} />
     </button>
-  )
-}
-
-function Seg<T extends string>({ value, options, onChange }: { value: T; options: [T, string][]; onChange: (v: T) => void }) {
-  return (
-    <div className="inline-flex rounded bg-gray-200 p-0.5">
-      {options.map(([id, label]) => (
-        <button key={id} onClick={() => onChange(id)} aria-pressed={value === id}
-          className={`rounded-sm px-3 py-1 text-sm ${value === id ? 'bg-gray-900 text-white' : 'hover:bg-gray-100'}`}>
-          {label}
-        </button>
-      ))}
-    </div>
   )
 }

@@ -24,6 +24,8 @@ def test_defaults_and_secret_key(client):
     assert s["sound"] == "retro" and client.put("/api/settings", json={"sound": "off"}).json()["sound"] == "off"
     assert s["user_name"] == "" and s["onboarded"] is False  # Vivi begrüßt beim ersten Start
     assert s["tour_version"] == 0 and client.put("/api/settings", json={"tour_version": 2}).json()["tour_version"] == 2  # „Neu in Vivi“ gesehen
+    assert s["hints_seen"] is None  # wer schon eingerichtet ist, bekommt keine Tipps
+    assert client.put("/api/settings", json={"hints_seen": ["suche"]}).json()["hints_seen"] == ["suche"]
 
     client.put("/api/settings", json={"openai_api_key": "geheim-123"})
     s = client.get("/api/settings").json()
@@ -43,7 +45,7 @@ def test_invalid_values_are_rejected(client, bad):
 def test_remote_addresses_are_rejected_without_saving_other_settings(client, field, url):
     before = client.get("/api/settings").json()
     r = client.put("/api/settings", json={field: url, "theme": "dark"})
-    assert r.status_code == 400 and "nur Modell-Server auf diesem Rechner" in r.json()["detail"]
+    assert r.status_code == 400 and "nur Modell-Server auf diesem Laptop" in r.json()["detail"]
     assert client.get("/api/settings").json() == before
 
 
@@ -118,6 +120,25 @@ def test_check_explains_how_to_start_ollama(client):
     assert problems[0]["title"] == "Ollama läuft nicht" and "ollama.com" in problems[0]["help"]
 
 
+def test_check_covers_the_models_of_single_modules(client, monkeypatch):
+    """„Alles bereit“ stimmt erst, wenn auch das eigene Modell eines Moduls da ist."""
+    class Tags:
+        def json(self):
+            return {"models": [{"name": n} for n in ("bge-m3:latest", "da:1b")]}
+
+    monkeypatch.setattr(settings.httpx, "get", lambda *a, **kw: Tags())
+    monkeypatch.setattr(settings.Ollama, "thinks", lambda self, model: False)
+    client.put("/api/settings", json={"chat_model": "da:1b", "cards_model": "da:1b"})
+    module = client.post("/api/folders", json={"name": "Statistik"}).json()["id"]
+    check = lambda: client.post("/api/settings/check").json()["problems"]  # noqa: E731
+    assert check() == []
+    client.patch(f"/api/folders/{module}", json={"chat_model": "weg:1b"})
+    assert [p["title"] for p in check()] == ["Das Modell für „Statistik“ fehlt (weg:1b)"]
+    client.patch(f"/api/folders/{module}", json={"chat_model": "da:1b"})
+    client.app.state.indexer.problem = "Die Lesemodelle fehlen."  # oben steht der Hinweis, also nicht „Alles bereit“
+    assert [p["help"] for p in check()] == ["Die Lesemodelle fehlen."]
+
+
 def test_fine_tuned_models_get_a_name_and_no_pull_hint(client):
     """Fachmodelle heißen in der Oberfläche „Jura-Modell“; fehlen sie, hilft „ollama pull“ nicht (es gibt sie nur lokal)."""
     from studirag.providers import ProviderError, not_installed
@@ -180,7 +201,7 @@ def test_thinking_models_answer_without_thinking(monkeypatch):
         def close(self):
             pass
 
-    def fake_open(url, body, headers, unreachable):
+    def fake_open(url, body, headers, unreachable, abort):
         sent.update(body)
         return Response(), Response()
 

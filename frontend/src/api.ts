@@ -8,7 +8,7 @@ export type Tree = { inbox: number | null; folders: Folder[]; files: FileItem[] 
 export type Kind = 'folder' | 'file'
 export type Upload = { file: File; path: string }
 export type Transcribing = { file_id: number; name: string; anteil: number; rest_s: number | null; groq?: boolean; wartet_s?: number | null }
-export type Status = { counts: Partial<Record<FileStatus, number>>; problem: string | null; transcribing?: Transcribing | null; pull?: SetupStatus['pull'] }
+export type Status = { counts: Partial<Record<FileStatus, number>>; problem: string | null; offline?: boolean; transcribing?: Transcribing | null; pull?: SetupStatus['pull'] }
 
 /** Vorlesungsaufnahmen (wie storage.MEDIA); ihre „Seite“ ist Minute + 1 */
 export const isMedia = (name: string) => /\.(mp3|m4a|wav|aac|ogg|opus|flac|mp4|m4v|mov|webm|mkv)$/i.test(name)
@@ -50,6 +50,7 @@ export type Settings = {
   user_name: string
   onboarded: boolean
   tour_version: number // zuletzt gesehener Rundgang, siehe TOUR_VERSION in Onboarding.tsx
+  hints_seen: string[] | null // Tipps beim ersten Öffnen; null = vor dieser Einrichtung schon alles im Rundgang gesehen
   telemetry: boolean | null // anonyme Nutzungsstatistik; null = noch nicht gefragt
   auto_updates: boolean | null // Mac-App: beim Öffnen nach Updates suchen; null = noch nicht gefragt
   memory: boolean // Erinnerungen über sie benutzen (FEL-189)
@@ -101,7 +102,8 @@ export function descendants(folders: Folder[], id: number): Folder[] {
   const kids = folders.filter((f) => f.parent_id === id).sort((a, b) => a.name.localeCompare(b.name, 'de'))
   return kids.flatMap((k) => [k, ...descendants(folders, k.id)])
 }
-export type Message = { id?: number | null; role: 'user' | 'assistant'; content: string; sources?: Source[] | null; model?: string | null; error?: string
+export type Message = { id?: number | null; role: 'user' | 'assistant'; content: string; sources?: Source[] | null; model?: string | null
+  aborted?: string | null // unvollständig: '' = gestoppt oder Vivi geschlossen, sonst die Fehlermeldung
   memories?: UsedMemory[] | null }
 export type ChatRow = { id: number; module_id: number | null; folder_id: number | null; file_ids: number[] | null; notebook_id: number | null; model: string | null; title: string; created_at: string
   last_at?: string; last_model?: string | null } // nur in der Liste: letzte Nachricht (UTC), Modell der letzten Antwort
@@ -159,6 +161,7 @@ export type ChatEvent =
   | { type: 'restart' } // Antwort war unbrauchbar (fremde Schrift), Vivi fängt neu an
   | { type: 'done'; message_id: number | null; model?: string | null }
   | { type: 'error'; detail: string }
+  | { type: 'stopped'; message_id: number | null } // „Stopp“; null = noch kein Wort da, nichts gespeichert
   | { type: 'memories'; items: UsedMemory[] } // Erinnerungen, die diese Antwort bekommt
   | { type: 'memory_saved'; id: number; text: string } // „Merk dir …“
 
@@ -181,11 +184,15 @@ async function errorOf(res: Response) {
   return Object.assign(new Error(typeof data?.detail === 'string' ? data.detail : `Fehler ${res.status}`), { status: res.status })
 }
 
+/** Ohne Verbindung meldet der Browser nur „Failed to fetch“ bzw. „Load failed“. */
+const request = (path: string, init: RequestInit) =>
+  fetch(apiRoot + path, init).catch(() => { throw new Error('Vivi antwortet nicht mehr. Schließ die App und öffne sie neu.') })
+
 export async function api<T = unknown>(path: string, init: RequestInit = {}): Promise<T> {
   const headers: Record<string, string> = { ...HEADERS }
   if (typeof init.body === 'string') headers['Content-Type'] = 'application/json'
   await sessionReady
-  const res = await fetch(apiRoot + path, { ...init, headers })
+  const res = await request(path, { ...init, headers })
   if (!res.ok) throw await errorOf(res)
   return (await res.json()) as T
 }
@@ -200,6 +207,12 @@ export function track(name: string, props: Record<string, string | number | bool
 }
 
 export const rawUrl = (id: number, download = false) => `${apiRoot}/files/${id}/raw${download ? '?download=1' : ''}`
+/** Text einer Datei. Eine Fehlerantwort wird zum Fehler, sonst stünde sie als Inhalt da. */
+export async function fileText(id: number) {
+  const res = await request(`/files/${id}/raw`, {})
+  if (!res.ok) throw await errorOf(res)
+  return res.text()
+}
 export const rawApiUrl = (path: string) => `${apiRoot}${path}` // Downloads per Link (Cookie reicht, kein Header nötig)
 
 export function chatNoteText(title: string, question: string, message: Message): string {
@@ -219,12 +232,13 @@ export function chatNoteText(title: string, question: string, message: Message):
 }
 
 /** Antwort im Chat als Strom von Ereignissen (eine JSON-Zeile je Ereignis). */
-export async function streamChat(chatId: number, content: string, onEvent: (e: ChatEvent) => void, model?: string) {
+export async function streamChat(chatId: number, content: string, onEvent: (e: ChatEvent) => void, model?: string, signal?: AbortSignal) {
   await sessionReady
-  const res = await fetch(`${apiRoot}/chats/${chatId}/messages`, {
+  const res = await request(`/chats/${chatId}/messages`, {
     method: 'POST',
     headers: { ...HEADERS, 'Content-Type': 'application/json' },
     body: JSON.stringify(model ? { content, model } : { content }),
+    signal,
   })
   if (!res.ok || !res.body) throw await errorOf(res)
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()

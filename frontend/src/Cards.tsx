@@ -1,22 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, folderPaths, send, track, type Card, type CardSource, type Tree } from './api'
-import { useDialog } from './Dialog'
-import { button } from './Files'
+import { Modal, useDialog } from './Dialog'
+import { useUndo } from './Undo'
 import { Rich } from './Markdown'
 import { Vivi } from './Onboarding'
 import { CancelJob, JobFailures, useJobs } from './Jobs'
 import { confetti, play } from './reward'
+import { button, Choice, field, page, PageHeader, primary, quiet } from './ui'
 
-type Props = { tree: Tree; name: string; moduleId: number | null; openSource: (s: CardSource) => void; onRoundDone: () => void }
+type Props = { tabs: React.ReactNode; tree: Tree; name: string; moduleId: number | null; openSource: (s: CardSource) => void; onRoundDone: () => void }
 type Mode = 'learn' | 'all' | 'drafts'
 
-export function Cards({ tree, name, moduleId, openSource, onRoundDone }: Props) {
+export function Cards({ tabs, tree, name, moduleId, openSource, onRoundDone }: Props) {
   const [mode, setMode] = useState<Mode>('learn')
   const [cards, setCards] = useState<Card[]>([])
   const [drafts, setDrafts] = useState<Card[]>([])
   const [editing, setEditing] = useState<Card | 'new' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const { ask, dialog } = useDialog()
+  const { remove, bar } = useUndo()
 
   const params = moduleId === null ? '' : `module_id=${moduleId}&`
   const load = useCallback(async () => {
@@ -28,7 +30,6 @@ export function Cards({ tree, name, moduleId, openSource, onRoundDone }: Props) 
   }, [load])
 
   const { jobs, error: jobError } = useJobs('cards', moduleId, load)
-  const moduleName = tree.folders.find((f) => f.id === moduleId)?.name
 
   async function generate() {
     const options = fileOptions(tree, moduleId)
@@ -64,8 +65,8 @@ export function Cards({ tree, name, moduleId, openSource, onRoundDone }: Props) 
     await load()
   }
 
-  const tabs: [Mode, string][] = [
-    ['learn', 'Lernen'],
+  const modes: [Mode, string][] = [
+    ['learn', 'Üben'],
     ['all', `Alle Karten (${cards.length})`],
     ['drafts', `Vorschläge (${drafts.length})`],
   ]
@@ -74,30 +75,20 @@ export function Cards({ tree, name, moduleId, openSource, onRoundDone }: Props) 
   const short = jobs.find((j) => j.status === 'done' && j.created < j.count)
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <header className="mb-6 flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto text-3xl font-light tracking-[-0.04em]">Karteikarten{moduleName ? ` – ${moduleName}` : ''}</h2>
+    <div className={page}>
+      <PageHeader title="Karteikarten">
         <button className={button} disabled={moduleId === null} title={moduleId === null ? 'Erst links ein Modul wählen' : undefined} onClick={() => setEditing('new')}>
           Neue Karte
         </button>
         <button className={button} onClick={generate}>
           Aus Datei erstellen
         </button>
-      </header>
-      {moduleId === null && <p className="mb-4 text-sm text-gray-600">Für eine neue Karte links ein Modul wählen. Lernen und „Aus Datei erstellen“ gehen auch über alle Module.</p>}
-
-      <nav aria-label="Karteikarten" className="mb-6 flex gap-1 border-b border-gray-200">
-        {tabs.map(([m, label]) => (
-          <button
-            key={m}
-            onClick={() => setMode(m)}
-            aria-current={m === mode}
-            className={`-mb-px border-b-2 px-4 py-2 ${m === mode ? 'border-blue-600 font-medium text-blue-800' : 'border-transparent text-gray-600 hover:text-gray-900'}`}
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
+      </PageHeader>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        {tabs}
+        <Choice label="Karteikarten" value={mode} options={modes} onChange={setMode} />
+      </div>
+      {moduleId === null && <p className="mb-4 text-sm text-gray-600">Für eine neue Karte links ein Modul wählen. Üben und „Aus Datei erstellen“ gehen auch über alle Module.</p>}
 
       {running.map((j) => (
         <p key={j.id} role="status" className="mb-3 rounded-md bg-blue-50 px-4 py-2 text-blue-800">
@@ -118,17 +109,17 @@ export function Cards({ tree, name, moduleId, openSource, onRoundDone }: Props) 
         </p>
       )}
 
-      {mode === 'learn' && <Learn name={name} cards={cards} reload={load} act={act} openSource={openSource} onRoundDone={onRoundDone} />}
+      {mode === 'learn' && <Learn name={name} cards={cards} reload={load} fail={setError} remove={remove} openSource={openSource} onRoundDone={onRoundDone} />}
 
       {mode === 'all' &&
         (cards.length ? (
           <ul className="space-y-3">
             {cards.map((c) => (
               <CardRow key={c.id} card={c} openSource={openSource}>
-                <button className="text-blue-700 hover:underline" onClick={() => setEditing(c)}>
+                <button className="py-1 text-blue-700 hover:underline" onClick={() => setEditing(c)}>
                   Bearbeiten
                 </button>
-                <button className="text-red-700 hover:underline" onClick={() => act(() => send('DELETE', `/cards/${c.id}`))}>
+                <button className="py-1 text-red-700 hover:underline" onClick={() => act(() => remove(`/cards/${c.id}`, 'Karte gelöscht', load))}>
                   Löschen
                 </button>
               </CardRow>
@@ -152,13 +143,13 @@ export function Cards({ tree, name, moduleId, openSource, onRoundDone }: Props) 
             <ul className="space-y-3">
               {drafts.map((c) => (
                 <CardRow key={c.id} card={c} openSource={openSource}>
-                  <button className="text-green-700 hover:underline" onClick={() => act(() => send('PATCH', `/cards/${c.id}`, { accept: true }))}>
+                  <button className="py-1 text-green-700 hover:underline" onClick={() => act(() => send('PATCH', `/cards/${c.id}`, { accept: true }))}>
                     Übernehmen
                   </button>
-                  <button className="text-blue-700 hover:underline" onClick={() => setEditing(c)}>
+                  <button className="py-1 text-blue-700 hover:underline" onClick={() => setEditing(c)}>
                     Bearbeiten
                   </button>
-                  <button className="text-red-700 hover:underline" onClick={() => act(() => send('DELETE', `/cards/${c.id}`))}>
+                  <button className="py-1 text-red-700 hover:underline" onClick={() => act(() => remove(`/cards/${c.id}`, 'Vorschlag verworfen', load))}>
                     Verwerfen
                   </button>
                 </CardRow>
@@ -182,6 +173,7 @@ export function Cards({ tree, name, moduleId, openSource, onRoundDone }: Props) 
         />
       )}
       {dialog}
+      {bar}
     </div>
   )
 }
@@ -204,53 +196,107 @@ export function fileOptions(tree: Tree, moduleId: number | null) {
     .sort((a, b) => a.module.localeCompare(b.module, 'de') || a.label.localeCompare(b.label, 'de'))
 }
 
-function Learn({ name, cards, reload, act, openSource, onRoundDone }: { name: string; cards: Card[]; reload: () => Promise<void>; act: (a: () => Promise<unknown>) => Promise<void>; openSource: (s: CardSource) => void; onRoundDone: () => void }) {
+function Learn({ name, cards, reload, fail, remove, openSource, onRoundDone }: { name: string; cards: Card[]; reload: () => Promise<void>; fail: (message: string | null) => void; remove: ReturnType<typeof useUndo>['remove']; openSource: (s: CardSource) => void; onRoundDone: () => void }) {
   // Eine Runde = Reihenfolge beim Start (weniger gut zuerst); Bewertungen gelten sofort, die Runde läuft weiter
   const [round, setRound] = useState<Card[] | null>(null)
   const [index, setIndex] = useState(0)
   const [shown, setShown] = useState(false)
-  const [stats, setStats] = useState({ known: 0, weak: 0, removed: 0 })
+  const [stats, setStats] = useState({ known: 0, weak: 0 })
   const queue = round ?? cards
   const card = queue[index]
 
   function start() {
+    refocus.current = true
     setRound(null) // neue Runde mit der frisch geladenen Reihenfolge; eingefroren wird sie bei der ersten Bewertung
     setIndex(0)
     setShown(false)
-    setStats({ known: 0, weak: 0, removed: 0 })
+    setStats({ known: 0, weak: 0 })
   }
 
+  const at = useRef(0) // für „Rückgängig“: wo die Runde inzwischen steht
+  useEffect(() => {
+    at.current = index
+  }, [index])
+  const flip = useRef<HTMLButtonElement>(null)
+  const refocus = useRef(false)
+  useEffect(() => {
+    if (refocus.current) flip.current?.focus() // nach dem Bewerten weiter bei der nächsten Karte, nicht auf dem alten Knopf
+    refocus.current = false
+  }, [card?.id])
   const rating = useRef(false) // schnelles Doppeldrücken bewertet sonst dieselbe Karte zweimal
 
-  async function rate(result: 'known' | 'weak' | 'removed') {
+  async function rate(result: 'known' | 'weak') {
     if (!card || rating.current) return
     rating.current = true
     try {
-      if (result === 'removed') await act(() => send('DELETE', `/cards/${card.id}`))
-      else await send('POST', `/cards/${card.id}/review`, { known: result === 'known' })
+      await send('POST', `/cards/${card.id}/review`, { known: result === 'known' })
+      fail(null)
+    } catch (e) {
+      return fail(`Nicht gespeichert: ${(e as Error).message}`) // die Karte bleibt liegen, gleich noch einmal versuchen
     } finally {
       rating.current = false
     }
     const last = index + 1 === queue.length
-    track('card_reviewed', { bewertung: { known: 'gut', weak: 'weniger_gut', removed: 'verworfen' }[result], stufe: card.level, rundenende: last })
-    if (last) {
-      onRoundDone()
-      play('done')
-      confetti()
-    } else if (result === 'known') play('right')
+    if (last) finish()
+    else if (result === 'known') play('right')
+    track('card_reviewed', { bewertung: { known: 'gut', weak: 'weniger_gut' }[result], stufe: card.level, rundenende: last })
+    refocus.current = true
     setStats((s) => ({ ...s, [result]: s[result] + 1 }))
     setRound(queue)
     setIndex((i) => i + 1)
     setShown(false)
   }
 
-  // Leertaste dreht um, 1 = weniger gut, 2 = gut; „Verwerfen“ bewusst ohne Taste, weil es die Karte löscht
+  function finish() {
+    onRoundDone()
+    play('done')
+    confetti()
+  }
+
+  /** Löschen nimmt die Karte aus der Runde, „Rückgängig“ legt sie als nächste wieder hinein. */
+  async function removeCard() {
+    if (!card || rating.current) return
+    rating.current = true
+    try {
+      await remove(`/cards/${card.id}`, 'Karte gelöscht', async (id) => {
+        setShown(false)
+        refocus.current = !id
+        if (id) {
+          setRound((r) => r!.toSpliced(at.current, 0, { ...card, id }))
+        } else setRound(queue.filter((c) => c !== card))
+        await reload() // Anzahl im Reiter; die laufende Runde ist eingefroren
+      }, false)
+      fail(null)
+    } catch (e) {
+      return fail(`Nicht gelöscht: ${(e as Error).message}`)
+    } finally {
+      rating.current = false
+    }
+    const last = index + 1 === queue.length
+    track('card_reviewed', { bewertung: 'verworfen', stufe: card.level, rundenende: last })
+    if (last && index > 0) finish()
+  }
+
+  // Per Tab oder per Mausklick auf dem Knopf? Beim Tastendruck selbst gilt :focus-visible in Chromium immer.
+  const tabbed = useRef(false)
+  useEffect(() => {
+    const onFocus = () => {
+      tabbed.current = !!document.activeElement?.matches('button:focus-visible, a:focus-visible, summary:focus-visible')
+    }
+    onFocus()
+    window.addEventListener('focusin', onFocus)
+    return () => window.removeEventListener('focusin', onFocus)
+  }, [])
+
+  // Leertaste dreht um, 1 = weniger gut, 2 = gut; „Karte löschen“ bewusst ohne Taste
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!card || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
       if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable], dialog')) return
       if (e.key === ' ') {
-        e.preventDefault() // sonst scrollt die Seite oder ein fokussierter Knopf wird gedrückt
+        // Steht sie per Tab auf einem anderen Knopf, drückt die Leertaste diesen
+        if (tabbed.current && document.activeElement !== flip.current) return
+        e.preventDefault() // sonst scrollt die Seite
         setShown((s) => !s)
       } else if (shown && e.key === '1') rate('weak')
       else if (shown && e.key === '2') rate('known')
@@ -259,17 +305,17 @@ function Learn({ name, cards, reload, act, openSource, onRoundDone }: { name: st
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  if (!cards.length && !round) return <Empty />
+  if (!queue.length) return <Empty />
   if (!card)
     return (
       <div className="rounded-lg border border-gray-200 bg-white p-8 text-center">
         <Vivi mood="happy" className="mx-auto mb-3 h-32" />
         <p className="mb-2 text-xl font-semibold">Runde geschafft{name ? `, ${name}` : ''}!</p>
         <p className="mb-6 text-gray-600">
-          {stats.known} gut, {stats.weak} weniger gut{stats.removed ? `, ${stats.removed} verworfen` : ''}. Beim nächsten Mal kommen die
+          {stats.known} gut, {stats.weak} weniger gut. Beim nächsten Mal kommen die
           schwierigen Karten zuerst.
         </p>
-        <button className="rounded-full bg-blue-600 px-5 py-2 font-medium text-white hover:bg-blue-700" onClick={() => reload().then(start)}>
+        <button autoFocus className={primary} onClick={() => reload().then(start)}>
           Noch eine Runde
         </button>
       </div>
@@ -287,46 +333,34 @@ function Learn({ name, cards, reload, act, openSource, onRoundDone }: { name: st
       </p>
       {/* Umdrehen in 3D: Vorder- und Rückseite liegen in derselben Rasterzelle, die Karte ist so hoch wie die längere Seite.
           key: eine neue Karte beginnt vorne, ohne sichtbar zurückzudrehen (sonst blitzte ihre Antwort auf) */}
-      <div key={card.id} className="perspective-distant">
-        <div
-          role="button"
-          tabIndex={0}
-          aria-label={shown ? 'Karte zurückdrehen' : 'Karte umdrehen'}
-          onClick={() => setShown((s) => !s)}
-          className={`grid cursor-pointer rounded-xl transition-transform duration-500 transform-3d focus-visible:outline-2 focus-visible:outline-blue-500 motion-reduce:transition-none ${shown ? 'rotate-y-180' : ''}`}
-        >
-          <div className={`${face} flex flex-col`}>
-            <p className="text-xl font-medium whitespace-pre-wrap"><Rich text={card.front} /></p>
-            <p className="mt-auto pt-8 text-sm text-gray-500">
+      <button key={card.id} ref={flip} onClick={() => setShown((s) => !s)} className="block w-full rounded-xl text-left perspective-distant">
+        <span className={`grid transition-transform duration-500 transform-3d motion-reduce:transition-none ${shown ? 'rotate-y-180' : ''}`}>
+          <span aria-hidden={shown} className={`${face} flex flex-col`}>
+            <span className="text-xl font-medium whitespace-pre-wrap"><Rich text={card.front} /></span>
+            <span className="mt-auto pt-8 text-sm text-gray-500">
               Klicken oder <Key>Leertaste</Key>: umdrehen
-            </p>
-          </div>
-          <div className={`${face} rotate-y-180`}>
-            <p className="text-sm whitespace-pre-wrap text-gray-500"><Rich text={card.front} /></p>
-            <p className="mt-3 text-lg whitespace-pre-wrap"><Rich text={card.back} /></p>
-            {card.source && (
-              <button
-                tabIndex={shown ? 0 : -1}
-                className="mt-4 text-sm text-blue-700 hover:underline"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  openSource(card.source!)
-                }}
-              >
-                Quelle: {card.source.label}
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-      <div className={`mt-4 flex flex-wrap justify-end gap-2 transition-opacity duration-300 ${shown ? '' : 'pointer-events-none opacity-0'}`} aria-hidden={!shown}>
-        <button tabIndex={shown ? 0 : -1} className="rounded-md border border-red-300 px-4 py-2 text-red-700 hover:bg-red-50" onClick={() => rate('removed')}>
-          Verwerfen
+            </span>
+          </span>
+          <span aria-hidden={!shown} className={`${face} rotate-y-180`}>
+            <span className="block text-sm whitespace-pre-wrap text-gray-500"><Rich text={card.front} /></span>
+            <span className="mt-3 block text-lg whitespace-pre-wrap"><Rich text={card.back} /></span>
+          </span>
+        </span>
+      </button>
+      <p role="status" className="sr-only">{shown && <Rich text={card.back} />}</p>
+      <div className={`mt-4 flex flex-wrap items-center justify-end gap-2 transition-opacity duration-300 ${shown ? '' : 'invisible opacity-0'}`}>
+        {card.source && (
+          <button className="py-1 mr-auto text-sm text-blue-700 hover:underline" onClick={() => openSource(card.source!)}>
+            Quelle: {card.source.label}
+          </button>
+        )}
+        <button className="rounded-md border border-red-300 px-4 py-2 text-red-700 hover:bg-red-50" onClick={removeCard}>
+          Karte löschen
         </button>
-        <button tabIndex={shown ? 0 : -1} className="rounded-md bg-amber-500 px-4 py-2 font-medium text-white hover:bg-amber-600" onClick={() => rate('weak')}>
+        <button className="rounded-md bg-amber-400 px-4 py-2 font-medium text-ink hover:bg-amber-500" onClick={() => rate('weak')}>
           Kann ich weniger gut <Key>1</Key>
         </button>
-        <button tabIndex={shown ? 0 : -1} className="rounded-md bg-green-600 px-4 py-2 font-medium text-white hover:bg-green-700" onClick={() => rate('known')}>
+        <button className="rounded-md bg-green-500 px-4 py-2 font-medium text-ink hover:bg-green-400" onClick={() => rate('known')}>
           Kann ich gut <Key>2</Key>
         </button>
       </div>
@@ -338,7 +372,7 @@ const face = 'col-start-1 row-start-1 min-h-56 rounded-xl border border-gray-200
 
 /** Tastenkürzel neben einem Knopf oder Hinweis. */
 const Key = ({ children }: { children: React.ReactNode }) => (
-  <kbd className="ml-1 rounded-sm border border-dotted border-current px-1.5 py-px font-mono text-[11px] uppercase opacity-80">{children}</kbd>
+  <kbd className="ml-1 rounded-sm border border-dotted border-current px-1.5 py-px font-mono text-[11px] uppercase">{children}</kbd>
 )
 
 function CardRow({ card, openSource, children }: { card: Card; openSource: (s: CardSource) => void; children: React.ReactNode }) {
@@ -348,7 +382,7 @@ function CardRow({ card, openSource, children }: { card: Card; openSource: (s: C
       <p className="mt-1 whitespace-pre-wrap text-gray-700"><Rich text={card.back} /></p>
       <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
         {card.source && (
-          <button className="mr-auto text-gray-500 hover:underline" onClick={() => openSource(card.source!)}>
+          <button className="py-1 mr-auto text-gray-500 hover:underline" onClick={() => openSource(card.source!)}>
             {card.source.label}
           </button>
         )}
@@ -379,17 +413,12 @@ export function CardEditor({
   onSave: (c: { front: string; back: string }) => Promise<void>
   onClose: () => void
 }) {
-  const ref = useRef<HTMLDialogElement>(null)
   const [front, setFront] = useState(initial.front)
   const [back, setBack] = useState(initial.back)
   const [error, setError] = useState<string | null>(null)
-  useEffect(() => {
-    if (!ref.current?.open) ref.current?.showModal() // StrictMode ruft Effekte doppelt auf
-  }, [])
-  const field = 'w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-2 focus:outline-blue-500'
 
   return (
-    <dialog ref={ref} onCancel={onClose} className="m-auto rounded-xl p-0 shadow-xl backdrop:bg-black/30">
+    <Modal label={title} onClose={onClose}>
       <form
         className="w-[34rem] max-w-full space-y-4 p-6"
         onSubmit={async (e) => {
@@ -405,22 +434,22 @@ export function CardEditor({
         <h2 className="text-lg font-semibold">{title}</h2>
         <label className="block space-y-1">
           <span className="font-medium">{labels[0]}</span>
-          <textarea autoFocus required rows={2} value={front} onChange={(e) => setFront(e.target.value)} className={field} />
+          <textarea data-autofocus required rows={2} value={front} onChange={(e) => setFront(e.target.value)} className={`${field} w-full`} />
         </label>
         <label className="block space-y-1">
           <span className="font-medium">{labels[1]}</span>
-          <textarea required rows={5} value={back} onChange={(e) => setBack(e.target.value)} className={field} />
+          <textarea required rows={5} value={back} onChange={(e) => setBack(e.target.value)} className={`${field} w-full`} />
         </label>
-        {error && <p className="text-red-700">{error}</p>}
+        {error && <p role="alert" className="text-red-700">{error}</p>}
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="rounded-md px-4 py-2 hover:bg-gray-100">
+          <button type="button" onClick={onClose} className={quiet}>
             Abbrechen
           </button>
-          <button type="submit" className="rounded-full bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700">
+          <button type="submit" className={primary}>
             Speichern
           </button>
         </div>
       </form>
-    </dialog>
+    </Modal>
   )
 }

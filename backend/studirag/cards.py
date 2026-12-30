@@ -9,7 +9,7 @@ import sqlite3
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 
-from . import jobs
+from . import jobs, undo
 from .api import store
 from .search import label
 from .storage import NotFound, Store, UserError
@@ -134,9 +134,7 @@ def update_card(card_id: int, body: CardPatch, request: Request, s: Store = Depe
 def delete_card(card_id: int, request: Request, s: Store = Depends(store)):
     if _card(s, card_id)["status"] == "draft":  # verworfene Lernkarten zählt die Oberfläche (card_reviewed)
         request.app.state.track("card_draft", aktion="verworfen")
-    with s.conn:
-        s.conn.execute("DELETE FROM cards WHERE id = ?", (card_id,))
-    return {"ok": True}
+    return undo.delete(request, s.conn, "cards", card_id)
 
 
 @router.post("/cards/{card_id}/review")

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, byName, filesFromDrop, quoteOf, roughly, send, track, uploadAll, type CardSource, type FileItem, type Settings, type Status, type Tree, type Upload } from './api'
 import { Cards } from './Cards'
+import { unseen, useAnswering } from './answers'
 import { Chat } from './Chat'
 import { useDialog } from './Dialog'
 import { Feedback, type Question } from './Feedback'
@@ -9,7 +10,7 @@ import { Glossary } from './Glossary'
 import { Inbox } from './Inbox'
 import { Notes } from './Notes'
 import { Notebooks } from './Notebooks'
-import { Onboarding, TOUR_VERSION, type Stage } from './Onboarding'
+import { Hint, Onboarding, TOUR_VERSION, type Stage } from './Onboarding'
 import { Quiz } from './Quiz'
 import { setSound } from './reward'
 import { Search } from './Search'
@@ -17,12 +18,13 @@ import { SettingsPage, type SettingsSection } from './Settings'
 import { Viewer } from './Viewer'
 import { UpdateBanner } from './Updates'
 import { Icon } from './Icon'
+import { button, field, navRow, primary, tab } from './ui'
 
 export type View = 'files' | 'chat' | 'learn' | 'settings' | 'search' | 'inbox' | 'notebooks'
 const VIEWS: [View, string, string][] = [
   ['files', 'Dateien', 'Dateien'],
   ['chat', 'Chat', 'Chat'],
-  ['learn', 'Lernen', 'Karteikarten, Abfrage und Glossar'],
+  ['learn', 'Lernen', 'Lernen: Karteikarten, Abfrage und Glossar'],
   ['settings', 'Einstellungen', 'Einstellungen'],
 ]
 export type LearnTab = 'cards' | 'quiz' | 'glossary'
@@ -56,7 +58,9 @@ export default function App() {
   const [notice, setNotice] = useState<string | null>(null)
   const [dropTarget, setDropTarget] = useState(false)
   const [feedback, setFeedback] = useState<Question | null>(null) // Vivi fragt nach
-  const [answering, setAnswering] = useState(false) // Chat-Antwort läuft
+  const [claudeReady, setClaudeReady] = useState(false)
+  const [chatBusy, setChatBusy] = useState(false)
+  const answering = useAnswering() || chatBusy // Chat-Antwort läuft, auch wenn gerade ein anderer Bereich offen ist
   const { ask, dialog } = useDialog()
   const lastCounts = useRef('')
 
@@ -79,6 +83,11 @@ export default function App() {
     if (settings) setSound(settings.sound)
   }, [settings])
 
+  // Ob Claude verbunden ist (für „Für Claude freigeben“); beim Öffnen von Dateien, damit eine neue Verbindung gleich zählt
+  useEffect(() => {
+    if (view === 'files') api<{ claude: { logged_in: boolean } }>('/connections').then((c) => setClaudeReady(c.claude.logged_in), () => {})
+  }, [view])
+
   const theme = settings?.theme ?? 'light'
   useEffect(() => {
     const system = matchMedia('(prefers-color-scheme: dark)')
@@ -100,7 +109,7 @@ export default function App() {
             load()
           }
         })
-        .catch(() => setStatus({ counts: {}, problem: 'Die App antwortet nicht. Läuft Vivi noch?' }))
+        .catch((e) => setStatus({ counts: {}, problem: e.message, offline: true }))
     poll()
     const timer = setInterval(poll, 2000)
     return () => clearInterval(timer)
@@ -135,6 +144,22 @@ export default function App() {
   /** Ob Vivi jetzt nach Rückmeldung fragt, entscheidet das Backend (höchstens 1× pro Woche). */
   function askFeedback(trigger: 'start' | 'runde') {
     send<{ question: Question | null }>('POST', '/feedback/prompt', { trigger }).then((r) => r.question && setFeedback(r.question), () => {})
+  }
+
+  /** Bereich wechseln und dabei das sichtbare Modul mitnehmen: Dateien und Notebooks zeigen ohne Wahl das erste. */
+  function show(next: View) {
+    if (fileModule && (view === 'files' || view === 'notebooks')) setModuleId(fileModule.id)
+    // Läuft (oder wartet ungesehen) eine Antwort, führt „Chat“ zu ihr zurück
+    const answer = next === 'chat' && view !== 'chat' ? unseen((a) => a.notebookId === null) : undefined
+    if (answer && (answer.moduleId === null || tree.folders.some((f) => f.id === answer.moduleId))) setModuleId(answer.moduleId)
+    setChatFile(null)
+    setView(next)
+  }
+
+  function openAll() {
+    setChatFile(null)
+    setModuleId(null)
+    setView('chat')
   }
 
   async function run(action: () => Promise<unknown>) {
@@ -220,22 +245,29 @@ export default function App() {
   const counts = status?.counts ?? {}
   const working = (counts.pending ?? 0) + (counts.processing ?? 0)
   const transcribing = status?.transcribing
-  const selected = view === 'search' || view === 'inbox' ? undefined : view === 'chat' || view === 'learn' ? moduleId : fileModule?.id
-  // Zeile der Seitenleiste wie die Metadaten-Zeilen auf stripe.dev: gepunktete Trennlinie, aktiv = violetter Balken links
-  const row = (active: boolean) =>
-    `flex w-full items-center gap-2 border-b border-dotted border-gray-400 px-2 py-2 text-left text-sm ${active ? 'bg-blue-50 font-medium text-blue-800 shadow-[inset_2px_0_0_var(--color-blue-600)]' : 'hover:bg-gray-100'}`
+  const noModule = view === 'search' || view === 'inbox' || view === 'settings' // gehören zu keinem Modul
+  const selected = noModule ? undefined : view === 'chat' || view === 'learn' ? moduleId : fileModule?.id
+  const learnTabs = (
+    <nav aria-label="Lernen" className="flex gap-0.5">
+      {LEARN_TABS.map(([t, label]) => (
+        <button key={t} data-tour={`tab-${t}`} onClick={() => setLearnTab(t)} aria-current={t === learnTab} className={`${tab(t === learnTab)} px-4`}>
+          {label}
+        </button>
+      ))}
+    </nav>
+  )
   const moduleButton = (id: number | null, label: string) => (
     <button
       key={id ?? 'alle'}
       onClick={() => {
         setChatFile(null)
         setModuleId(id)
-        if (view === 'search' || view === 'inbox') setView('files') // Suche und Eingang gehören zu keinem Modul
+        if (noModule) setView('files')
       }}
       aria-current={id === selected}
-      className={`${row(id === selected)} truncate`}
+      className={navRow(id === selected)}
     >
-      {label}
+      <span className="truncate">{label}</span>
     </button>
   )
 
@@ -243,23 +275,20 @@ export default function App() {
     <div className="flex h-screen bg-gray-50 text-gray-900">
       <aside className="flex w-64 shrink-0 flex-col border-r border-gray-300 bg-gray-50">
         {/* Georgia Pro, wo installiert (Microsoft-Schrift, darf nicht mitgeliefert werden); sonst das fast gleiche Georgia */}
-        <h1 className="px-5 pt-4 pb-3 text-3xl font-bold" style={{ fontFamily: '"Georgia Pro", Georgia, serif' }}>
+        <p className="px-5 pt-4 pb-3 text-3xl font-bold" style={{ fontFamily: '"Georgia Pro", Georgia, serif' }}>
           <span className="text-[#7845CC]">Vivi</span>
           <span className="text-[#00F5D4]">.</span>
-        </h1>
+        </p>
         <nav aria-label="Bereiche" className="mb-4 flex gap-0.5 px-3">
           {VIEWS.map(([v, label, title]) => (
             <button
               key={v}
               data-tour={`nav-${v}`}
-              onClick={() => {
-                setChatFile(null)
-                setView(v)
-              }}
+              onClick={() => show(v)}
               aria-current={v === view}
               aria-label={title}
               title={title}
-              className={`rounded-sm px-2 py-1.5 ${v === 'settings' ? 'flex items-center' : 'smallcaps flex-1'} ${v === view ? 'bg-gray-900 text-white' : 'bg-gray-900/5 hover:bg-mint hover:text-ink'}`}
+              className={`${tab(v === view)} px-2 ${v === 'settings' ? 'flex items-center' : 'flex-1'}`}
             >
               {v === 'settings' ? <Icon name="settings" scale={1} /> : label}
             </button>
@@ -274,7 +303,7 @@ export default function App() {
             const q = String(new FormData(e.currentTarget).get('q') ?? '').trim()
             if (!q) return
             setQuery(q)
-            setView('search')
+            show('search')
           }}
         >
           <input
@@ -282,25 +311,25 @@ export default function App() {
             type="search"
             placeholder="In allen Unterlagen suchen"
             aria-label="In allen Unterlagen suchen"
-            className="w-full rounded-sm border border-gray-300 bg-white px-3 py-1.5 text-sm placeholder:text-gray-500 focus:outline-2 focus:outline-blue-600"
+            className={`${field} w-full text-sm`}
           />
         </form>
         <div className="mx-3 mb-6 border-t border-dotted border-gray-400">
           <button
-            onClick={() => setView('inbox')}
+            onClick={() => show('inbox')}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
               e.preventDefault()
               filesFromDrop(e.dataTransfer).then(toInbox)
             }}
             aria-current={view === 'inbox'}
-            className={row(view === 'inbox')}
+            className={navRow(view === 'inbox')}
           >
-            <Icon name="inbox" /> Eingang
+            <span className="grid w-5 place-items-center"><Icon name="inbox" /></span> Eingang
             {inboxCount > 0 && <span className="ml-auto rounded-sm bg-blue-600 px-1.5 py-0.5 font-mono text-[11px] leading-none text-white">{inboxCount}</span>}
           </button>
-          <button onClick={() => setView('notebooks')} aria-current={view === 'notebooks'} className={row(view === 'notebooks')}>
-            <Icon name="notebook" /> Notebooks
+          <button onClick={() => show('notebooks')} aria-current={view === 'notebooks'} className={navRow(view === 'notebooks')}>
+            <span className="grid w-5 place-items-center"><Icon name="notebook" /></span> Notebooks
           </button>
         </div>
         <div data-tour="modules" className="flex min-h-0 flex-1 flex-col">
@@ -317,10 +346,10 @@ export default function App() {
           >
             {(view === 'chat' || view === 'learn') && moduleButton(null, 'Alle Module')}
             {modules.map((m) => moduleButton(m.id, m.name))}
-            <p className="px-2 py-3 text-xs text-gray-500">Tipp: Einen Ordner aus dem Finder hierher ziehen, dann wird er ein neues Modul. Einzelne Dateien landen im Eingang.</p>
+            <p className="px-2 py-3 text-xs text-gray-500">Tipp: Einen ganzen Ordner hierher ziehen, dann wird er ein neues Modul. Einzelne Dateien landen im Eingang.</p>
           </nav>
-          <button onClick={newModule} className="mx-3 mt-2 rounded-full border border-gray-900 px-3 py-1.5 text-sm font-medium hover:border-ink hover:bg-mint hover:text-ink">
-            + Neues Modul
+          <button onClick={newModule} className={`${button} mx-3 mt-2 text-sm font-medium`}>
+            Neues Modul
           </button>
         </div>
         {transcribing && (
@@ -357,12 +386,12 @@ export default function App() {
               : counts.error
                 ? `${counts.error} ${counts.error === 1 ? 'Datei' : 'Dateien'} mit Fehler`
                 : counts.done
-                  ? 'Alle Dateien durchsuchbar ✓'
+                  ? 'Alle Dateien durchsuchbar'
                   : ''}
         </p>
       </aside>
 
-      <main className={`flex min-w-0 flex-1 flex-col p-8 ${view === 'chat' || view === 'notebooks' ? 'overflow-hidden' : 'overflow-auto'}`}>
+      <main tabIndex={-1} className={`flex min-w-0 flex-1 flex-col p-8 outline-none ${view === 'chat' || view === 'notebooks' ? 'overflow-hidden' : 'overflow-auto'}`}>
         {settings && !onboarding && <UpdateBanner settings={settings} busy={answering || !!writing || !!status?.transcribing} />}
         {settings?.remote_warning && (
           <div role="alert" className="mb-4 flex items-start gap-3 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-amber-900">
@@ -370,23 +399,27 @@ export default function App() {
           </div>
         )}
         {status?.problem && (
-          <div role="alert" className="mb-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-amber-900">
-            {status.problem} <span className="text-sm">Unter „Einstellungen“ → „Verbindung testen“ steht, was zu tun ist.</span>
+          <div role="alert" className="mb-4 flex flex-wrap items-center gap-3 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-amber-900">
+            <span className="min-w-60 flex-1">{status.problem}</span>
+            {/* Einstellungen → Modelle prüft beim Öffnen und sagt, was zu tun ist */}
+            {!status.offline && !(view === 'settings' && settingsSection === 'modelle') && (
+              <button className={button} onClick={() => { setSettingsSection('modelle'); show('settings') }}>Prüfen</button>
+            )}
           </div>
         )}
         {error && (
           <div role="alert" className="mb-4 flex items-start gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-red-800">
             <span className="flex-1">{error}</span>
-            <button onClick={() => setError(null)} aria-label="Meldung schließen" className="px-1">
-              ✕
+            <button onClick={() => setError(null)} aria-label="Meldung schließen" className="grid size-6 place-items-center">
+              <Icon name="close" scale={1.5} />
             </button>
           </div>
         )}
         {notice && (
           <div role="status" className="mb-4 flex items-start gap-3 rounded-md bg-blue-50 px-4 py-3 text-blue-800">
             <span className="flex-1">{notice}</span>
-            <button onClick={() => setNotice(null)} aria-label="Hinweis schließen" className="px-1">
-              ✕
+            <button onClick={() => setNotice(null)} aria-label="Hinweis schließen" className="grid size-6 place-items-center">
+              <Icon name="close" scale={1.5} />
             </button>
           </div>
         )}
@@ -399,7 +432,7 @@ export default function App() {
         <div className="min-h-0 flex-1">
           {view === 'notebooks' && (fileModule ? <Notebooks key={fileModule.id} tree={tree} module={fileModule} name={name}
             reloadTree={load} openFile={(file) => setViewing({ file })} openSource={(s) => openSource(s, 'chat', s.n)} openNote={openNote}
-            fastMode={settings?.fast_mode ?? false} setFastMode={setFastMode} shortAnswers={shortAnswers} web={web} onBusy={setAnswering} canRate={settings?.telemetry === true} memoryOn={settings?.memory ?? false} modelLabels={settings?.model_labels} />
+            fastMode={settings?.fast_mode ?? false} setFastMode={setFastMode} shortAnswers={shortAnswers} web={web} openAll={openAll} onBusy={setChatBusy} canRate={settings?.telemetry === true} memoryOn={settings?.memory ?? false} modelLabels={settings?.model_labels} />
             : <p className="mt-24 text-center text-gray-600">Lege zuerst links ein Modul an. Darin kannst du Notebooks für deine Themen erstellen.</p>)}
           {view === 'files' &&
             (fileModule ? (
@@ -417,13 +450,17 @@ export default function App() {
                   setView('chat')
                 }}
                 openNotes={(file, slides, slideFiles) => setWriting({ file, slides, slideFiles })}
+                claudeReady={claudeReady}
                 groqReady={settings?.groq_api_key_set ?? false}
                 moodle={!!settings?.moodle_connected && Object.values(settings.moodle_courses ?? {}).includes(fileModule.id)}
               />
             ) : (
               <div className="mx-auto mt-24 max-w-md text-center text-gray-600">
                 <p className="mb-4 text-lg">Noch keine Module.</p>
-                <p>Lege links ein Modul an, z. B. „Entwicklungspsychologie“, oder ziehe einen ganzen Ordner aus dem Finder auf die Modulliste.</p>
+                <p>Ein Modul ist ein Fach, z. B. „Entwicklungspsychologie“. Du kannst auch einen ganzen Ordner auf die Modulliste links ziehen.</p>
+                <button onClick={newModule} className={`${primary} mt-6`}>
+                  Erstes Modul anlegen
+                </button>
               </div>
             ))}
           {view === 'chat' && (
@@ -441,8 +478,9 @@ export default function App() {
               onNoteCreated={openNote}
               reloadTree={load}
               openConnections={() => { setSettingsSection('verbindungen'); setView('settings') }}
+              openAll={openAll}
               memoryOn={settings?.memory ?? false}
-              onBusy={setAnswering}
+              onBusy={setChatBusy}
               canRate={settings?.telemetry === true}
               modelLabels={settings?.model_labels}
               fach={fachOf(moduleId)}
@@ -450,23 +488,11 @@ export default function App() {
           )}
           {view === 'learn' && (
             <>
-              <nav aria-label="Lernen" className="mx-auto mb-6 flex w-fit gap-0.5">
-                {LEARN_TABS.map(([t, label]) => (
-                  <button
-                    key={t}
-                    data-tour={`tab-${t}`}
-                    onClick={() => setLearnTab(t)}
-                    aria-current={t === learnTab}
-                    className={`smallcaps rounded-sm px-4 py-2 ${t === learnTab ? 'bg-gray-900 text-white' : 'bg-gray-900/5 hover:bg-mint hover:text-ink'}`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </nav>
-              {learnTab === 'cards' && <Cards key={moduleId ?? 'alle'} name={name} tree={tree} moduleId={moduleId} openSource={(s) => openSource(s, 'karte')} onRoundDone={() => askFeedback('runde')} />}
+              {learnTab === 'cards' && <Cards key={moduleId ?? 'alle'} tabs={learnTabs} name={name} tree={tree} moduleId={moduleId} openSource={(s) => openSource(s, 'karte')} onRoundDone={() => askFeedback('runde')} />}
               {learnTab === 'quiz' && (
                 <Quiz
                   key={`${moduleId ?? 'alle'}-${quizChoice}`}
+                  tabs={learnTabs}
                   name={name}
                   moduleId={moduleId}
                   choice={quizChoice}
@@ -474,12 +500,12 @@ export default function App() {
                   openSource={(s) => openSource(s, 'abfrage')}
                 />
               )}
-              {learnTab === 'glossary' && <Glossary key={moduleId ?? 'alle'} tree={tree} moduleId={moduleId} openSource={(s) => openSource(s, 'glossar')} />}
+              {learnTab === 'glossary' && <Glossary key={moduleId ?? 'alle'} tabs={learnTabs} tree={tree} moduleId={moduleId} openSource={(s) => openSource(s, 'glossar')} />}
             </>
           )}
           {view === 'inbox' && <Inbox tree={tree} run={run} upload={toInbox} openFile={(file) => setViewing({ file })} />}
           {view === 'search' && <Search key={query} query={query} openSource={(s, position) => openSource(s, 'suche', position)} />}
-          {view === 'settings' && settings && <SettingsPage section={settingsSection} setSection={setSettingsSection} tree={tree} settings={settings} busy={answering || !!writing || !!status?.transcribing} onSaved={setSettings} reloadTree={load} onTour={() => setOnboarding('setup')} />}
+          {view === 'settings' && settings && <SettingsPage section={settingsSection} setSection={setSettingsSection} tree={tree} settings={settings} busy={answering || !!writing || !!status?.transcribing} problem={status?.problem ?? null} onSaved={setSettings} reloadTree={load} onTour={() => setOnboarding('setup')} />}
         </div>
       </main>
 
@@ -496,6 +522,9 @@ export default function App() {
           }}
           onClose={() => setOnboarding(null)}
         />
+      )}
+      {settings?.hints_seen && !onboarding && !viewing && !writing && !answering && (
+        <Hint key={`${view}-${settingsSection}-${view === 'files' && !!fileModule}`} view={view === 'files' && !fileModule ? 'inbox' : view} section={settingsSection} settings={settings} onSaved={setSettings} />
       )}
       {/* Nie beim Mitschreiben, in der Abfrage, während einer Antwort oder im Rundgang; wartet sonst, bis es passt */}
       {feedback && !writing && !onboarding && !answering && !(view === 'learn' && learnTab === 'quiz') && (

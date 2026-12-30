@@ -26,7 +26,7 @@
   --color-gray-100: #dfdfdf;
   --color-gray-200: #d0d0d0;
   --color-gray-300: #b3b3b3;
-  --color-gray-400: #8d8d8d;
+  --color-gray-400: #858585;
   --color-gray-500: #636363;
   --color-gray-600: #4d4d4d;
   --color-gray-700: #363636;
@@ -47,6 +47,9 @@
   --color-blue-900: #3b2166;
   --color-blue-950: #24133f;
 }
+
+/* Genug Höhe für die große Figur in der Einrichtung (kleinstes Fenster: 900 × 600) */
+@custom-variant tall (@media (min-height: 760px));
 
 /* Kleine Beschriftung in Mono-Großbuchstaben (Bereichsnamen, Abschnittstitel, Status) */
 @utility smallcaps {
@@ -75,6 +78,24 @@
   accent-color: var(--color-blue-600);
 }
 
+@layer base {
+  ::placeholder {
+    color: var(--color-gray-500);
+  }
+
+  /* Der eine Fokusrahmen; ein <label> um ein verstecktes Dateifeld zeigt ihn an seiner Stelle */
+  :focus-visible,
+  label:has(> input.sr-only:focus-visible) {
+    outline: 2px solid var(--color-blue-600);
+    outline-offset: 2px;
+  }
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline-offset: -1px;
+  }
+}
+
 ::selection {
   background: var(--color-mint);
   color: var(--color-ink);
@@ -90,7 +111,7 @@
   --color-gray-100: #303030;
   --color-gray-200: #3a3a3a;
   --color-gray-300: #505050;
-  --color-gray-400: #6e6e6e;
+  --color-gray-400: #757575;
   --color-gray-500: #a0a0a0;
   --color-gray-600: #b8b8b8;
   --color-gray-700: #d4d4d4;

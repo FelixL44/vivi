@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <b>Frag deine Uni-Unterlagen. Mit Beleg für jede Antwort, lokal auf deinem Laptop.</b>
+  <b>Frag deine Uni-Unterlagen. Mit Quelle für jede Antwort, lokal auf deinem Laptop.</b>
 </p>
 
 <p align="center">
@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/chat.png" alt="Chat in Vivi: Antwort auf „Was ist die Fremde Situation?“ mit Beleg auf Folie 4 der Vorlesung" width="850">
+  <img src="docs/chat.png" alt="Chat in Vivi: Antwort auf „Was ist die Fremde Situation?“ mit Quelle auf Folie 4 der Vorlesung" width="850">
 </p>
 
 Vivi ordnet Vorlesungsfolien, Skripte und Paper nach Modulen, beantwortet Fragen dazu und hilft beim Lernen.
@@ -33,7 +33,7 @@ Entstanden ist sie für eine Psychologie-Studentin, deren Uni nicht erlaubt, Skr
 
 ## Was Vivi kann
 
-- **Fragen mit Belegen:** über alle Module, einen Ordner oder einzelne Dateien.
+- **Fragen mit Quellen:** über alle Module, einen Ordner oder einzelne Dateien.
 - **Fast alles einlesen:** PDF (auch gescannt), PowerPoint, Word, Excel, Bilder, Vorlesungsaufnahmen und YouTube-Untertitel.
 - **Lernen:** Karteikarten, Glossar und „Frag mich ab“ mit Multiple Choice oder freier Antwort.
 - **Mitschreiben:** Notizen direkt neben den Folien, danach durchsuchbar.
@@ -59,7 +59,7 @@ Alles Weitere steht in der [Anleitung](ANLEITUNG.md).
 
 ## Datenschutz
 
-Dateien, Suche und Standardmodell bleiben auf deinem Rechner. Ins Internet geht nur, was du einschaltest oder anklickst:
+Dateien, Suche und Standardmodell bleiben auf deinem Laptop. Ins Internet geht nur, was du einschaltest oder anklickst:
 
 | Funktion | Was gesendet wird | Wann |
 |---|---|---|

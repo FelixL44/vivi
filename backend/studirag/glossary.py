@@ -5,7 +5,7 @@ import sqlite3
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 
-from . import jobs
+from . import jobs, undo
 from .api import store
 from .cards import with_source
 from .storage import Conflict, NotFound, Store, UserError
@@ -103,11 +103,9 @@ def update_term(term_id: int, body: TermPatch, s: Store = Depends(store)):
 
 
 @router.delete("/glossary/{term_id}")
-def delete_term(term_id: int, s: Store = Depends(store)):
+def delete_term(term_id: int, request: Request, s: Store = Depends(store)):
     _term(s, term_id)
-    with s.conn:
-        s.conn.execute("DELETE FROM glossary WHERE id = ?", (term_id,))
-    return {"ok": True}
+    return undo.delete(request, s.conn, "glossary", term_id)
 
 
 @router.post("/glossary/generate")

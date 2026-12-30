@@ -184,7 +184,7 @@ class Store:
         """Anbieter, die Ausschnitte aus diesem Ordner bekommen dürfen; None = wie der Elternordner, [] = nur lokal."""
         self.folder(folder_id)
         if self.module_of(folder_id) == self.inbox_id():
-            raise UserError("Der Eingang bleibt auf diesem Rechner. Sortiere die Dateien erst in ein Modul ein.")
+            raise UserError("Der Eingang bleibt auf diesem Laptop. Sortiere die Dateien erst in ein Modul ein.")
         if anbieter is not None and not set(anbieter) <= ANBIETER.keys():
             raise UserError("Unbekannter Anbieter.")
         value = None if anbieter is None else json.dumps(sorted(set(anbieter)))

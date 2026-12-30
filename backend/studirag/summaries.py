@@ -96,7 +96,7 @@ def render_points(reply: dict, batch: list[dict], name: str) -> str:
         if (not isinstance(text, str) or not text.strip() or len(text) > 1200 or FOREIGN_SCRIPT.search(text)
                 or not isinstance(numbers, list) or not 1 <= len(numbers) <= 3
                 or any(type(n) is not int or not 1 <= n <= len(batch) for n in numbers)):
-            raise ProviderError("Ein Stichpunkt hat keinen brauchbaren Text oder gültigen Beleg. Bitte erneut versuchen.")
+            raise ProviderError("Ein Stichpunkt hat keinen brauchbaren Text oder keine gültige Quelle. Bitte erneut versuchen.")
         sources = list(dict.fromkeys(label(name, batch[n - 1]["page"], batch[n - 1]["heading"]) for n in numbers))
         lines.append(f"- {text.strip().replace(chr(10), ' ')} (Quelle: {'; '.join(sources)})")
     return "\n".join(lines)
