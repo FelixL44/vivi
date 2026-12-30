@@ -91,6 +91,25 @@ def test_missing_models_load_without_a_click(client, ollama):
     assert onboarding.check_and_pull(client.app) == []  # nichts mehr zu tun
 
 
+def test_the_own_model_of_a_module_loads_too(client, ollama):
+    """FEL-286: Der Chat verspricht „lädt Vivi von selbst“, geladen wurden aber nur die allgemeinen Modelle."""
+    from studirag import onboarding
+
+    client.put("/api/settings", json={"ollama_url": ollama, "chat_model": "bge-m3", "cards_model": ""})
+    for name, model in (("A", "selbstgebaut:1b"), ("B", "llama3.1:8b"), ("C", "felix-jura:7b"), ("D", "claude/sonnet"), ("E", "x:1b-cloud")):
+        module = client.post("/api/folders", json={"name": name}).json()["id"]
+        client.patch(f"/api/folders/{module}", json={"chat_model": model})
+    FakeOllama.broken = {"selbstgebaut:1b"}
+    assert onboarding.check_and_pull(client.app) == ["selbstgebaut:1b", "llama3.1:8b"]
+    setup = wait_for_pull(client)
+    assert "llama3.1:8b" in FakeOllama.models  # ein Fehler hält die übrigen nicht auf
+    assert [(m["role"], m["installed"]) for m in setup["models"][1:]] == [("Modell für „A“", False), ("Modell für „B“", True)]
+    problems = {p["title"]: p["help"] for p in client.post("/api/settings/check").json()["problems"]}
+    assert "lädt es von selbst" in problems["Das Modell für „A“ fehlt (selbstgebaut:1b)"]
+    assert "anderes Modell" in problems["Das Modell für „C“ fehlt (Jura-Modell)"]
+    assert "file does not exist" in problems["Das Laden hat zuletzt nicht geklappt"]
+
+
 def test_after_a_failed_pull_vivi_waits_before_retrying(client, ollama, monkeypatch):
     from studirag import onboarding
 

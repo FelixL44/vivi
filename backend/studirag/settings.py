@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 
 from . import fach, updates
 from .api import store
-from .providers import ANBIETER, CLOUD_MODELS, ClaudeCLI, CodexCLI, GeminiCLI, Ollama, ProviderError, get_provider, local_url, short
+from .providers import ANBIETER, CLOUD_MODELS, ClaudeCLI, CodexCLI, GeminiCLI, Ollama, ProviderError, get_provider, loadable, local_url, short
 from .storage import Conflict, NotFound, Store, UserError
 from .db import connect
 from .telemetry import feedback_question, system_info
@@ -43,8 +43,8 @@ def label(model: str) -> str:
 def _missing(model: str, title: str) -> dict:
     """Hinweis für ein fehlendes Modell; Fachmodelle gibt es nicht zum Herunterladen."""
     if short(model).startswith("felix-"):
-        return {"title": f"{title} „{label(model)}“ fehlt", "help": "Fachmodelle werden auf diesem Laptop mit „ollama create“ "
-                "angelegt (siehe training/). Bis dahin ein anderes Modell wählen, z. B. „Vivi“."}
+        return {"title": f"{title} „{label(model)}“ fehlt", "help": "Fachmodelle lassen sich nicht herunterladen. "
+                "Wähle ein anderes Modell, z. B. „Vivi“."}
     return {"title": f"{title} „{model}“ fehlt", "help": f"Vivi lädt es von selbst, sobald Ollama läuft (Fortschritt unten links). "
             f"Falls nicht: im Programm „Terminal“ eingeben und Enter drücken: ollama pull {model}"}
 
@@ -219,6 +219,8 @@ def check(request: Request, s: Store = Depends(store)):
     """Verbindungstest; jedes Problem kommt mit einer Anleitung zum Beheben."""
     modules = s.conn.execute("SELECT name, chat_model FROM folders WHERE parent_id IS NULL AND chat_model IS NOT NULL ORDER BY name").fetchall()
     found = problems(load(s.conn), modules)
+    if found and (error := request.app.state.pull["error"]):  # sonst verspräche „lädt es von selbst“ zu viel
+        found.append({"title": "Das Laden hat zuletzt nicht geklappt", "help": error})
     indexer = request.app.state.indexer
     if indexer.problem:
         if not found:  # nie „Alles bereit“, solange oben steht, dass das Einlesen klemmt
@@ -244,12 +246,7 @@ def problems(s: dict, modules=()) -> list[dict]:
             }
         ]
     if short(s["embed_model"]) not in installed:
-        found.append(
-            {
-                "title": f"Das Embedding-Modell „{s['embed_model']}“ fehlt",
-                "help": f"Im Programm „Terminal“ eingeben und Enter drücken: ollama pull {s['embed_model']}",
-            }
-        )
+        found.append(_missing(s["embed_model"], "Das Suchmodell"))
     if not s["chat_model"]:
         found.append({"title": "Kein Chat-Modell gewählt", "help": "Wähle oben in den Einstellungen ein Chat-Modell aus."})
     elif s["provider"] == "ollama" and short(s["chat_model"]) not in installed:
@@ -268,11 +265,12 @@ def problems(s: dict, modules=()) -> list[dict]:
             return [*found, {"title": "Der Chat-Server antwortet nicht", "help": str(e)}]
     if s["provider"] == "ollama" and s["cards_model"] and short(s["cards_model"]) not in installed:
         found.append(_missing(s["cards_model"], "Das Modell für Karteikarten, Glossar und Abfragen"))
-    for m in modules:  # eigenes Modell eines Moduls: lädt Vivi nicht von selbst (onboarding.auto_pull)
+    for m in modules:
         model = m["chat_model"]
         if model not in CLOUD_MODELS and (short(model) if s["provider"] == "ollama" else model) not in installed:
             found.append({"title": f"Das Modell für „{m['name']}“ fehlt ({label(model)})",
-                          "help": "Wähle unter „Pro Modul“ ein anderes Modell oder „wie oben“."})
+                          "help": _missing(model, "")["help"] if s["provider"] == "ollama" and loadable(model)
+                          else "Wähle unter „Pro Modul“ ein anderes Modell oder „wie oben“."})
     return found
 
 

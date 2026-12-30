@@ -430,6 +430,7 @@ Erstes Ticket der Design-Durchsicht (FEL-272). Vorher verdeckte die Aktionsleist
 - **Einstellungen**: Alles speichert sofort über `save()`/`attempt()` in `SettingsPage`; schlägt es fehl, steht oben „Nicht gespeichert: …“ und der Schalter bleibt, wie er war. „Speichern“ gibt es nur noch für die Server-Felder unter „Erweitert“.
 - **Prüfen läuft von selbst** (Einstellungen → Modelle: beim Öffnen, nach Änderungen, wenn sich `/api/status.problem` ändert) und umfasst jetzt auch die Modelle einzelner Module. Meldet der Indexer ein Problem, steht nie „Alles bereit“; `check` weckt ihn für einen neuen Versuch. Das gelbe Banner hat einen Knopf „Prüfen“ dorthin.
 - **Backend weg** → `request()` in api.ts macht daraus überall „Vivi antwortet nicht mehr. Schließ die App und öffne sie neu.“
+- **Fehlendes Modell eines Moduls** (FEL-286): `onboarding.needed` enthält auch `folders.chat_model`, Vivi lädt es also wie die allgemeinen. Nicht ladbar (`providers.loadable`): Fachmodelle, Cloud; dort sagt die Meldung, dass man ein anderes wählt. Ein nur in einem Chat gewähltes, inzwischen gelöschtes Modell lädt Vivi bewusst nicht. Scheitert ein Modell, lädt Vivi die übrigen trotzdem; den Fehler zeigt Einstellungen → Modelle.
 - **Karte bewerten schlägt fehl** → die Karte bleibt liegen, mit Meldung.
 
 ### Löschen mit „Rückgängig“ (FEL-276, 30.12.2026)
@@ -441,7 +442,7 @@ Erstes Ticket der Design-Durchsicht (FEL-272). Vorher verdeckte die Aktionsleist
 
 - **Karte = ein echter Knopf** (Enter, Leertaste, wird vorgelesen); gedreht wird ein `span` darin. Quelle und Bewertung stehen darunter. Nach dem Bewerten liegt der Fokus auf der nächsten Karte. Die Leertaste dreht auch dann um, wenn vorher ein anderer Knopf mit der Maus geklickt wurde; steht man per Tab auf einem Knopf, drückt sie diesen (`tabbed`, gemerkt beim Fokussieren, weil Chromium beim Tastendruck `:focus-visible` immer setzt).
 - **Bewertungsknöpfe** dunkle Schrift auf Gelb/Grün (`text-ink`), hell und dunkel ≥ 7:1.
-- **Abfrage-Runde liegt außerhalb von React** (`rounds` in Quiz.tsx, je Modul und Art): Frage, Antwort und Zählung überstehen den Wechsel ins Glossar, auch während eine Frage entsteht. „Weiß ich nicht“ zählt als „nicht gewusst“ statt „falsch“. Fokus liegt auf der Frage.
+- **Abfrage-Runde liegt außerhalb von React** (`rounds` in Quiz.tsx, je Modul und Art): Frage, Antwort und Zählung überstehen den Wechsel ins Glossar, auch während eine Frage entsteht. „Weiß ich nicht“ zählt als „nicht gewusst“ statt „falsch“, „Überspringen“ (FEL-287, für schiefe Fragen) gar nicht. Fokus liegt auf der Frage.
 - WebKit-Schnappschüsse (`takeSnapshot`) zeigen Rückseiten gespiegelt, weil sie `backface-visibility` nicht beachten; kein Fehler der Karte.
 
 ### Chat: nichts gefunden, kleines Fenster, Modellmenü (FEL-278, 30.12.2026)

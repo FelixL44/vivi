@@ -82,12 +82,19 @@ def short(name: str) -> str:
     return name.removesuffix(":latest")
 
 
+def loadable(model: str) -> bool:
+    """Lässt sich das Modell in Ollama laden? Fachmodelle („felix-…“) gibt es nur lokal (training/)."""
+    return not (short(model).startswith("felix-") or cloud_anbieter(model) or is_cloud(model, {}))
+
+
 def not_installed(model: str) -> str:
     """„nicht installiert“ muss drinbleiben: daran erkennt telemetry.error_code den Fall."""
-    if short(model).startswith("felix-"):  # Fachmodelle gibt es nicht zum Herunterladen (training/)
-        return f"Das Fachmodell „{model}“ ist in Ollama nicht installiert. Es wird mit „ollama create“ angelegt (siehe training/)."
-    return (f"Das Chat-Modell „{model}“ ist in Ollama nicht installiert. Vivi lädt es von selbst, sobald Ollama läuft; "
-            f"den Fortschritt siehst du unten links. Falls nicht, im Terminal: ollama pull {model}")
+    if short(model).startswith("felix-"):
+        return (f"Das Fachmodell „{model}“ ist in Ollama nicht installiert und lässt sich nicht herunterladen. "
+                "Wähle unter Einstellungen → Modelle ein anderes.")
+    # „Ist es … eingestellt“: ein nur in diesem Chat gewähltes, inzwischen gelöschtes Modell lädt Vivi nicht
+    return (f"Das Modell „{model}“ ist in Ollama nicht installiert. Ist es unter Einstellungen → Modelle eingestellt, lädt Vivi es "
+            f"von selbst; den Fortschritt siehst du unten links. Sonst wähle ein anderes oder gib im Terminal ein: ollama pull {model}")
 
 
 def _ollama_post(url: str, *, json: dict, timeout, trust_env=False, follow_redirects=False):
