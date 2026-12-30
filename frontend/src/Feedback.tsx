@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { track } from './api'
+import { Modal } from './Dialog'
 import { Vivi } from './Onboarding'
 
 export type Question = 'geholfen' | 'genervt' | 'enttaeuscht'
@@ -17,16 +18,12 @@ const ANSWERS: [string, string][] = [
 /** Vivi fragt nach (höchstens 1× pro Woche, entscheidet das Backend). Freitext ist die einzige Ausnahme von der
  *  Inhaltsregel der Nutzungsdaten, deshalb der Hinweis direkt darunter. */
 export function Feedback({ question, name, onClose }: { question: Question; name: string; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null)
   const [answer, setAnswer] = useState<string | null>(null)
   const [text, setText] = useState('')
-  useEffect(() => {
-    if (!ref.current?.open) ref.current?.showModal() // StrictMode ruft Effekte doppelt auf
-  }, [])
   const ready = question === 'enttaeuscht' ? answer !== null : text.trim() !== ''
 
   return (
-    <dialog ref={ref} onCancel={onClose} aria-label="Vivi fragt nach" className="m-auto rounded-xl p-0 shadow-xl backdrop:bg-black/30">
+    <Modal label="Vivi fragt nach" onClose={onClose}>
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -80,6 +77,6 @@ export function Feedback({ question, name, onClose }: { question: Question; name
           </button>
         </div>
       </form>
-    </dialog>
+    </Modal>
   )
 }

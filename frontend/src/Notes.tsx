@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { rawUrl, send, track, type FileItem } from './api'
+import { Modal } from './Dialog'
 import { Markdown } from './Markdown'
 import { FileView } from './Viewer'
 
@@ -25,7 +26,6 @@ const Tool = ({ title, onClick, children }: { title?: string; onClick: () => voi
 /** Mitschreiben: links optional die Folien, rechts die Mitschrift als Markdown-Datei. Beim Schreiben sieht sie die Zeichen
  *  (**fett**, ## Überschrift, - Punkt); klickt sie hinaus, wird alles so dargestellt wie im Chat. */
 export function Notes({ file, slides: firstSlides, slideFiles, onClose }: Props) {
-  const ref = useRef<HTMLDialogElement>(null)
   const area = useRef<HTMLTextAreaElement>(null)
   const pane = useRef<HTMLDivElement>(null)
   const stored = useRef('') // zuletzt gespeicherter Text
@@ -37,7 +37,6 @@ export function Notes({ file, slides: firstSlides, slideFiles, onClose }: Props)
   const t = text ?? ''
 
   useEffect(() => {
-    if (!ref.current?.open) ref.current?.showModal() // StrictMode ruft Effekte doppelt auf
     track('view_opened', { bereich: 'mitschreiben' })
   }, [])
   useEffect(() => {
@@ -163,15 +162,8 @@ export function Notes({ file, slides: firstSlides, slideFiles, onClose }: Props)
   }
 
   return (
-    <dialog
-      ref={ref}
-      onCancel={(e) => {
-        e.preventDefault() // Esc: erst speichern, dann schließen
-        finish()
-      }}
-      aria-label={`Mitschrift ${file.name}`}
-      className="m-auto h-[96vh] w-[96vw] max-w-none overflow-hidden rounded-xl p-0 shadow-2xl backdrop:bg-black/40"
-    >
+    // Esc: erst speichern, dann schließen
+    <Modal label={`Mitschrift ${file.name}`} onClose={finish} className="h-[96vh] w-[96vw] max-w-none overflow-hidden rounded-xl bg-white shadow-2xl">
       <div className="flex h-full flex-col">
         <header className="flex flex-wrap items-center gap-3 border-b border-gray-200 px-4 py-2">
           <h2 className="mr-auto truncate font-medium">{file.name.replace(/\.(md|markdown|txt)$/i, '')}</h2>
@@ -208,7 +200,7 @@ export function Notes({ file, slides: firstSlides, slideFiles, onClose }: Props)
           {slides && (
             <div ref={pane} className="flex min-h-0 w-1/2 border-r border-gray-200">
               {/* PDF blättert über pdf.js selbst (showSlide); ein neues #page lüde den PDF-Viewer neu */}
-              <FileView key={slides.id} file={slides} page={slides.name.toLowerCase().endsWith('.pdf') ? null : slidePage} />
+              <FileView key={slides.id} file={slides} page={slides.name.toLowerCase().endsWith('.pdf') ? null : slidePage} onEscape={finish} />
             </div>
           )}
           <div className="flex min-h-0 flex-1 flex-col">
@@ -268,6 +260,6 @@ export function Notes({ file, slides: firstSlides, slideFiles, onClose }: Props)
           </div>
         </div>
       </div>
-    </dialog>
+    </Modal>
   )
 }

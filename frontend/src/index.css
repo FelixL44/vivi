@@ -78,6 +78,12 @@
   accent-color: var(--color-blue-600);
 }
 
+@layer base {
+  ::placeholder {
+    color: var(--color-gray-500);
+  }
+}
+
 ::selection {
   background: var(--color-mint);
   color: var(--color-ink);
@@ -93,7 +99,7 @@
   --color-gray-100: #303030;
   --color-gray-200: #3a3a3a;
   --color-gray-300: #505050;
-  --color-gray-400: #6e6e6e;
+  --color-gray-400: #757575;
   --color-gray-500: #a0a0a0;
   --color-gray-600: #b8b8b8;
   --color-gray-700: #d4d4d4;

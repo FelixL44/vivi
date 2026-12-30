@@ -70,7 +70,7 @@ export function Inbox({ tree, run, upload, openFile }: Props) {
       }}
     >
       <header className="mb-2 flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto text-3xl font-light tracking-[-0.04em]">Eingang</h2>
+        <h1 className="mr-auto text-3xl font-light tracking-[-0.04em]">Eingang</h1>
         {sortable.length > 1 && (
           <button onClick={sortAll} className="rounded-full bg-blue-600 px-3 py-1.5 font-medium text-white hover:bg-blue-700">
             Alle wie vorgeschlagen einsortieren

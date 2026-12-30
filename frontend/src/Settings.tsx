@@ -1,8 +1,9 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import { api, copyText, descendants, effectiveShare, modelLabel, rawApiUrl, send, type Folder, type Memory, type Settings, type TrackedEvent, type Tree } from './api'
 import { UpdateSettings } from './Updates'
 import { useUndo } from './Undo'
-import { useDialog } from './Dialog'
+import { Modal, useDialog } from './Dialog'
+import { Icon } from './Icon'
 import { button, moodleResult, type MoodleResult } from './Files'
 import { StatsInfo } from './Onboarding'
 import { preview, SOUNDS } from './reward'
@@ -64,7 +65,7 @@ export function SettingsPage({ tree, settings, busy, problem, onSaved, reloadTre
         ))}
       </nav>
       <div className="min-w-0 max-w-3xl flex-1">
-        <h2 className="mb-6 text-3xl font-light tracking-[-0.04em]">{SECTIONS.find(([id]) => id === current)![1]}</h2>
+        <h1 className="mb-6 text-3xl font-light tracking-[-0.04em]">{SECTIONS.find(([id]) => id === current)![1]}</h1>
         {error && (
           <p role="alert" className="sticky top-0 z-10 mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-red-800">{error}</p>
         )}
@@ -75,8 +76,8 @@ export function SettingsPage({ tree, settings, busy, problem, onSaved, reloadTre
         {current === 'freigaben' && <Shares tree={tree} anbieter={settings.anbieter} attempt={attempt} ask={ask} reloadTree={reloadTree} />}
         {current === 'toene' && (
           <Group>
-            <Row label="Ton bei richtigen Antworten">
-              <select className={field} value={settings.sound} onChange={(e) => save({ sound: e.target.value as Settings['sound'] })}>
+            <Row label="Ton bei richtigen Antworten" id="ton">
+              <select id="ton" className={field} value={settings.sound} onChange={(e) => save({ sound: e.target.value as Settings['sound'] })}>
                 {SOUNDS.map(([sound, label]) => <option key={sound} value={sound}>{label}</option>)}
               </select>
               <button className={button} onClick={() => preview(settings.sound)}>Anhören</button>
@@ -96,8 +97,8 @@ function General({ settings, save, attempt, onSaved, onTour }: { settings: Setti
   const saveName = () => name.trim() && name.trim() !== settings.user_name && save({ user_name: name.trim() })
   return (
     <Group>
-      <Row label="Name">
-        <input className={field} maxLength={40} value={name} placeholder="Dein Name" onChange={(e) => setName(e.target.value)} onBlur={saveName}
+      <Row label="Name" id="name">
+        <input id="name" className={field} maxLength={40} value={name} placeholder="Dein Name" onChange={(e) => setName(e.target.value)} onBlur={saveName}
           onKeyDown={(e) => e.key === 'Enter' && saveName()} />
       </Row>
       <Row label="Darstellung">
@@ -154,18 +155,18 @@ function ProblemReport({ attempt }: { attempt: Attempt }) {
     <>
       <button className={button} onClick={open}>Bericht erstellen</button>
       {text !== null && (
-        <div role="dialog" aria-modal="true" aria-label="Problem melden" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="flex max-h-[85vh] w-full max-w-2xl flex-col gap-3 rounded-lg bg-white p-6 shadow-xl">
-            <p className="text-xl">Problem melden</p>
+        <Modal label="Problem melden" onClose={() => setText(null)}>
+          <div className="flex max-h-[85vh] w-[42rem] max-w-full flex-col gap-3 p-6">
+            <h2 className="text-lg font-semibold">Problem melden</h2>
             <p className="text-sm text-gray-600">Enthält Datei- und Ordnernamen aus dem Protokoll. Lösch, was nicht raus soll, und schick den Text per Nachricht oder Mail.</p>
-            <textarea aria-label="Bericht" className="min-h-72 flex-1 rounded-md border border-gray-300 p-3 font-mono text-xs" value={text} onChange={(e) => setText(e.target.value)} />
+            <textarea data-autofocus aria-label="Bericht" className="min-h-72 flex-1 rounded-md border border-gray-300 p-3 font-mono text-xs" value={text} onChange={(e) => setText(e.target.value)} />
             <div className="flex flex-wrap gap-2">
               <button className={primary} onClick={() => copyText(text).then(() => setCopied(true))}>{copied ? 'Kopiert' : 'Kopieren'}</button>
               <button className={button} onClick={save}>Als Datei sichern</button>
               <button className={`${button} ml-auto`} onClick={() => setText(null)}>Schließen</button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
     </>
   )
@@ -286,28 +287,28 @@ function Models({ settings, save, attempt, problem, onSaved, modules, reloadTree
       <Group>
         <details className="px-4 pb-2">
           <summary className="cursor-pointer py-3 text-gray-600">Erweitert</summary>
-          <Row label="Modell-Server">
-            <select className={field} value={form.provider} onChange={(e) => set({ provider: e.target.value as Settings['provider'] })}>
+          <Row label="Modell-Server" id="server">
+            <select id="server" className={field} value={form.provider} onChange={(e) => set({ provider: e.target.value as Settings['provider'] })}>
               <option value="ollama">Ollama</option>
               <option value="openai">OpenAI-kompatibel (lokal)</option>
             </select>
           </Row>
-          <Row label="Ollama-Adresse"><input className={field} value={form.ollama_url} onChange={(e) => set({ ollama_url: e.target.value })} /></Row>
+          <Row label="Ollama-Adresse" id="ollama"><input id="ollama" className={field} value={form.ollama_url} onChange={(e) => set({ ollama_url: e.target.value })} /></Row>
           {form.provider === 'openai' && (
             <>
-              <Row label="Server-Adresse" hint="nur 127.0.0.1, localhost oder [::1]"><input className={field} value={form.openai_url} onChange={(e) => set({ openai_url: e.target.value })} /></Row>
-              <Row label="API-Schlüssel">
-                <input type="password" className={field} value={form.openai_api_key} placeholder={settings.openai_api_key_set ? 'gespeichert' : ''}
+              <Row label="Server-Adresse" hint="nur 127.0.0.1, localhost oder [::1]" id="openai"><input id="openai" className={field} value={form.openai_url} onChange={(e) => set({ openai_url: e.target.value })} /></Row>
+              <Row label="API-Schlüssel" id="openai-key">
+                <input id="openai-key" type="password" className={field} value={form.openai_api_key} placeholder={settings.openai_api_key_set ? 'gespeichert' : ''}
                   onChange={(e) => set({ openai_api_key: e.target.value })} />
               </Row>
             </>
           )}
-          <Row label="Suchmodell" hint="Wechsel liest alles neu ein"><input className={field} value={form.embed_model} onChange={(e) => set({ embed_model: e.target.value })} /></Row>
-          <Row label={`Kreativität ${form.temperature.toFixed(1).replace('.', ',')}`}>
-            <input type="range" min={0} max={1} step={0.1} value={form.temperature} onChange={(e) => set({ temperature: Number(e.target.value) })} />
+          <Row label="Suchmodell" hint="Wechsel liest alles neu ein" id="suchmodell"><input id="suchmodell" className={field} value={form.embed_model} onChange={(e) => set({ embed_model: e.target.value })} /></Row>
+          <Row label={`Kreativität ${form.temperature.toFixed(1).replace('.', ',')}`} id="kreativ">
+            <input id="kreativ" className="h-6" type="range" min={0} max={1} step={0.1} value={form.temperature} onChange={(e) => set({ temperature: Number(e.target.value) })} />
           </Row>
-          <Row label="Kontextlänge">
-            <select className={field} value={form.num_ctx} onChange={(e) => set({ num_ctx: Number(e.target.value) })}>
+          <Row label="Kontextlänge" id="kontext">
+            <select id="kontext" className={field} value={form.num_ctx} onChange={(e) => set({ num_ctx: Number(e.target.value) })}>
               {[4096, 8192, 16384, 32768].map((n) => <option key={n} value={n}>{n.toLocaleString('de-DE')} Tokens</option>)}
             </select>
           </Row>
@@ -324,13 +325,13 @@ function Models({ settings, save, attempt, problem, onSaved, modules, reloadTree
 /** Verbindungen wie Integrationsseiten: Raster nach Status, Details in einer Schublade (FEL-184). */
 type Tile = { id: string; mark: string; color: string; name: string; meta: string; cat: 'ki' | 'suche' | 'audio' | 'uni'; soon?: boolean }
 const TILES: Tile[] = [
-  { id: 'claude', mark: 'Cl', color: '#c96442', name: 'Claude', meta: 'Anthropic · USA', cat: 'ki' },
+  { id: 'claude', mark: 'Cl', color: '#b35231', name: 'Claude', meta: 'Anthropic · USA', cat: 'ki' },
   { id: 'exa', mark: 'Ex', color: '#1f1f1f', name: 'Internetsuche', meta: 'Exa · USA', cat: 'suche' },
-  { id: 'moodle', mark: 'Mo', color: '#f98012', name: 'Moodle', meta: 'Deine Uni', cat: 'uni' },
-  { id: 'groq', mark: 'Gq', color: '#f55036', name: 'Groq', meta: 'Aufnahmen · USA', cat: 'audio' },
-  { id: 'mistral', mark: 'Mi', color: '#fa7a1e', name: 'Mistral', meta: 'EU', cat: 'ki', soon: true },
-  { id: 'chatgpt', mark: 'Gp', color: '#10a37f', name: 'ChatGPT', meta: 'OpenAI · USA', cat: 'ki' },
-  { id: 'gemini', mark: 'Ge', color: '#4b7bec', name: 'Gemini', meta: 'Google · USA', cat: 'ki' },
+  { id: 'moodle', mark: 'Mo', color: '#b85500', name: 'Moodle', meta: 'Deine Uni', cat: 'uni' },
+  { id: 'groq', mark: 'Gq', color: '#cf3a20', name: 'Groq', meta: 'Aufnahmen · USA', cat: 'audio' },
+  { id: 'mistral', mark: 'Mi', color: '#b85500', name: 'Mistral', meta: 'EU', cat: 'ki', soon: true },
+  { id: 'chatgpt', mark: 'Gp', color: '#0b7d61', name: 'ChatGPT', meta: 'OpenAI · USA', cat: 'ki' },
+  { id: 'gemini', mark: 'Ge', color: '#3767dc', name: 'Gemini', meta: 'Google · USA', cat: 'ki' },
 ]
 const CATS = [['alle', 'Alle'], ['ki', 'KI-Modelle'], ['suche', 'Suche'], ['audio', 'Aufnahmen'], ['uni', 'Uni']] as const
 
@@ -358,7 +359,7 @@ function ConnectionsPage({ tree, reloadTree, settings, onSaved, toShares }: {
   return (
     <>
       <div className="mb-6 flex flex-wrap items-center gap-2">
-        <input className={`${field} w-56`} placeholder="Suchen" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input type="search" aria-label="Verbindungen durchsuchen" className={`${field} w-56`} placeholder="Suchen" value={query} onChange={(e) => setQuery(e.target.value)} />
         {CATS.map(([id, label]) => (
           <button key={id} onClick={() => setCat(id)}
             className={`rounded-full border px-3 py-1 text-sm ${cat === id ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-300 bg-white hover:bg-gray-100'}`}>
@@ -368,7 +369,7 @@ function ConnectionsPage({ tree, reloadTree, settings, onSaved, toShares }: {
       </div>
       {groups.filter(([, tiles]) => tiles.length).map(([title, tiles]) => (
         <section key={title} className="mb-6">
-          <p className="smallcaps mb-2 text-gray-500">{title}</p>
+          <h2 className="smallcaps mb-2 text-gray-500">{title}</h2>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3">
             {tiles.map((t) => (
               <button key={t.id} disabled={t.soon} onClick={() => setOpen(t.id)}
@@ -388,13 +389,12 @@ function ConnectionsPage({ tree, reloadTree, settings, onSaved, toShares }: {
       ))}
 
       {tile && (
-        <>
-          <div className="fixed inset-0 z-40 bg-black/15" onClick={() => setOpen(null)} />
-          <aside role="dialog" aria-label={tile.name} className="fixed inset-y-0 right-0 z-50 w-[420px] overflow-auto bg-white p-6 shadow-xl">
+        <Modal label={tile.name} outside onClose={() => setOpen(null)} className="mr-0 h-dvh max-h-none w-[420px] overflow-auto bg-white shadow-xl">
+          <div className="min-h-full p-6">
             <div className="mb-5 flex items-center gap-3">
               <Mark tile={tile} />
-              <div><p className="text-xl">{tile.name}</p><p className="smallcaps text-gray-500">{tile.meta}</p></div>
-              <button className={`${button} ml-auto`} onClick={() => setOpen(null)}>Schließen</button>
+              <div><h2 className="text-xl">{tile.name}</h2><p className="smallcaps text-gray-500">{tile.meta}</p></div>
+              <button data-autofocus className={`${button} ml-auto`} onClick={() => setOpen(null)}>Schließen</button>
             </div>
             {tile.id in CLI_STEPS && conns && <CliSteps id={tile.id as keyof typeof CLI_STEPS} state={conns[tile.id as keyof typeof CLI_STEPS]} reload={load} toShares={toShares} />}
             {tile.id === 'exa' && (
@@ -412,15 +412,15 @@ function ConnectionsPage({ tree, reloadTree, settings, onSaved, toShares }: {
                 <p className="border-t border-dotted border-gray-300 pt-3 text-sm text-gray-600">Sendet: nur Aufnahmen, die du einzeln dafür auswählst. Vorlesungen nie.</p>
               </div>
             )}
-          </aside>
-        </>
+          </div>
+        </Modal>
       )}
     </>
   )
 }
 
 function Mark({ tile }: { tile: Tile }) {
-  return <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-sm font-bold text-white" style={{ background: tile.color }}>{tile.mark}</span>
+  return <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-sm font-bold text-[#fff] ring-1 ring-gray-300" style={{ background: tile.color }}>{tile.mark}</span>
 }
 
 type Course = { id: number; name: string; module_id: number | null }
@@ -479,7 +479,7 @@ function MoodleSteps({ tree, reloadTree, settings, onSaved }: { tree: Tree; relo
           <li>
             Adresse deines Uni-Moodle:
             <div className="mt-1.5 flex gap-2">
-              <input className={`${field} min-w-0 flex-1`} placeholder="moodle.univie.ac.at" value={url} onChange={(e) => setUrl(e.target.value)} />
+              <input className={`${field} min-w-0 flex-1`} aria-label="Adresse deines Uni-Moodle" placeholder="moodle.univie.ac.at" value={url} onChange={(e) => setUrl(e.target.value)} />
               <button className={primary} disabled={!url.trim()} onClick={start}>Anmelden</button>
             </div>
           </li>
@@ -508,7 +508,7 @@ function MoodleSteps({ tree, reloadTree, settings, onSaved }: { tree: Tree; relo
           {courses?.map((c) => (
             <li key={c.id} className="grid gap-1">
               <span className="text-sm">{c.name}</span>
-              <select className={field} value={c.module_id ?? ''} onChange={(e) => assign(c, e.target.value)}>
+              <select aria-label={`Modul für ${c.name}`} className={field} value={c.module_id ?? ''} onChange={(e) => assign(c, e.target.value)}>
                 <option value="">Nicht abrufen</option>
                 {modules.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
                 <option value="neu">Neues Modul „{c.name}“</option>
@@ -643,7 +643,7 @@ function Shares({ tree, anbieter, attempt, ask, reloadTree }: {
             <div key={m.id} className="border-b border-dotted border-gray-300 last:border-0">
               <div className="flex items-center gap-2.5 px-4 py-2.5">
                 <button aria-label={open ? 'Zuklappen' : 'Aufklappen'} disabled={!subs.length}
-                  className={`w-5 text-gray-500 transition-transform disabled:opacity-0 ${open ? 'rotate-90' : ''}`}
+                  className={`h-6 w-6 text-gray-500 transition-transform disabled:opacity-0 ${open ? 'rotate-90' : ''}`}
                   onClick={() => setOpenIds(open ? openIds.filter((id) => id !== m.id) : [...openIds, m.id])}>▸</button>
                 <span className="font-medium">{m.name}</span>
                 {subs.length > 0 && <span className="smallcaps text-gray-500">{subs.filter(shared).length}/{subs.length}</span>}
@@ -657,7 +657,7 @@ function Shares({ tree, anbieter, attempt, ask, reloadTree }: {
                     {f.freigabe !== null && (
                       <>
                         <span className="tag text-blue-700">abweichend</span>
-                        <button className="text-xs text-gray-500 underline" onClick={() => attempt(send('PATCH', `/folders/${f.id}`, { freigabe: null }).then(reloadTree))}>wie darüber</button>
+                        <button className="py-1 text-xs text-gray-600 underline" onClick={() => attempt(send('PATCH', `/folders/${f.id}`, { freigabe: null }).then(reloadTree))}>wie darüber</button>
                       </>
                     )}
                     <span className="ml-auto"><Toggle label={`${f.name} freigeben`} on={shared(f)} onChange={() => attempt(toggleFolder(f))} /></span>
@@ -827,8 +827,8 @@ function Memories({ settings, save, attempt, modules, ask }: {
                 <label className="flex items-center gap-1.5 text-sm text-gray-600" title="Immer mitgeben, auch wenn es sehr viele Erinnerungen sind">
                   <input type="checkbox" checked={m.angepinnt} onChange={(e) => patch(m.id, { angepinnt: e.target.checked })} />immer
                 </label>
-                <button className="px-1 text-gray-400 hover:text-red-700" aria-label={`„${m.text}“ löschen`}
-                  onClick={() => attempt(remove(`/memories/${m.id}`, 'Erinnerung gelöscht', load))}>✕</button>
+                <button className="grid size-7 place-items-center rounded-sm text-gray-500 hover:text-red-700" aria-label={`„${m.text}“ löschen`}
+                  onClick={() => attempt(remove(`/memories/${m.id}`, 'Erinnerung gelöscht', load))}><Icon name="close" scale={1.5} /></button>
               </div>
             ))}
           </Group>
@@ -849,18 +849,21 @@ function Memories({ settings, save, attempt, modules, ask }: {
 function Group({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <section className="mb-5 rounded-md bg-white shadow-sm">
-      {title && <p className="smallcaps px-4 pt-3 text-gray-500">{title}</p>}
+      {title && <h2 className="smallcaps px-4 pt-3 text-gray-500">{title}</h2>}
       {children}
     </section>
   )
 }
 
-function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+/** Zeile mit Beschriftung. `id` = das Feld, zu dem sie gehört; ohne (mehrere Knöpfe) heißt die ganze Gruppe so. */
+function Row({ label, hint, id, children }: { label: string; hint?: string; id?: string; children: ReactNode }) {
+  const own = useId()
   return (
-    <div className="flex flex-wrap items-center gap-3 border-b border-dotted border-gray-300 px-4 py-3 last:border-0">
+    <div role={id ? undefined : 'group'} aria-labelledby={id ? undefined : own} aria-describedby={!id && hint ? `${own}-hint` : undefined}
+      className="flex flex-wrap items-center gap-3 border-b border-dotted border-gray-300 px-4 py-3 last:border-0">
       <div className="min-w-40 flex-1">
-        <span>{label}</span>
-        {hint && <span className="block text-sm text-gray-500">{hint}</span>}
+        {id ? <label htmlFor={id}>{label}</label> : <span id={own}>{label}</span>}
+        {hint && <span id={`${own}-hint`} className="block text-sm text-gray-500">{hint}</span>}
       </div>
       {children}
     </div>
@@ -870,8 +873,8 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
 function Toggle({ label, on, part = false, onChange }: { label: string; on: boolean; part?: boolean; onChange: (on: boolean) => void }) {
   return (
     <button role="switch" aria-checked={part ? 'mixed' : on} aria-label={label} onClick={() => onChange(!on)}
-      className={`relative h-[22px] w-[38px] shrink-0 rounded-full transition-colors ${on ? 'bg-blue-600' : part ? 'bg-blue-300' : 'bg-gray-300'}`}>
-      <span className={`absolute top-[3px] h-4 w-4 rounded-full bg-white transition-all ${on ? 'left-[19px]' : part ? 'left-[11px]' : 'left-[3px]'}`} />
+      className={`relative h-6 w-10 shrink-0 rounded-full transition-colors ${on ? 'bg-blue-600' : part ? 'bg-blue-400' : 'bg-gray-400'}`}>
+      <span className={`absolute top-1 h-4 w-4 rounded-full bg-white transition-all ${on ? 'left-5' : part ? 'left-3' : 'left-1'}`} />
     </button>
   )
 }

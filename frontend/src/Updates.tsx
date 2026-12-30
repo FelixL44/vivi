@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { send, type Settings } from './api'
+import { Modal } from './Dialog'
 import { button } from './Files'
 
 /** Updates der Mac-App (backend/studirag/updates.py). Nur sichtbar, wenn Vivi über die App gestartet wurde. */
@@ -22,12 +23,12 @@ function useInstall() {
     }
   }
   const overlay = installing && (
-    <div role="status" aria-live="polite" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="max-w-md rounded-lg bg-white p-6 shadow-xl">
+    <Modal label="Vivi wird aktualisiert">
+      <div role="status" tabIndex={-1} data-autofocus className="max-w-md p-6 outline-none">
         <p className="font-semibold">Vivi wird aktualisiert</p>
         <p className="mt-2 text-gray-700">Ich lade die neue Version und richte sie ein. Das kann ein paar Minuten dauern, danach öffne ich mich von selbst neu.</p>
       </div>
-    </div>
+    </Modal>
   )
   return { install, installing, error, overlay }
 }

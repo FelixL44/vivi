@@ -67,7 +67,7 @@ export function Glossary({ tree, moduleId, openSource }: Props) {
   return (
     <div className="mx-auto max-w-3xl">
       <header className="mb-6 flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto text-3xl font-light tracking-[-0.04em]">Glossar{moduleName ? ` – ${moduleName}` : ''}</h2>
+        <h1 className="mr-auto text-3xl font-light tracking-[-0.04em]">Glossar{moduleName ? ` – ${moduleName}` : ''}</h1>
         <button className={button} disabled={moduleId === null} title={moduleId === null ? 'Erst links ein Modul wählen' : undefined} onClick={() => setEditing('new')}>
           Neuer Begriff
         </button>
@@ -113,14 +113,14 @@ export function Glossary({ tree, moduleId, openSource }: Props) {
               <dd className="mt-1 whitespace-pre-wrap text-gray-700"><Rich text={t.definition} /></dd>
               <dd className="mt-2 flex flex-wrap items-center gap-4 text-sm">
                 {t.source && (
-                  <button className="mr-auto text-gray-500 hover:underline" onClick={() => openSource(t.source!)}>
+                  <button className="py-1 mr-auto text-gray-500 hover:underline" onClick={() => openSource(t.source!)}>
                     {t.source.label}
                   </button>
                 )}
-                <button className="text-blue-700 hover:underline" onClick={() => setEditing(t)}>
+                <button className="py-1 text-blue-700 hover:underline" onClick={() => setEditing(t)}>
                   Bearbeiten
                 </button>
-                <button className="text-red-700 hover:underline" onClick={() => removeTerm(t)}>
+                <button className="py-1 text-red-700 hover:underline" onClick={() => removeTerm(t)}>
                   Löschen
                 </button>
               </dd>

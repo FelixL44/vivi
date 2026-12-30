@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, folderPaths, send, track, type Card, type CardSource, type Tree } from './api'
-import { useDialog } from './Dialog'
+import { Modal, useDialog } from './Dialog'
 import { useUndo } from './Undo'
 import { button } from './Files'
 import { Rich } from './Markdown'
@@ -78,7 +78,7 @@ export function Cards({ tree, name, moduleId, openSource, onRoundDone }: Props) 
   return (
     <div className="mx-auto max-w-3xl">
       <header className="mb-6 flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto text-3xl font-light tracking-[-0.04em]">Karteikarten{moduleName ? ` – ${moduleName}` : ''}</h2>
+        <h1 className="mr-auto text-3xl font-light tracking-[-0.04em]">Karteikarten{moduleName ? ` – ${moduleName}` : ''}</h1>
         <button className={button} disabled={moduleId === null} title={moduleId === null ? 'Erst links ein Modul wählen' : undefined} onClick={() => setEditing('new')}>
           Neue Karte
         </button>
@@ -127,10 +127,10 @@ export function Cards({ tree, name, moduleId, openSource, onRoundDone }: Props) 
           <ul className="space-y-3">
             {cards.map((c) => (
               <CardRow key={c.id} card={c} openSource={openSource}>
-                <button className="text-blue-700 hover:underline" onClick={() => setEditing(c)}>
+                <button className="py-1 text-blue-700 hover:underline" onClick={() => setEditing(c)}>
                   Bearbeiten
                 </button>
-                <button className="text-red-700 hover:underline" onClick={() => act(() => remove(`/cards/${c.id}`, 'Karte gelöscht', load))}>
+                <button className="py-1 text-red-700 hover:underline" onClick={() => act(() => remove(`/cards/${c.id}`, 'Karte gelöscht', load))}>
                   Löschen
                 </button>
               </CardRow>
@@ -154,13 +154,13 @@ export function Cards({ tree, name, moduleId, openSource, onRoundDone }: Props) 
             <ul className="space-y-3">
               {drafts.map((c) => (
                 <CardRow key={c.id} card={c} openSource={openSource}>
-                  <button className="text-green-700 hover:underline" onClick={() => act(() => send('PATCH', `/cards/${c.id}`, { accept: true }))}>
+                  <button className="py-1 text-green-700 hover:underline" onClick={() => act(() => send('PATCH', `/cards/${c.id}`, { accept: true }))}>
                     Übernehmen
                   </button>
-                  <button className="text-blue-700 hover:underline" onClick={() => setEditing(c)}>
+                  <button className="py-1 text-blue-700 hover:underline" onClick={() => setEditing(c)}>
                     Bearbeiten
                   </button>
-                  <button className="text-red-700 hover:underline" onClick={() => act(() => remove(`/cards/${c.id}`, 'Vorschlag verworfen', load))}>
+                  <button className="py-1 text-red-700 hover:underline" onClick={() => act(() => remove(`/cards/${c.id}`, 'Vorschlag verworfen', load))}>
                     Verwerfen
                   </button>
                 </CardRow>
@@ -361,7 +361,7 @@ function Learn({ name, cards, reload, fail, remove, openSource, onRoundDone }: {
       <p role="status" className="sr-only">{shown && <Rich text={card.back} />}</p>
       <div className={`mt-4 flex flex-wrap items-center justify-end gap-2 transition-opacity duration-300 ${shown ? '' : 'invisible opacity-0'}`}>
         {card.source && (
-          <button className="mr-auto text-sm text-blue-700 hover:underline" onClick={() => openSource(card.source!)}>
+          <button className="py-1 mr-auto text-sm text-blue-700 hover:underline" onClick={() => openSource(card.source!)}>
             Quelle: {card.source.label}
           </button>
         )}
@@ -383,7 +383,7 @@ const face = 'col-start-1 row-start-1 min-h-56 rounded-xl border border-gray-200
 
 /** Tastenkürzel neben einem Knopf oder Hinweis. */
 const Key = ({ children }: { children: React.ReactNode }) => (
-  <kbd className="ml-1 rounded-sm border border-dotted border-current px-1.5 py-px font-mono text-[11px] uppercase opacity-80">{children}</kbd>
+  <kbd className="ml-1 rounded-sm border border-dotted border-current px-1.5 py-px font-mono text-[11px] uppercase">{children}</kbd>
 )
 
 function CardRow({ card, openSource, children }: { card: Card; openSource: (s: CardSource) => void; children: React.ReactNode }) {
@@ -393,7 +393,7 @@ function CardRow({ card, openSource, children }: { card: Card; openSource: (s: C
       <p className="mt-1 whitespace-pre-wrap text-gray-700"><Rich text={card.back} /></p>
       <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
         {card.source && (
-          <button className="mr-auto text-gray-500 hover:underline" onClick={() => openSource(card.source!)}>
+          <button className="py-1 mr-auto text-gray-500 hover:underline" onClick={() => openSource(card.source!)}>
             {card.source.label}
           </button>
         )}
@@ -424,17 +424,13 @@ export function CardEditor({
   onSave: (c: { front: string; back: string }) => Promise<void>
   onClose: () => void
 }) {
-  const ref = useRef<HTMLDialogElement>(null)
   const [front, setFront] = useState(initial.front)
   const [back, setBack] = useState(initial.back)
   const [error, setError] = useState<string | null>(null)
-  useEffect(() => {
-    if (!ref.current?.open) ref.current?.showModal() // StrictMode ruft Effekte doppelt auf
-  }, [])
   const field = 'w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-2 focus:outline-blue-500'
 
   return (
-    <dialog ref={ref} onCancel={onClose} className="m-auto rounded-xl p-0 shadow-xl backdrop:bg-black/30">
+    <Modal label={title} onClose={onClose}>
       <form
         className="w-[34rem] max-w-full space-y-4 p-6"
         onSubmit={async (e) => {
@@ -450,13 +446,13 @@ export function CardEditor({
         <h2 className="text-lg font-semibold">{title}</h2>
         <label className="block space-y-1">
           <span className="font-medium">{labels[0]}</span>
-          <textarea autoFocus required rows={2} value={front} onChange={(e) => setFront(e.target.value)} className={field} />
+          <textarea data-autofocus required rows={2} value={front} onChange={(e) => setFront(e.target.value)} className={field} />
         </label>
         <label className="block space-y-1">
           <span className="font-medium">{labels[1]}</span>
           <textarea required rows={5} value={back} onChange={(e) => setBack(e.target.value)} className={field} />
         </label>
-        {error && <p className="text-red-700">{error}</p>}
+        {error && <p role="alert" className="text-red-700">{error}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="rounded-md px-4 py-2 hover:bg-gray-100">
             Abbrechen
@@ -466,6 +462,6 @@ export function CardEditor({
           </button>
         </div>
       </form>
-    </dialog>
+    </Modal>
   )
 }

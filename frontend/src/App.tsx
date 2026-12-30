@@ -23,7 +23,7 @@ export type View = 'files' | 'chat' | 'learn' | 'settings' | 'search' | 'inbox' 
 const VIEWS: [View, string, string][] = [
   ['files', 'Dateien', 'Dateien'],
   ['chat', 'Chat', 'Chat'],
-  ['learn', 'Lernen', 'Karteikarten, Abfrage und Glossar'],
+  ['learn', 'Lernen', 'Lernen: Karteikarten, Abfrage und Glossar'],
   ['settings', 'Einstellungen', 'Einstellungen'],
 ]
 export type LearnTab = 'cards' | 'quiz' | 'glossary'
@@ -268,10 +268,10 @@ export default function App() {
     <div className="flex h-screen bg-gray-50 text-gray-900">
       <aside className="flex w-64 shrink-0 flex-col border-r border-gray-300 bg-gray-50">
         {/* Georgia Pro, wo installiert (Microsoft-Schrift, darf nicht mitgeliefert werden); sonst das fast gleiche Georgia */}
-        <h1 className="px-5 pt-4 pb-3 text-3xl font-bold" style={{ fontFamily: '"Georgia Pro", Georgia, serif' }}>
+        <p className="px-5 pt-4 pb-3 text-3xl font-bold" style={{ fontFamily: '"Georgia Pro", Georgia, serif' }}>
           <span className="text-[#7845CC]">Vivi</span>
           <span className="text-[#00F5D4]">.</span>
-        </h1>
+        </p>
         <nav aria-label="Bereiche" className="mb-4 flex gap-0.5 px-3">
           {VIEWS.map(([v, label, title]) => (
             <button
@@ -304,7 +304,7 @@ export default function App() {
             type="search"
             placeholder="In allen Unterlagen suchen"
             aria-label="In allen Unterlagen suchen"
-            className="w-full rounded-sm border border-gray-300 bg-white px-3 py-1.5 text-sm placeholder:text-gray-500 focus:outline-2 focus:outline-blue-600"
+            className="w-full rounded-sm border border-gray-300 bg-white px-3 py-1.5 text-sm focus:outline-2 focus:outline-blue-600"
           />
         </form>
         <div className="mx-3 mb-6 border-t border-dotted border-gray-400">
@@ -403,16 +403,16 @@ export default function App() {
         {error && (
           <div role="alert" className="mb-4 flex items-start gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-red-800">
             <span className="flex-1">{error}</span>
-            <button onClick={() => setError(null)} aria-label="Meldung schließen" className="px-1">
-              ✕
+            <button onClick={() => setError(null)} aria-label="Meldung schließen" className="grid size-6 place-items-center">
+              <Icon name="close" scale={1.5} />
             </button>
           </div>
         )}
         {notice && (
           <div role="status" className="mb-4 flex items-start gap-3 rounded-md bg-blue-50 px-4 py-3 text-blue-800">
             <span className="flex-1">{notice}</span>
-            <button onClick={() => setNotice(null)} aria-label="Hinweis schließen" className="px-1">
-              ✕
+            <button onClick={() => setNotice(null)} aria-label="Hinweis schließen" className="grid size-6 place-items-center">
+              <Icon name="close" scale={1.5} />
             </button>
           </div>
         )}

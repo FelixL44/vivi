@@ -132,7 +132,7 @@ export function Quiz({ name, moduleId, choice, setChoice, openSource }: Props) {
   return (
     <div className="mx-auto max-w-3xl">
       <header className="mb-6 flex flex-wrap items-baseline gap-2">
-        <h2 className="mr-auto text-3xl font-light tracking-[-0.04em]">Frag mich ab</h2>
+        <h1 className="mr-auto text-3xl font-light tracking-[-0.04em]">Frag mich ab</h1>
         {answered > 0 && (
           <p className="text-sm text-gray-600">
             {stats.richtig} richtig{stats.teilweise ? ` · ${stats.teilweise} teilweise` : ''} · {stats.falsch} falsch{stats.unknown ? ` · ${stats.unknown} nicht gewusst` : ''}
@@ -175,7 +175,7 @@ export function Quiz({ name, moduleId, choice, setChoice, openSource }: Props) {
 
       {question && (
         <div className="rounded-xl border border-gray-200 bg-white p-8 shadow-sm">
-          <h3 ref={heading} id="quiz-frage" tabIndex={-1} className="text-xl font-medium whitespace-pre-wrap outline-none"><Rich text={question.question} /></h3>
+          <h2 ref={heading} id="quiz-frage" tabIndex={-1} className="text-xl font-medium whitespace-pre-wrap outline-none"><Rich text={question.question} /></h2>
           {options && (
             <ul className="mt-6 space-y-2">
               {options.map((option, i) => {
@@ -266,7 +266,7 @@ export function Quiz({ name, moduleId, choice, setChoice, openSource }: Props) {
                 <p className="text-sm font-medium text-gray-500">Laut deinen Unterlagen</p>
                 {/* Multiple Choice: die richtige Antwort ist schon markiert, hier steht die Kernaussage dazu */}
                 <p className="text-lg whitespace-pre-wrap"><Rich text={(options && question.explanation) || question.expected} /></p>
-                <button className="mt-2 text-sm text-blue-700 hover:underline" onClick={() => openSource(question.source)}>
+                <button className="py-1 mt-2 text-sm text-blue-700 hover:underline" onClick={() => openSource(question.source)}>
                   Quelle: {question.source.label}
                 </button>
               </div>

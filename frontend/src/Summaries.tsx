@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { api, send, type Job } from './api'
 import { CancelJob, JobFailures, useJobs } from './Jobs'
 import { Markdown } from './Markdown'
-import { useDialog } from './Dialog'
+import { Modal, useDialog } from './Dialog'
 
 type Note = { id: number; name: string }
 
@@ -42,7 +42,7 @@ export function Summaries({ moduleId, openNote }: { moduleId: number; openNote: 
   if (!jobs.length && !jobError) return null
   return (
     <section className="my-4 rounded-lg border border-gray-200 bg-white p-4">
-      <h3 className="mb-2 font-semibold">Lernzusammenfassungen</h3>
+      <h2 className="mb-2 font-semibold">Lernzusammenfassungen</h2>
       <JobFailures jobs={jobs} error={jobError} />
       {jobs.filter((j) => j.status === 'waiting' || j.status === 'running').map((j) => (
         <p key={j.id} role="status" className="mb-2 text-sm text-gray-600">
@@ -65,16 +65,12 @@ export function Summaries({ moduleId, openNote }: { moduleId: number; openNote: 
 }
 
 function SummaryDraft({ draft, onClose, onSaved }: { draft: { id: string; text: string }; onClose: () => void; onSaved: (note: Note) => void }) {
-  const ref = useRef<HTMLDialogElement>(null)
   const [title, setTitle] = useState('Lernzusammenfassung')
   const [text, setText] = useState(draft.text)
   const [preview, setPreview] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const { ask, dialog } = useDialog()
-  useEffect(() => {
-    if (!ref.current?.open) ref.current?.showModal()
-  }, [])
   async function close() {
     if (busy) return
     if ((text !== draft.text || title !== 'Lernzusammenfassung') && await ask({
@@ -104,17 +100,7 @@ function SummaryDraft({ draft, onClose, onSaved }: { draft: { id: string; text: 
     }
   }
   return <>
-    <dialog
-      ref={ref}
-      aria-label="Lernzusammenfassung prüfen"
-      onCancel={(e) => { e.preventDefault(); close() }}
-      // Chromium schließt beim zweiten Escape trotz preventDefault selbst: wieder öffnen und wie „Schließen“ nachfragen
-      onClose={() => {
-        if (!ref.current?.isConnected) return
-        ref.current.showModal()
-        close()
-      }}
-      className="m-auto h-[90vh] w-[70rem] max-w-[95vw] rounded-xl p-0 shadow-xl backdrop:bg-black/40">
+    <Modal label="Lernzusammenfassung prüfen" onClose={close} className="h-[90vh] w-[70rem] max-w-[95vw] rounded-xl bg-white shadow-xl">
       <form onSubmit={(e) => { e.preventDefault(); save() }} className="flex h-full flex-col gap-3 p-5">
         <h2 className="text-lg font-semibold">Lernzusammenfassung prüfen</h2>
         <p className="text-sm text-gray-600">KI-generierter Entwurf: Bitte an den Quellen prüfen. Vor dem Speichern kannst du ihn bearbeiten. Erst mit „Fertig“ im Notiz-Editor wird die Notiz eingelesen.</p>
@@ -131,7 +117,7 @@ function SummaryDraft({ draft, onClose, onSaved }: { draft: { id: string; text: 
           <button type="submit" disabled={busy || !title.trim() || !text.trim()} className="rounded-full bg-blue-600 px-4 py-2 text-white disabled:opacity-50">{busy ? 'Speichert …' : 'Als Notiz speichern'}</button>
         </div>
       </form>
-    </dialog>
+    </Modal>
     {dialog}
   </>
 }

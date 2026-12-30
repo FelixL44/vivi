@@ -16,7 +16,7 @@ export function Search({ query, openSource }: Props) {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <h2 className="mb-6 text-3xl font-light tracking-[-0.04em]">Suche: „{query}“</h2>
+      <h1 className="mb-6 text-3xl font-light tracking-[-0.04em]">Suche: „{query}“</h1>
       {error && (
         <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-red-800">
           {error}

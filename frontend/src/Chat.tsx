@@ -85,6 +85,8 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
     onBusy(busy || savingNote)
     return () => onBusy(false)
   }, [busy, savingNote, onBusy])
+  const [heard, setHeard] = useState(false) // hier wurde schon eine Antwort geschrieben, also auch ihr Ende ansagen
+  if (busy && !heard) setHeard(true)
   const waiting = useSeconds(answer?.since ?? null) // Sekunden bis zum ersten Wort
   const [error, setError] = useState<string | null>(null)
   const [cardFrom, setCardFrom] = useState<{ front: string; back: string; source?: Source } | null>(null)
@@ -404,7 +406,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
           <label className="flex min-w-0 flex-1 items-center gap-2 rounded-sm px-2 py-1.5 text-gray-500 focus-within:bg-white focus-within:shadow-sm">
             <Icon name="search" scale={1.5} />
             <input value={chatQuery} onChange={(e) => setChatQuery(e.target.value)} placeholder="Chats durchsuchen" aria-label="Chats durchsuchen"
-              className="min-w-0 flex-1 bg-transparent text-sm text-gray-900 outline-none placeholder:text-gray-500" />
+              className="min-w-0 flex-1 bg-transparent text-sm text-gray-900 outline-none" />
           </label>
           <button onClick={newChat} aria-label="Neuer Chat" title="Neuer Chat" className={iconButton}><Icon name="compose" /></button>
           <button onClick={() => setListHidden(true)} aria-label="Chatliste ausblenden" title="Chatliste ausblenden (⌘\)" className={iconButton}><Icon name="sidebar" /></button>
@@ -444,7 +446,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
                     </span>
                   </button>
                   {!answering && <button onClick={() => removeChat(c)} aria-label={`Chat „${c.title}“ löschen`}
-                    className="absolute right-2 top-2 px-1 text-gray-400 opacity-0 hover:text-red-700 group-hover:opacity-100 focus:opacity-100">
+                    className="absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-sm text-gray-500 opacity-0 hover:text-red-700 group-hover:opacity-100 focus:opacity-100">
                     <Icon name="close" scale={1.5} />
                   </button>}
                 </div>
@@ -462,7 +464,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
               <button onClick={newChat} aria-label="Neuer Chat" title="Neuer Chat" className={iconButton}><Icon name="compose" /></button>
             </div>
           )}
-          <h2 title={current ? titleOf(current) : undefined} className="min-w-0 flex-1 basis-40 truncate text-lg font-semibold">{current ? titleOf(current) : 'Neuer Chat'}</h2>
+          <h1 title={current ? titleOf(current) : undefined} className="min-w-0 flex-1 basis-40 truncate text-lg font-semibold">{current ? titleOf(current) : 'Neuer Chat'}</h1>
           {fach && <span className="tag text-gray-700" title="Sucht zusätzlich mit dem Fachpaket (Gesetze und Beispielfragen)">Fach: {fach}</span>}
           {notebookId !== null && <>
             <select aria-label="Notebook-Chat auswählen" value={chatId ?? ''}
@@ -522,7 +524,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
         {notebookId === null && current && current.file_ids !== null && (
           <div className="border-b border-gray-200 px-5 py-3 text-sm text-gray-600">
             <details>
-              <summary className="cursor-pointer">Ausgewählte Dateien ansehen</summary>
+              <summary className="cursor-pointer py-0.5">Ausgewählte Dateien ansehen</summary>
               <ul className="mt-1 max-h-32 overflow-auto">
                 {current.file_ids.map((id) => <li key={id}>{fileNames.get(id) ?? 'Gelöschte Datei'}{!availableFiles.has(id) && ' (hier nicht durchsuchbar)'}</li>)}
               </ul>
@@ -534,7 +536,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
         <div ref={scroller} onScroll={(e) => {
           const box = e.currentTarget
           atEnd.current = box.scrollHeight - box.scrollTop - box.clientHeight < 32
-        }} className="min-h-0 flex-1 space-y-6 overflow-auto px-5 py-6" aria-live="polite">
+        }} className="min-h-0 flex-1 space-y-6 overflow-auto px-5 py-6">
           {messages.length === 0 && (
             <div className="mx-auto mt-12 max-w-md text-center text-gray-600">
               <Vivi mood="idle" className="mx-auto mb-3 h-32" />
@@ -575,7 +577,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
             ),
           )}
           {waiting !== null && (
-            <div role="status" className="flex items-start gap-3 text-gray-500">
+            <div className="flex items-start gap-3 text-gray-600">
               <Vivi mood="think" className="h-16 shrink-0" />
               <p>
                 <span className="animate-pulse">
@@ -597,6 +599,10 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
           )}
         </div>
 
+        {/* Vorlesen: nur Anfang und Ende, nicht jedes Wort */}
+        <p role="status" className="sr-only">
+          {busy ? 'Vivi arbeitet an der Antwort.' : !heard ? '' : messages.at(-1)?.aborted != null ? 'Antwort abgebrochen.' : 'Antwort fertig.'}
+        </p>
         {memoryOn && <MemoryNotes refresh={messages.length + (busy ? 0 : 1)} />}
         {error && (
           <div role="alert" className="mx-5 mb-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-red-800">
@@ -642,7 +648,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
               rows={2}
               aria-label="Frage"
               placeholder={web?.on ? 'Frag Vivi, sie sucht im Internet …' : 'Frag Vivi zu deinen Unterlagen …'}
-              className="block max-h-48 w-full resize-none bg-transparent px-4 pb-1 pt-3 outline-none placeholder:text-gray-400"
+              className="block max-h-48 w-full resize-none bg-transparent px-4 pb-1 pt-3 outline-none"
             />
             <div className="flex flex-wrap items-center gap-1.5 px-2 pb-2">
               <input ref={fileInput} type="file" multiple tabIndex={-1} className="sr-only" onChange={(e) => attach(e.target.files)} />
@@ -697,12 +703,12 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
             </div>
           )}
           {pending && (
-            <div role="dialog" aria-label="Cloud-Modell freigeben" className="mt-2 rounded-md bg-blue-50 p-3 text-sm">
+            <div role="group" aria-label="Cloud-Modell freigeben" onKeyDown={(e) => { if (e.key === 'Escape') setPending(null) }} className="mt-2 rounded-md bg-blue-50 p-3 text-sm">
               {pending.kind === 'connect' ? (
                 <div className="flex flex-wrap items-center gap-3">
                   <span>{provName(pending.model)} ist noch nicht verbunden.</span>
                   {openConnections && <button type="button" className="rounded-full bg-blue-600 px-4 py-1.5 font-medium text-white hover:bg-blue-700" onClick={openConnections}>Verbinden</button>}
-                  <button type="button" className="text-gray-600 underline" onClick={() => setPending(null)}>Abbrechen</button>
+                  <button autoFocus type="button" className="text-gray-600 underline" onClick={() => setPending(null)}>Abbrechen</button>
                 </div>
               ) : (
                 <>
@@ -724,7 +730,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
                   )}
                   <p className="mb-2 text-gray-600">Sendet bei Fragen hier passende Ausschnitte (mit Dateinamen) und deine Frage.</p>
                   <div className="flex gap-2">
-                    <button type="button" className="rounded px-3 py-1.5 hover:bg-gray-100" onClick={() => setPending(null)}>Abbrechen</button>
+                    <button autoFocus type="button" className="rounded px-3 py-1.5 hover:bg-gray-100" onClick={() => setPending(null)}>Abbrechen</button>
                     <button type="button" disabled={shareRoot === null && shareIds.length === 0} onClick={confirmShare}
                       className="rounded-full bg-blue-600 px-4 py-1.5 font-medium text-white hover:bg-blue-700 disabled:opacity-50">
                       Freigeben
@@ -870,7 +876,7 @@ function ModelPicker({ models, loading, active, disabled, onPick }: { models: Ch
             <Icon name="search" scale={1.5} />
             <input autoFocus value={query} onChange={(e) => { setQuery(e.target.value); setAt(0) }} onKeyDown={onKeyDown} placeholder="Modell suchen …" aria-label="Modell suchen"
               role="combobox" aria-expanded aria-controls={id} aria-activedescendant={shown[at] && `${id}-${at}`}
-              className="min-w-0 flex-1 bg-transparent text-sm text-gray-900 outline-none placeholder:text-gray-500" />
+              className="min-w-0 flex-1 bg-transparent text-sm text-gray-900 outline-none" />
           </label>
           <div role="listbox" id={id} aria-label="Modell" className="max-h-[min(30rem,65vh)] overflow-auto">
             {[...groups].filter(([, items]) => items.length > 0).map(([label, items]) => (
@@ -909,7 +915,7 @@ function RememberButton({ text, chatId }: { text: string; chatId: number | null 
   return (
     <button type="button" disabled={state === 'saved'}
       onClick={() => send('POST', '/memories', { text: text.slice(0, 300), chat_id: chatId }).then(() => setState('saved'), () => setState('error'))}
-      className={`mt-1 text-xs text-gray-500 hover:text-blue-700 ${state === 'idle' ? 'opacity-0 focus:opacity-100 group-hover:opacity-100' : ''}`}>
+      className={`mt-1 py-1 text-xs text-gray-600 hover:text-blue-700 ${state === 'idle' ? 'opacity-0 focus:opacity-100 group-hover:opacity-100' : ''}`}>
       {state === 'saved' ? 'Gemerkt ✓' : state === 'error' ? 'Ging nicht, nochmal?' : 'Merken'}
     </button>
   )
@@ -1036,7 +1042,7 @@ function Answer({ message, modelName, canRate, onSource, onSaveCard, onSaveNote,
       )}
       {message.memories && message.memories.length > 0 && (
         <details className="mt-3 text-sm text-gray-600">
-          <summary className="cursor-pointer">Benutzte Erinnerungen: {message.memories.length}</summary>
+          <summary className="cursor-pointer py-0.5">Benutzte Erinnerungen: {message.memories.length}</summary>
           <ul className="mt-1 list-disc pl-5">{message.memories.map((m) => <li key={m.id}>{m.text}</li>)}</ul>
         </details>
       )}
@@ -1060,7 +1066,7 @@ function Answer({ message, modelName, canRate, onSource, onSaveCard, onSaveNote,
       )}
       {others.length > 0 && message.content && (
         <details className="mt-2 text-sm text-gray-600">
-          <summary className="cursor-pointer">{nothing ? 'Ähnliche Stellen' : cited.length ? 'Weitere gefundene Stellen' : 'Gefundene Stellen'}</summary>
+          <summary className="cursor-pointer py-0.5">{nothing ? 'Ähnliche Stellen' : cited.length ? 'Weitere gefundene Stellen' : 'Gefundene Stellen'}</summary>
           <ul className="mt-1 space-y-0.5 pl-3">{others.map(sourceButton)}</ul>
         </details>
       )}
@@ -1084,7 +1090,7 @@ function CopyButton({ text }: { text: string }) {
 }
 
 // Kleine Aktionen unter einer Antwort (Kopieren, Als Karte/Notiz speichern)
-const action = 'smallcaps text-gray-600 hover:text-blue-700'
+const action = 'smallcaps py-1 text-gray-600 hover:text-blue-700'
 
 const REASONS: [string, string][] = [
   ['falsch', 'Falsch'],

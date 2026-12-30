@@ -457,6 +457,13 @@ Erstes Ticket der Design-Durchsicht (FEL-272). Vorher verdeckte die Aktionsleist
 - `Modal` (Dialog.tsx) = nativer Dialog: Fokus bleibt darin und kehrt zurück, `data-autofocus` statt `autoFocus`. Ohne `onClose` schließt Esc nicht.
 - Bewusst nicht: Einrichtung mit einer echten Datei samt beantworteter Frage beenden; das dauert auf dem i9 Minuten.
 
+### Fenster, Tastatur, Vorlesen (FEL-280, 30.12.2026)
+
+- **Jedes Fenster ist `Modal`** (Dialog.tsx, nativer Dialog): Tab bleibt darin, Esc schließt, der Fokus kehrt zum auslösenden Knopf zurück (`useLayoutEffect`, mit `useEffect` wäre der Dialog beim Abbau schon weg). Nur die Begrüßung schließt nicht mit Esc. In einem PDF hat der Rahmen die Tasten, `FileView onEscape` reicht Esc weiter; bei HTML-Dateien (`sandbox=""`) geht das nicht, dort hilft „Schließen“.
+- **Seitentitel = h1**, Abschnitte h2; das Logo ist keine Überschrift. `Row` in den Einstellungen: `id` = Feld, zu dem die Beschriftung gehört, sonst heißt die ganze Gruppe so.
+- **Chat sagt Vorleseprogrammen nur Anfang und Ende** einer Antwort an (`heard`), nicht jedes Wort und nicht die Sekunden.
+- Platzhalterfarbe steht einmal in index.css. Geprüft auf allen Seiten, hell und dunkel: Text ≥ 4,5:1, Schalter ≥ 3:1, Klickflächen ≥ 24 px, kein Feld ohne Namen (Skript nur im Scratchpad). VoiceOver selbst ist nicht getestet.
+
 ### Eingabeleiste im Chat (19.12.2026)
 
 Wunsch des Auftraggebers nach dem Vorbild von T3 (Mockups `prototypes/chat-eingabe.html` und `prototypes/chat-v2.html`, beide gebaut).

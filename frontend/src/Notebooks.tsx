@@ -3,7 +3,7 @@ import { api, filesFromDrop, filesFromInput, send, uploadAll, type Folder, type 
 import { unseen } from './answers'
 import { Chat } from './Chat'
 import { fileOptions } from './Cards'
-import { useDialog } from './Dialog'
+import { Modal, useDialog } from './Dialog'
 import { button } from './Files'
 
 type Note = { id: number; name: string }
@@ -136,7 +136,7 @@ export function Notebooks({ tree, module, name, reloadTree, openFile, openSource
         : file.status === 'error' ? file.error : file.status === 'unsupported' ? 'Dieses Format ist nicht durchsuchbar.' : 'Wird eingelesen …'}</p>
       <div className="flex flex-wrap gap-3 text-xs">
         <button onClick={() => file.role === 'note' ? openNote(file) : openFile(file)} className="text-blue-700 underline">{file.role === 'note' ? 'Bearbeiten' : 'Öffnen'}</button>
-        {file.source_url && <a href={file.source_url} target="_blank" rel="noopener noreferrer" className="text-blue-700 underline">Auf YouTube öffnen</a>}
+        {file.source_url && <a href={file.source_url} target="_blank" rel="noopener noreferrer" className="py-1 text-blue-700 underline">Auf YouTube öffnen</a>}
         {file.in_module && file.status === 'error' && <button disabled={busy} onClick={() => act(() => send('POST', `/files/${file.id}/retry`))} className="text-blue-700 underline disabled:opacity-50">Erneut einlesen</button>}
         <button disabled={busy} onClick={() => unlink(file)} className="text-gray-500 underline disabled:opacity-50">Entfernen</button>
       </div>
@@ -146,7 +146,7 @@ export function Notebooks({ tree, module, name, reloadTree, openFile, openSource
   return <div className="flex h-full min-h-0 flex-col gap-4">
     <header className="flex flex-wrap items-start gap-3">
       <div className="min-w-0 flex-1 basis-full xl:basis-0">
-        <h2 className="break-words text-3xl font-light tracking-[-0.04em]">{bookId === null ? `Notebooks · ${module.name}` : book?.name ?? 'Notebook wird geladen …'}</h2>
+        <h1 className="break-words text-3xl font-light tracking-[-0.04em]">{bookId === null ? `Notebooks · ${module.name}` : book?.name ?? 'Notebook wird geladen …'}</h1>
         <p className="mt-1 whitespace-pre-wrap text-sm text-gray-600">{book?.description || 'Quellen, eigene Notizen und Chat zu einem Thema – alles an einem Ort.'}</p>
       </div>
       {bookId === null ? <button className={button} disabled={busy} onClick={() => setEditing('new')}>+ Neues Notebook</button> : <>
@@ -162,7 +162,7 @@ export function Notebooks({ tree, module, name, reloadTree, openFile, openSource
       {active.length === 0 && <p className="py-8 text-gray-600">Noch keine Notebooks. Lege zum Beispiel eines für eine Hausarbeit oder ein Prüfungsthema an.</p>}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {active.map((b) => <button key={b.id} onClick={() => select(b.id)} className="rounded-lg border border-gray-200 bg-white p-5 text-left hover:border-blue-400 focus:outline-2 focus:outline-blue-500">
-          <h3 className="mb-2 text-lg font-semibold">{b.name}</h3>
+          <h2 className="mb-2 text-lg font-semibold">{b.name}</h2>
           <p className="mb-3 line-clamp-3 text-sm text-gray-600">{b.description || 'Eigenes Thema mit Quellen, Notizen und Chat.'}</p>
           <span className="text-xs text-gray-500">{b.source_count ?? 0} Quellen · {b.note_count ?? 0} Notizen</span>
         </button>)}
@@ -170,8 +170,8 @@ export function Notebooks({ tree, module, name, reloadTree, openFile, openSource
       {archived.length > 0 && <details className="mt-6"><summary className="cursor-pointer font-medium">Archivierte Notebooks ({archived.length})</summary>
         {archived.map((b) => <div key={b.id} className="flex flex-wrap items-center gap-4 border-b border-gray-200 py-3">
           <span className="mr-auto">{b.name}</span>
-          <button disabled={busy} className="text-blue-700 underline" onClick={() => act(() => send('PATCH', `/notebooks/${b.id}`, { archived: false }))}>Wiederherstellen</button>
-          <button disabled={busy} className="text-gray-500 underline" onClick={() => remove(b)}>Entfernen</button>
+          <button disabled={busy} className="py-1 text-blue-700 underline" onClick={() => act(() => send('PATCH', `/notebooks/${b.id}`, { archived: false }))}>Wiederherstellen</button>
+          <button disabled={busy} className="py-1 text-gray-500 underline" onClick={() => remove(b)}>Entfernen</button>
         </div>)}
       </details>}
     </div> : book && !book.archived ? <div className="flex min-h-0 flex-1 gap-4">
@@ -179,7 +179,7 @@ export function Notebooks({ tree, module, name, reloadTree, openFile, openSource
         aria-label="Notebook-Quellen und Notizen" onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => { e.preventDefault(); if (!busy) filesFromDrop(e.dataTransfer).then(upload).catch((e) => setError(e.message)) }}>
         <section>
-          <h3 className="mb-2 font-semibold">Quellen ({sources.length})</h3>
+          <h2 className="mb-2 font-semibold">Quellen ({sources.length})</h2>
           <p className="mb-3 text-xs text-gray-500">Die Häkchen bestimmen, welche Quellen der Chat verwendet. Dateien kannst du hierher ziehen.</p>
           <div className="mb-3 flex flex-wrap gap-2">
             <button className={button} disabled={busy} onClick={() => input.current?.click()}>Hochladen</button>
@@ -200,7 +200,7 @@ export function Notebooks({ tree, module, name, reloadTree, openFile, openSource
               setAdding(null)
             })
           }}>
-            <h4 className="text-sm font-semibold">{adding === 'existing' ? 'Vorhandene Quellen' : adding === 'text' ? 'Textquelle' : 'YouTube-Transkript'}</h4>
+            <h3 className="text-sm font-semibold">{adding === 'existing' ? 'Vorhandene Quellen' : adding === 'text' ? 'Textquelle' : 'YouTube-Transkript'}</h3>
             {adding === 'existing' ? <fieldset disabled={busy} className="max-h-52 space-y-2 overflow-auto">
               <legend className="text-xs text-gray-500">Eingelesene Dateien dieses Moduls</legend>
               {available.map((f) => <label key={f.value} className="flex items-start gap-2 text-sm">
@@ -225,7 +225,7 @@ export function Notebooks({ tree, module, name, reloadTree, openFile, openSource
           {sources.length === 0 && <p className="text-sm text-gray-500">Füge Dateien, Text oder ein YouTube-Transkript hinzu.</p>}
         </section>
         <section className="border-t border-gray-200 pt-4">
-          <h3 className="mb-2 font-semibold">Notizen ({notes.length})</h3>
+          <h2 className="mb-2 font-semibold">Notizen ({notes.length})</h2>
           <button className={`${button} mb-3`} disabled={busy} onClick={async () => {
             const title = await ask({ title: 'Neue Notebook-Notiz', input: 'Notiz', confirm: 'Anlegen' })
             if (title !== null) await act(async () => openNote(await send<Note>('POST', `/notebooks/${book.id}/notes`, { title })))
@@ -247,14 +247,12 @@ export function Notebooks({ tree, module, name, reloadTree, openFile, openSource
 }
 
 function NotebookEditor({ notebook, moduleId, onClose, onSaved }: { notebook: Notebook | null; moduleId: number; onClose: () => void; onSaved: (notebook: Notebook) => void }) {
-  const ref = useRef<HTMLDialogElement>(null)
   const [name, setName] = useState(notebook?.name ?? '')
   const [description, setDescription] = useState(notebook?.description ?? '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  useEffect(() => { if (!ref.current?.open) ref.current?.showModal() }, [])
-  return <dialog ref={ref} aria-label={notebook ? 'Notebook bearbeiten' : 'Neues Notebook'} onCancel={(e) => { e.preventDefault(); if (!busy) onClose() }} className="m-auto w-[32rem] max-w-[95vw] rounded-xl p-6 shadow-xl backdrop:bg-black/40">
-    <form className="space-y-4" onSubmit={async (e) => {
+  return <Modal label={notebook ? 'Notebook bearbeiten' : 'Neues Notebook'} onClose={() => { if (!busy) onClose() }}>
+    <form className="w-[32rem] max-w-full space-y-4 p-6" onSubmit={async (e) => {
       e.preventDefault()
       if (busy) return
       setBusy(true)
@@ -263,11 +261,11 @@ function NotebookEditor({ notebook, moduleId, onClose, onSaved }: { notebook: No
       catch (e) { setError((e as Error).message); setBusy(false) }
     }}>
       <h2 className="text-xl font-semibold">{notebook ? 'Notebook bearbeiten' : 'Neues Notebook'}</h2>
-      <label className="block text-sm">Name<input autoFocus required maxLength={200} disabled={busy} value={name} onChange={(e) => setName(e.target.value)} className="mt-1 w-full rounded border border-gray-300 px-3 py-2" /></label>
+      <label className="block text-sm">Name<input data-autofocus required maxLength={200} disabled={busy} value={name} onChange={(e) => setName(e.target.value)} className="mt-1 w-full rounded border border-gray-300 px-3 py-2" /></label>
       <label className="block text-sm">Beschreibung (optional)<textarea maxLength={1000} disabled={busy} value={description} onChange={(e) => setDescription(e.target.value)} rows={4} className="mt-1 w-full rounded border border-gray-300 px-3 py-2" /></label>
       <p className="text-xs text-gray-500">Zum Beispiel das Thema deiner Hausarbeit oder eine Lernfrage. Die Beschreibung hilft dem lokalen Chat bei der Einordnung.</p>
       {error && <p role="alert" className="text-red-700">{error}</p>}
       <div className="flex justify-end gap-3"><button type="button" disabled={busy} onClick={onClose}>Abbrechen</button><button type="submit" disabled={busy || !name.trim()} className={button}>{busy ? 'Speichert …' : 'Speichern'}</button></div>
     </form>
-  </dialog>
+  </Modal>
 }
