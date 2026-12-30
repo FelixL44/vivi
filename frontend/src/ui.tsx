@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 
 /** Hauptaktion, höchstens eine je Bereich. */
 export const primary = 'rounded-full bg-blue-600 px-4 py-1.5 font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50'
-export const danger = 'rounded-full bg-red-600 px-4 py-1.5 font-medium text-white hover:bg-red-700'
+export const danger = 'rounded-full bg-red-700 px-4 py-1.5 font-medium text-white hover:bg-red-800'
 /** Jede andere Aktion. */
 export const button =
   'rounded-sm bg-gray-900/5 px-3 py-1.5 hover:bg-mint hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-gray-900/5 disabled:hover:text-inherit'
@@ -25,7 +25,7 @@ export function PageHeader({ title, note, children }: { title: string; note?: Re
   return (
     <header className="mb-6">
       <div className="flex min-h-9 flex-wrap items-center gap-x-4 gap-y-3">
-        <h1 title={title} className="min-w-0 flex-1 basis-80 truncate text-3xl font-light tracking-[-0.04em]">{title}</h1>
+        <h1 title={title} tabIndex={-1} className="min-w-0 flex-1 basis-80 truncate text-3xl font-light tracking-[-0.04em]">{title}</h1>
         {children && <div className="flex min-w-0 flex-wrap items-center gap-2">{children}</div>}
       </div>
       {note && <div className="mt-2 max-w-[75ch] whitespace-pre-wrap text-gray-600">{note}</div>}

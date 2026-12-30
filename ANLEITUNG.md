@@ -79,7 +79,7 @@ Lieber im Browser? Dann **start.command** doppelklicken. Das Terminal-Fenster da
 - **Neue Notiz** öffnet den bekannten Editor. **Als Notiz speichern** unter einer Notebook-Chat-Antwort legt die Notiz
   direkt in diesem Notebook an. Erst mit **Fertig** wird sie durchsuchbar.
 - **Archivieren** blendet ein Notebook aus der aktiven Liste aus; unter **Archivierte Notebooks** lässt es sich wiederherstellen.
-  **Entfernen** löscht nach Bestätigung das Notebook und seine Chats. Alle Dateien und Notizen bleiben im Modul erhalten.
+  **⋯ → Notebook löschen** löscht nach Bestätigung das Notebook und seine Chats. Alle Dateien und Notizen bleiben im Modul erhalten.
 
 **YouTube als Quelle im Notebook**
 

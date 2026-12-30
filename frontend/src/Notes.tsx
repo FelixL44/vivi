@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { rawUrl, send, track, type FileItem } from './api'
+import { fileText, send, track, type FileItem } from './api'
 import { Modal } from './Dialog'
 import { Markdown } from './Markdown'
 import { FileView } from './Viewer'
-import { field, primary } from './ui'
+import { button, field, primary } from './ui'
 
 type Props = { file: { id: number; name: string }; slides: FileItem | null; slideFiles: FileItem[]; onClose: () => void }
 
@@ -30,7 +30,9 @@ export function Notes({ file, slides: firstSlides, slideFiles, onClose }: Props)
   const area = useRef<HTMLTextAreaElement>(null)
   const pane = useRef<HTMLDivElement>(null)
   const stored = useRef('') // zuletzt gespeicherter Text
-  const [text, setText] = useState<string | null>(null)
+  const [text, setText] = useState<string | null>(null) // null = nicht geladen, dann speichert „Fertig“ auch nichts
+  const [failed, setFailed] = useState<string | null>(null)
+  const [tries, setTries] = useState(0)
   const [slides, setSlides] = useState(firstSlides)
   const [slidePage, setSlidePage] = useState<number | null>(null) // angesprungene Folie, wird eingerahmt
   const [editing, setEditing] = useState(true)
@@ -41,15 +43,15 @@ export function Notes({ file, slides: firstSlides, slideFiles, onClose }: Props)
     track('view_opened', { bereich: 'mitschreiben' })
   }, [])
   useEffect(() => {
-    fetch(rawUrl(file.id))
-      .then((r) => r.text())
+    fileText(file.id)
       .then((loaded) => {
         stored.current = loaded
         const named = loaded.match(SLIDES_LINE)?.[1].trim()
         if (!firstSlides && named) setSlides(slideFiles.find((f) => f.name === named) ?? null)
         setText(firstSlides ? withSlides(loaded, firstSlides.name) : loaded)
       })
-  }, [file.id, firstSlides, slideFiles])
+      .catch((e) => setFailed(e.message))
+  }, [file.id, firstSlides, slideFiles, tries])
   // Automatisch speichern, 1,5 s nach dem letzten Tastendruck; eingelesen wird erst bei „Fertig“
   useEffect(() => {
     if (text === null || text === stored.current) return
@@ -219,7 +221,12 @@ export function Notes({ file, slides: firstSlides, slideFiles, onClose }: Props)
               <span className="ml-auto text-xs text-gray-500">⌘B fett · Enter setzt die Aufzählung fort</span>
             </div>
             {text === null ? (
-              <p className="p-6 text-gray-600">Lädt …</p>
+              failed ? (
+                <div role="alert" className="space-y-3 p-6">
+                  <p>Die Mitschrift lässt sich gerade nicht öffnen. {failed}</p>
+                  <button className={button} onClick={() => { setFailed(null); setTries(tries + 1) }}>Noch einmal versuchen</button>
+                </div>
+              ) : <p className="p-6 text-gray-600">Lädt …</p>
             ) : editing ? (
               <textarea
                 ref={area}

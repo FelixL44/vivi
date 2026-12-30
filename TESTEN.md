@@ -34,7 +34,7 @@ Notiere dir zuerst: **Rechner** (z. B. MacBook Air M2, 16 GB / Windows-Laptop mi
 - [ ] Eine Notebook-Notiz bearbeiten und **Fertig** klicken: Wird sie danach vom Notebook-Chat gefunden?
 - [ ] Eine verknüpfte Testdatei umbenennen, in einen anderen Ordner desselben Moduls und dann in ein anderes Modul verschieben. Bleibt die Verknüpfung erhalten, und wird sie außerhalb des Moduls klar als ausgeschlossen angezeigt?
 - [ ] Notebook archivieren und wiederherstellen; App neu starten: Sind Quellen, Notizen und Chats noch da?
-- [ ] Eine Quelle aus dem Notebook entfernen: Bleibt die Datei im Modul und im anderen Notebook erhalten? Notebook entfernen: Bleiben alle Dateien/Notizen im Modul erhalten, während nur dessen Chats verschwinden?
+- [ ] Eine Quelle aus dem Notebook entfernen: Bleibt die Datei im Modul und im anderen Notebook erhalten? Notebook löschen (**⋯**): Bleiben alle Dateien/Notizen im Modul erhalten, während nur dessen Chats verschwinden?
 - [ ] **YouTube**: öffentlichen Video-Link mit verfügbaren Untertiteln importieren. Ist vorher klar, dass YouTube kontaktiert wird? Erscheinen Original-Link, Sprache, Hinweis auf automatische Untertitel und Zeitmarken in der lokalen Datei?
 - [ ] Dasselbe Video im zweiten Notebook importieren: Wird die vorhandene Quelle wiederverwendet? App ohne Netz neu starten: Bleibt das gespeicherte Transkript durchsuchbar?
 - [ ] Ungültigen Link und ein Video ohne abrufbare Untertitel probieren: verständliche Meldung, Eingaben noch vorhanden, keine leere Quelle angelegt?

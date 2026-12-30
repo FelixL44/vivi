@@ -207,6 +207,12 @@ export function track(name: string, props: Record<string, string | number | bool
 }
 
 export const rawUrl = (id: number, download = false) => `${apiRoot}/files/${id}/raw${download ? '?download=1' : ''}`
+/** Text einer Datei. Eine Fehlerantwort wird zum Fehler, sonst stünde sie als Inhalt da. */
+export async function fileText(id: number) {
+  const res = await request(`/files/${id}/raw`, {})
+  if (!res.ok) throw await errorOf(res)
+  return res.text()
+}
 export const rawApiUrl = (path: string) => `${apiRoot}${path}` // Downloads per Link (Cookie reicht, kein Header nötig)
 
 export function chatNoteText(title: string, question: string, message: Message): string {
@@ -226,12 +232,13 @@ export function chatNoteText(title: string, question: string, message: Message):
 }
 
 /** Antwort im Chat als Strom von Ereignissen (eine JSON-Zeile je Ereignis). */
-export async function streamChat(chatId: number, content: string, onEvent: (e: ChatEvent) => void, model?: string) {
+export async function streamChat(chatId: number, content: string, onEvent: (e: ChatEvent) => void, model?: string, signal?: AbortSignal) {
   await sessionReady
   const res = await request(`/chats/${chatId}/messages`, {
     method: 'POST',
     headers: { ...HEADERS, 'Content-Type': 'application/json' },
     body: JSON.stringify(model ? { content, model } : { content }),
+    signal,
   })
   if (!res.ok || !res.body) throw await errorOf(res)
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()

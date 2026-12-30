@@ -63,6 +63,10 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
         e.preventDefault()
         setListHidden(!listHidden)
       }
+      if (e.key === 'Escape' && listOver) {
+        setListOver(false)
+        setTimeout(() => document.querySelector<HTMLElement>('[aria-label="Chatliste einblenden"]')?.focus())
+      }
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
@@ -86,8 +90,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
     onBusy(busy || savingNote)
     return () => onBusy(false)
   }, [busy, savingNote, onBusy])
-  const [heard, setHeard] = useState(false) // hier wurde schon eine Antwort geschrieben, also auch ihr Ende ansagen
-  if (busy && !heard) setHeard(true)
+  const [heard, setHeard] = useState('') // wie die letzte Antwort hier endete, für Vorleseprogramme
   const waiting = useSeconds(answer?.since ?? null) // Sekunden bis zum ersten Wort
   const [error, setError] = useState<string | null>(null)
   const [cardFrom, setCardFrom] = useState<{ front: string; back: string; source?: Source } | null>(null)
@@ -115,7 +118,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
     atEnd.current = true // anderer Chat: beim Neuesten anfangen
   }, [chatId])
   useEffect(() => {
-    if (atEnd.current) scroller.current?.scrollTo({ top: scroller.current.scrollHeight })
+    if (atEnd.current) scroller.current?.scrollTo({ top: messages.length ? scroller.current.scrollHeight : 0 }) // leerer Chat: Begrüßung von oben
   }, [messages, chatId])
 
   const modelsUrl = useMemo(() => {
@@ -150,6 +153,8 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
       setError(error)
       loadModels() // z. B. Freigabe entzogen
     }
+    setHeard(answer.unsaved ? (answer.unsaved.error ? '' : 'Angehalten. Deine Frage steht wieder im Eingabefeld.') // Fehler liest schon das rote Feld vor
+      : answer.messages.at(-1)?.aborted != null ? 'Antwort abgebrochen.' : 'Antwort fertig.')
     forget(answer.chatId)
   }, [answer, loaded, loadModels])
 
@@ -212,6 +217,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
     setChatId(id)
     setChosenModel(chat.model)
     setLoaded(chat.messages)
+    if (listOver) document.querySelector<HTMLElement>('[data-tour=composer] textarea')?.focus() // die Liste verschwindet mit dem angeklickten Chat
     setListOver(false)
   }
 
@@ -431,7 +437,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
       )}
       <div className="relative flex min-h-0 flex-1 gap-6">
       {notebookId === null && !listHidden && <aside className={`flex w-72 shrink-0 flex-col ${narrow ? 'absolute inset-y-0 left-0 z-10 rounded-lg border border-gray-300 bg-gray-50 p-2 shadow-xl' : ''}`}>
-        <label className="mb-2 flex items-center gap-2 rounded-sm px-2 py-1.5 text-gray-500 focus-within:bg-white focus-within:shadow-sm">
+        <label className="mb-2 flex items-center gap-2 rounded-sm px-2 py-1.5 text-gray-500 focus-within:bg-white focus-within:outline-2 focus-within:outline-blue-600">
             <Icon name="search" scale={1.5} />
             <input value={chatQuery} onChange={(e) => setChatQuery(e.target.value)} placeholder="Chats durchsuchen" aria-label="Chats durchsuchen"
               className="min-w-0 flex-1 bg-transparent text-sm text-gray-900 outline-none" />
@@ -464,7 +470,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
                       {answering ? <span className="ml-auto shrink-0 text-blue-700">schreibt …</span>
                         : <span className="ml-auto shrink-0 tabular-nums group-hover:invisible">{ago(at)}</span>}
                     </span>
-                    <span className="my-1 block truncate font-medium">{titleOf(c)}</span>
+                    <span title={titleOf(c)} className="my-1 block truncate font-medium">{titleOf(c)}</span>
                     <span className="flex items-center gap-2 text-xs text-gray-500">
                       <span className="min-w-0 truncate">{area}</span>
                       {model && <span className="ml-auto flex shrink-0 items-center gap-1.5"><ModelDot cloud={isCloudModel(model)} />{formatModel(model)}</span>}
@@ -484,16 +490,16 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
       <section onMouseDown={() => setListOver(false)} className="flex min-w-0 flex-1 flex-col rounded-lg border border-gray-200 bg-white">
         {notebookId !== null && (
           <header className="flex flex-wrap items-center gap-3 border-b border-gray-200 px-5 py-3">
-            <h2 title={title} className="min-w-0 flex-1 basis-40 truncate font-semibold">{title}</h2>
+            <h2 className="sr-only">{title}</h2>
             <select aria-label="Notebook-Chat auswählen" value={chatId ?? ''}
               onChange={(e) => e.target.value ? openChat(Number(e.target.value)).catch((e) => setError(e.message)) : newChat()}
-              className={`${field} min-w-0 max-w-52 text-sm`}>
+              className={`${field} min-w-0 flex-1 text-ellipsis text-sm font-medium`}>
               <option value="">Neuer Chat</option>
               {chats.map((c) => <option key={c.id} value={c.id}>{titleOf(c)}{running.get(c.id)?.active ? ' (schreibt …)' : ''}</option>)}
             </select>
-            <button onClick={newChat} className="py-1 text-sm text-blue-700 underline">Neuer Chat</button>
+            <button onClick={newChat} aria-label="Neuer Chat" title="Neuer Chat" className={iconButton}><Icon name="compose" /></button>
             {current && <button disabled={busy} onClick={() => removeChat(current).catch((e) => setError(e.message))} className="py-1 text-sm text-gray-600 underline">Chat löschen</button>}
-            <span className="text-sm text-gray-500">{web?.on ? WEB_SCOPE : 'Sucht nur in den eingeschlossenen Notebook-Quellen und fertigen Notizen.'}</span>
+            {web?.on && <span className="text-sm text-gray-500">{WEB_SCOPE}</span>}
           </header>
         )}
 
@@ -604,7 +610,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
 
         {/* Vorlesen: nur Anfang und Ende, nicht jedes Wort */}
         <p role="status" className="sr-only">
-          {busy ? 'Vivi arbeitet an der Antwort.' : !heard ? '' : messages.at(-1)?.aborted != null ? 'Antwort abgebrochen.' : 'Antwort fertig.'}
+          {busy ? 'Vivi arbeitet an der Antwort.' : heard}
         </p>
         {memoryOn && <MemoryNotes refresh={messages.length + (busy ? 0 : 1)} />}
         {error && (

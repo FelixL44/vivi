@@ -470,6 +470,13 @@ Erstes Ticket der Design-Durchsicht (FEL-272). Vorher verdeckte die Aktionsleist
 - **Jede Seite** beginnt mit `PageHeader` (Titel immer an derselben Stelle, Aktionen rechts, bei wenig Platz darunter). Reiter wechseln die Seite (dunkel gefüllt), `Choice` nur den Inhalt darunter (violetter Rahmen).
 - Ein Fokusrahmen für alles (`:focus-visible` in index.css). Zeichen wie ✓ ✕ ▸ + sind keine Icons, dafür gibt es `<Icon>`.
 
+### Nachbesserungen nach der zweiten Design-Durchsicht (30.12.2026)
+
+- **Stopp während der Suche**: Das Backend wartet dann auf das Suchmodell und merkt den Stopp erst danach. Solange noch keine Stellen da sind, trennt `stopAnswer` deshalb die Verbindung selbst (`Answering.cancel`); das Modell wird danach nicht mehr gefragt. Vorher blieb „Vivi arbeitet …“ stehen, bis die Suche fertig war (gemessen > 20 s, als Ollama beide Modelle nicht zugleich im Speicher halten konnte).
+- **Dateitext nur über `fileText()`** (api.ts): Eine Fehlerantwort wird zum Fehler. Vorher stand sie als Inhalt in der Mitschrift, und „Fertig“ hätte sie gespeichert.
+- **Fokus**: Verschwindet der angeklickte Knopf (Notebook öffnen, Rundgang-Schritt, Chatliste im schmalen Fenster, Erinnerung bearbeiten), setzt der Code den Fokus selbst; ein noch unsichtbarer Knopf (`visibility: hidden`) nimmt keinen an.
+- **Notebook-Kopf**: „Alle Notebooks“ und „⋯“ (Bearbeiten, Archivieren, Notebook löschen); „Entfernen“ heißt dort nur noch: Quelle aus dem Notebook nehmen. Bei 900×600 bleiben 205 statt 73 px fürs Gespräch.
+
 ### Eingabeleiste im Chat (19.12.2026)
 
 Wunsch des Auftraggebers nach dem Vorbild von T3 (Mockups `prototypes/chat-eingabe.html` und `prototypes/chat-v2.html`, beide gebaut).

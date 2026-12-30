@@ -12,6 +12,7 @@ export type Answering = {
   since: number | null // wartet seit … auf das erste Wort
   active: boolean
   stopping?: boolean
+  cancel: () => void // Verbindung trennen; nur solange noch gesucht wird, danach endet der Strom selbst mit „stopped“
   unsaved?: { question: string; error: string | null } // vor dem ersten Wort zu Ende: nichts gespeichert, Frage zurück ins Eingabefeld
 }
 
@@ -50,6 +51,7 @@ export async function startAnswer(chat: Pick<Answering, 'chatId' | 'moduleId' | 
   const { chatId } = chat
   let replied = false // irgendein Wort angekommen: dann ist die Frage gespeichert
   let ended = false
+  const connection = new AbortController()
   const last = (patch: (m: Message) => Partial<Message>) =>
     change(chatId, ({ messages }) => ({ messages: [...messages.slice(0, -1), { ...messages.at(-1)!, ...patch(messages.at(-1)!) }] }))
   const end = (reason: string | null, id?: number | null) => {
@@ -58,7 +60,7 @@ export async function startAnswer(chat: Pick<Answering, 'chatId' | 'moduleId' | 
     else change(chatId, ({ messages }) => ({ messages: messages.slice(0, -2), unsaved: { question, error: reason } }))
   }
   forget(chatId) // ans Ende der Reihenfolge
-  put(chatId, { ...chat, messages: [...previous, { role: 'user', content: question }, { role: 'assistant', content: '' }], since: Date.now(), active: true })
+  put(chatId, { ...chat, messages: [...previous, { role: 'user', content: question }, { role: 'assistant', content: '' }], since: Date.now(), active: true, cancel: () => connection.abort() })
   try {
     await streamChat(chatId, question, (e) => {
       if (e.type === 'sources') last((m) => ({ sources: e.sources, model: e.model ?? m.model }))
@@ -78,10 +80,10 @@ export async function startAnswer(chat: Pick<Answering, 'chatId' | 'moduleId' | 
         ended = true
         last((m) => ({ id: e.message_id, model: e.model ?? m.model }))
       }
-    }, chat.model)
+    }, chat.model, connection.signal)
     if (!ended) end('Die Verbindung zu Vivi ist abgerissen.')
   } catch (e) {
-    if (!ended) end((e as Error).message)
+    if (!ended) end(connection.signal.aborted ? null : (e as Error).message)
   } finally {
     change(chatId, () => ({ since: null, active: false, stopping: false }))
   }
@@ -93,6 +95,9 @@ export async function stopAnswer(chatId: number) {
   try {
     // ok = false: Die Frage ist noch nicht beim Backend angekommen, gleich noch einmal
     while (all.get(chatId)?.stopping && !(await send<{ ok: boolean }>('POST', `/chats/${chatId}/stop`)).ok) await new Promise((r) => setTimeout(r, 300))
+    // Während der Suche wartet das Backend auf das Suchmodell und merkt den Stopp erst danach: hier gleich Schluss machen
+    const answer = all.get(chatId)
+    if (answer?.stopping && answer.since && !answer.messages.at(-1)?.sources) answer.cancel()
   } catch (e) {
     change(chatId, () => ({ stopping: false }))
     throw e

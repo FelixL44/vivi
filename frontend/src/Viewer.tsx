@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { api, clock, isMedia, isVideo, rawUrl, unescape } from './api'
+import { api, clock, fileText, isMedia, isVideo, rawUrl, unescape } from './api'
 import { Modal } from './Dialog'
 import { Markdown } from './Markdown'
 import { quiet } from './ui'
@@ -95,7 +95,7 @@ export function FileView({ file, page, quote, onEscape }: Shown & { onEscape: ()
   })
 
   useEffect(() => {
-    if (TEXT.includes(ext)) fetch(rawUrl(file.id)).then((r) => r.text()).then(setText)
+    if (TEXT.includes(ext)) fileText(file.id).then(setText).catch((e) => setPages(e.message))
     // Aufnahmen: das Transkript ist der gelesene Text
     if (OFFICE.includes(ext) || media) api<Page[]>(`/files/${file.id}/pages`).then(setPages).catch((e) => setPages(e.message))
   }, [file.id, ext, media])
@@ -169,7 +169,7 @@ export function FileView({ file, page, quote, onEscape }: Shown & { onEscape: ()
       </div>
     )
   } else if (TEXT.includes(ext)) {
-    body = <pre className="h-full w-full overflow-auto whitespace-pre-wrap p-6 font-sans leading-relaxed">{text === null ? 'Lädt …' : mark(text, quote)}</pre>
+    body = <pre className="h-full w-full overflow-auto whitespace-pre-wrap p-6 font-sans leading-relaxed">{text === null ? (typeof pages === 'string' ? pages : 'Lädt …') : mark(text, quote)}</pre>
   } else if (ext === 'html' || ext === 'htm') {
     body = <iframe title={file.name} sandbox="" src={rawUrl(file.id)} className="h-full w-full bg-white" />
   } else if (OFFICE.includes(ext)) {

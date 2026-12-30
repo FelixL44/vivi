@@ -175,7 +175,7 @@ function Consent({ name, onSaved, next }: { name: string; onSaved: (s: Settings)
         <StatsInfo />
       </div>
       <p className="mt-4 text-sm text-gray-600">Unter Einstellungen → Datenschutz kannst du das jederzeit ändern und sehen, was gezählt wurde.</p>
-      {error && <p className="mt-3 text-red-700">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-red-700">{error}</p>}
     </Card>
   )
 }
@@ -222,7 +222,7 @@ function AskUpdates({ onSaved, next }: { onSaved: (s: Settings) => void; next: (
         keine Kennung.
       </p>
       <p className="mt-4 text-sm text-gray-600">Unter Einstellungen → Updates kannst du das jederzeit ändern.</p>
-      {error && <p className="mt-3 text-red-700">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-red-700">{error}</p>}
     </Card>
   )
 }
@@ -487,7 +487,7 @@ function Tour({ title, steps, name, go, done }: { title: string; steps: Step[]; 
             Zurück
           </button>
         )}
-        <button data-autofocus autoFocus className={primary} onClick={() => (last ? done() : setIndex((i) => i + 1))}>
+        <button data-autofocus className={primary} onClick={() => (last ? done() : setIndex((i) => i + 1))}>
           {last ? "Los geht's" : 'Weiter'}
         </button>
       </Spot>
@@ -548,7 +548,11 @@ function Spot({ step, title, count, name, dim = false, children }: { step: Step;
       window.removeEventListener('resize', measure)
     }
   }, [step.target])
-  if (!dim && !rect && style.visibility !== 'hidden') return null // Tipp ohne sein Ziel sagt nichts
+  const visible = style.visibility !== 'hidden'
+  useEffect(() => {
+    if (visible) card.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus() // unsichtbar nimmt der Knopf keinen Fokus an
+  }, [visible])
+  if (!dim && !rect && visible) return null // Tipp ohne sein Ziel sagt nichts
 
   const shade = '0 0 0 9999px rgb(0 0 0 / 0.45)'
   return (

@@ -1,3 +1,4 @@
+import { Menu } from './Menu'
 import { useEffect, useRef, useState } from 'react'
 import { api, filesFromDrop, filesFromInput, send, uploadAll, type Folder, type Notebook, type NotebookDetail, type NotebookFile, type Source, type Tree, type Upload, type Switch, type WebSearch } from './api'
 import { unseen } from './answers'
@@ -78,6 +79,7 @@ export function Notebooks({ tree, module, name, reloadTree, openFile, openSource
     setBook(null)
     setAdding(null)
     setError('')
+    setTimeout(() => document.querySelector<HTMLElement>('main h1')?.focus()) // der angeklickte Knopf ist weg
   }
 
   function add(kind: typeof adding) {
@@ -94,7 +96,7 @@ export function Notebooks({ tree, module, name, reloadTree, openFile, openSource
   }
 
   async function remove(item: Notebook) {
-    if (await ask({ title: 'Notebook entfernen?', message: `„${item.name}“ und seine Chats werden gelöscht. Alle Dateien und Notizen bleiben im Modul erhalten.`, confirm: 'Entfernen', danger: true }) === null) return
+    if (await ask({ title: 'Notebook löschen?', message: `„${item.name}“ und seine Chats werden gelöscht. Alle Dateien und Notizen bleiben im Modul erhalten.`, confirm: 'Löschen', danger: true }) === null) return
     await act(async () => { await send('DELETE', `/notebooks/${item.id}`); select(null) })
   }
 
@@ -126,7 +128,7 @@ export function Notebooks({ tree, module, name, reloadTree, openFile, openSource
   function fileRow(file: NotebookFile) {
     return <div key={file.id} className="rounded-md border border-gray-200 p-3">
       <label className="mb-1 flex items-start gap-2 text-sm">
-        <input type="checkbox" checked={file.included} disabled={busy || !file.in_module}
+        <input type="checkbox" className="mt-0.5" checked={file.included} disabled={busy || !file.in_module}
           aria-label={`„${file.name}“ im Notebook-Chat verwenden`}
           onChange={(e) => toggle(file, e.target.checked)} />
         <span className="min-w-0 break-words">{file.name}</span>
@@ -147,9 +149,12 @@ export function Notebooks({ tree, module, name, reloadTree, openFile, openSource
     <PageHeader title={bookId === null ? 'Notebooks' : book?.name ?? 'Notebook wird geladen …'} note={book?.description || (bookId === null && 'Quellen, eigene Notizen und Chat zu einem Thema, alles an einem Ort.')}>
       {bookId === null ? <button className={button} disabled={busy} onClick={() => setEditing('new')}>Neues Notebook</button> : <>
         <button className={button} disabled={busy} onClick={() => select(null)}>Alle Notebooks</button>
-        {book && <button className={button} disabled={busy} onClick={() => setEditing(book)}>Bearbeiten</button>}
-        {book && <button className={button} disabled={busy || chatBusy} onClick={() => act(async () => { await send('PATCH', `/notebooks/${book.id}`, { archived: true }); select(null) })}>Archivieren</button>}
-        {book && <button className={button} disabled={busy || chatBusy} onClick={() => remove(book)}>Entfernen</button>}
+        {book && !busy && <Menu label={`Aktionen für das Notebook „${book.name}“`} className="h-9 w-9 bg-gray-900/5 hover:bg-mint hover:text-ink" items={[
+          { label: 'Bearbeiten', onClick: () => setEditing(book) },
+          // nicht, solange hier eine Antwort entsteht
+          !chatBusy && { label: 'Archivieren', onClick: () => act(async () => { await send('PATCH', `/notebooks/${book.id}`, { archived: true }); select(null) }) },
+          !chatBusy && { label: 'Notebook löschen', danger: true, onClick: () => remove(book) },
+        ]} />}
       </>}
     </PageHeader>
     {error && <p role="alert" className="mb-4 rounded-md border border-red-200 bg-red-50 p-3 text-red-800">{error}</p>}
@@ -167,7 +172,7 @@ export function Notebooks({ tree, module, name, reloadTree, openFile, openSource
         {archived.map((b) => <div key={b.id} className="flex flex-wrap items-center gap-4 border-b border-gray-200 py-3">
           <span className="mr-auto">{b.name}</span>
           <button disabled={busy} className="py-1 text-blue-700 underline" onClick={() => act(() => send('PATCH', `/notebooks/${b.id}`, { archived: false }))}>Wiederherstellen</button>
-          <button disabled={busy} className="py-1 text-gray-500 underline" onClick={() => remove(b)}>Entfernen</button>
+          <button disabled={busy} className="py-1 text-gray-500 underline" onClick={() => remove(b)}>Löschen</button>
         </div>)}
       </details>}
     </div> : book && !book.archived ? <div className="flex min-h-0 flex-1 gap-4">
@@ -200,7 +205,7 @@ export function Notebooks({ tree, module, name, reloadTree, openFile, openSource
             {adding === 'existing' ? <fieldset disabled={busy} className="max-h-52 space-y-2 overflow-auto">
               <legend className="text-xs text-gray-500">Eingelesene Dateien dieses Moduls</legend>
               {available.map((f) => <label key={f.value} className="flex items-start gap-2 text-sm">
-                <input type="checkbox" checked={chosen.includes(Number(f.value))} onChange={(e) => setChosen(e.target.checked ? [...chosen, Number(f.value)] : chosen.filter((id) => id !== Number(f.value)))} />{f.label}
+                <input type="checkbox" className="mt-0.5" checked={chosen.includes(Number(f.value))} onChange={(e) => setChosen(e.target.checked ? [...chosen, Number(f.value)] : chosen.filter((id) => id !== Number(f.value)))} />{f.label}
               </label>)}
               {available.length === 0 && <p className="text-sm text-gray-500">Keine weiteren eingelesenen Dateien.</p>}
             </fieldset> : <>

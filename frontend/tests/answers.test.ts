@@ -59,3 +59,14 @@ test('an answer that just breaks off is not shown as finished', async () => {
   await done
   assert.match(answers().get(1)?.messages.at(-1)?.aborted ?? '', /abgerissen/)
 })
+
+test('stopping while the backend is still searching does not wait for the search', async () => {
+  globalThis.fetch = ((url: string, init: RequestInit) => url.endsWith('/stop') ? Promise.resolve(Response.json({ ok: true }))
+    : new Promise((_, reject) => init.signal!.addEventListener('abort', () => reject(new Error('abgebrochen'))))) as typeof fetch
+  const done = startAnswer(chat, [], 'Frage?')
+  await new Promise((r) => setTimeout(r)) // Anfrage ist draußen
+  await stopAnswer(1)
+  await done
+  assert.deepEqual([answers().get(1)?.active, answers().get(1)?.unsaved], [false, { question: 'Frage?', error: null }])
+  forget(1)
+})

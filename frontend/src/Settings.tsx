@@ -354,6 +354,10 @@ function ConnectionsPage({ tree, reloadTree, settings, onSaved, toShares }: {
     ['Verbunden', shown.filter((t) => connected(t.id))],
     ['Verfügbar', shown.filter((t) => !connected(t.id))],
   ]
+  const close = () => {
+    setOpen(null)
+    setTimeout(() => document.getElementById(`tile-${open}`)?.focus()) // die Kachel kann inzwischen in „Verbunden“ gerutscht sein
+  }
   const tile = open ? TILES.find((t) => t.id === open)! : null
 
   return (
@@ -367,7 +371,7 @@ function ConnectionsPage({ tree, reloadTree, settings, onSaved, toShares }: {
           <h2 className="smallcaps mb-2 text-gray-500">{title}</h2>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3">
             {tiles.map((t) => (
-              <button key={t.id} onClick={() => setOpen(t.id)}
+              <button key={t.id} id={`tile-${t.id}`} onClick={() => setOpen(t.id)}
                 className="flex flex-col gap-3 rounded-md bg-white p-3.5 text-left shadow-sm hover:ring-1 hover:ring-blue-600">
                 <span className="flex items-center gap-2.5">
                   <Mark tile={t} />
@@ -384,12 +388,12 @@ function ConnectionsPage({ tree, reloadTree, settings, onSaved, toShares }: {
       ))}
 
       {tile && (
-        <Modal label={tile.name} outside onClose={() => setOpen(null)} className="mr-0 h-dvh max-h-none w-[420px] overflow-auto border-l border-gray-300 bg-white shadow-xl">
+        <Modal label={tile.name} outside onClose={close} className="mr-0 h-dvh max-h-none w-[420px] overflow-auto border-l border-gray-300 bg-white shadow-xl">
           <div className="min-h-full p-6">
             <div className="mb-5 flex items-center gap-3">
               <Mark tile={tile} />
               <div><h2 className="text-xl">{tile.name}</h2><p className="smallcaps text-gray-500">{tile.meta}</p></div>
-              <button data-autofocus className={`${button} ml-auto`} onClick={() => setOpen(null)}>Schließen</button>
+              <button data-autofocus className={`${button} ml-auto`} onClick={close}>Schließen</button>
             </div>
             {tile.id in CLI_STEPS && conns && <CliSteps id={tile.id as keyof typeof CLI_STEPS} state={conns[tile.id as keyof typeof CLI_STEPS]} reload={load} toShares={toShares} />}
             {tile.id === 'exa' && (
@@ -638,7 +642,7 @@ function Shares({ tree, anbieter, attempt, ask, reloadTree }: {
           return (
             <div key={m.id} className="border-b border-dotted border-gray-300 last:border-0">
               <div className="flex items-center gap-2.5 px-4 py-2.5">
-                <button aria-label={open ? 'Zuklappen' : 'Aufklappen'} disabled={!subs.length}
+                <button aria-label={`Ordner in „${m.name}“`} aria-expanded={open} disabled={!subs.length}
                   className="grid size-6 place-items-center text-gray-500 disabled:opacity-0"
                   onClick={() => setOpenIds(open ? openIds.filter((id) => id !== m.id) : [...openIds, m.id])}><Icon name={open ? 'chevronDown' : 'chevronRight'} scale={1} /></button>
                 <span className="font-medium">{m.name}</span>
@@ -805,23 +809,29 @@ function Memories({ settings, save, attempt, modules, ask }: {
                 {editing?.id === m.id ? (
                   <input autoFocus className={`${field} min-w-60 flex-1`} maxLength={300} value={editing.text} aria-label="Erinnerung bearbeiten"
                     onChange={(e) => setEditing({ id: m.id, text: e.target.value })} onBlur={saveEdit}
-                    onKeyDown={(e) => { if (e.key === 'Enter') saveEdit(); if (e.key === 'Escape') setEditing(null) }} />
+                    onKeyDown={(e) => {
+                      if (e.key !== 'Enter' && e.key !== 'Escape') return
+                      const row = e.currentTarget.parentElement
+                      if (e.key === 'Enter') saveEdit()
+                      else setEditing(null)
+                      setTimeout(() => row?.querySelector('button')?.focus())
+                    }} />
                 ) : (
                   <button className="min-w-60 flex-1 text-left" title="Klicken zum Bearbeiten" onClick={() => setEditing({ id: m.id, text: m.text })}>
                     {m.text}
                     {m.quelle === 'chat' && <span className="ml-2 text-xs text-gray-500">selbst gemerkt</span>}
                   </button>
                 )}
-                <select className={`${field} text-sm`} aria-label="Gilt für" value={m.module_id ?? ''}
+                <select className={`${field} text-sm`} aria-label={`„${m.text}“ gilt für`} value={m.module_id ?? ''}
                   onChange={(e) => patch(m.id, e.target.value ? { module_id: Number(e.target.value) } : { clear_module: true })}>
                   <option value="">Überall</option>
                   {modules.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
                 </select>
                 <label className="flex items-center gap-1.5 text-sm text-gray-600" title="Geht nie an Claude, Gemini oder ChatGPT">
-                  <input type="checkbox" checked={m.nur_lokal} onChange={(e) => patch(m.id, { nur_lokal: e.target.checked })} />nur lokal
+                  <input type="checkbox" aria-label={`nur lokal: „${m.text}“`} checked={m.nur_lokal} onChange={(e) => patch(m.id, { nur_lokal: e.target.checked })} />nur lokal
                 </label>
                 <label className="flex items-center gap-1.5 text-sm text-gray-600" title="Immer mitgeben, auch wenn es sehr viele Erinnerungen sind">
-                  <input type="checkbox" checked={m.angepinnt} onChange={(e) => patch(m.id, { angepinnt: e.target.checked })} />immer
+                  <input type="checkbox" aria-label={`immer: „${m.text}“`} checked={m.angepinnt} onChange={(e) => patch(m.id, { angepinnt: e.target.checked })} />immer
                 </label>
                 <button className="grid size-7 place-items-center rounded-sm text-gray-500 hover:text-red-700" aria-label={`„${m.text}“ löschen`}
                   onClick={() => attempt(remove(`/memories/${m.id}`, 'Erinnerung gelöscht', load))}><Icon name="close" scale={1.5} /></button>
