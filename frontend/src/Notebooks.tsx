@@ -4,7 +4,7 @@ import { unseen } from './answers'
 import { Chat } from './Chat'
 import { fileOptions } from './Cards'
 import { Modal, useDialog } from './Dialog'
-import { button } from './Files'
+import { button, field, PageHeader, primary, quiet } from './ui'
 
 type Note = { id: number; name: string }
 type Props = {
@@ -135,33 +135,29 @@ export function Notebooks({ tree, module, name, reloadTree, openFile, openSource
         : file.status === 'done' ? file.role === 'note' && !file.sha256 ? 'Im Editor mit „Fertig“ einlesen.' : 'Durchsuchbar'
         : file.status === 'error' ? file.error : file.status === 'unsupported' ? 'Dieses Format ist nicht durchsuchbar.' : 'Wird eingelesen …'}</p>
       <div className="flex flex-wrap gap-3 text-xs">
-        <button onClick={() => file.role === 'note' ? openNote(file) : openFile(file)} className="text-blue-700 underline">{file.role === 'note' ? 'Bearbeiten' : 'Öffnen'}</button>
+        <button onClick={() => file.role === 'note' ? openNote(file) : openFile(file)} className="py-1 text-blue-700 underline">{file.role === 'note' ? 'Bearbeiten' : 'Öffnen'}</button>
         {file.source_url && <a href={file.source_url} target="_blank" rel="noopener noreferrer" className="py-1 text-blue-700 underline">Auf YouTube öffnen</a>}
-        {file.in_module && file.status === 'error' && <button disabled={busy} onClick={() => act(() => send('POST', `/files/${file.id}/retry`))} className="text-blue-700 underline disabled:opacity-50">Erneut einlesen</button>}
-        <button disabled={busy} onClick={() => unlink(file)} className="text-gray-500 underline disabled:opacity-50">Entfernen</button>
+        {file.in_module && file.status === 'error' && <button disabled={busy} onClick={() => act(() => send('POST', `/files/${file.id}/retry`))} className="py-1 text-blue-700 underline disabled:opacity-50">Erneut einlesen</button>}
+        <button disabled={busy} onClick={() => unlink(file)} className="py-1 text-gray-500 underline disabled:opacity-50">Entfernen</button>
       </div>
     </div>
   }
 
-  return <div className="flex h-full min-h-0 flex-col gap-4">
-    <header className="flex flex-wrap items-start gap-3">
-      <div className="min-w-0 flex-1 basis-full xl:basis-0">
-        <h1 className="break-words text-3xl font-light tracking-[-0.04em]">{bookId === null ? `Notebooks · ${module.name}` : book?.name ?? 'Notebook wird geladen …'}</h1>
-        <p className="mt-1 whitespace-pre-wrap text-sm text-gray-600">{book?.description || 'Quellen, eigene Notizen und Chat zu einem Thema – alles an einem Ort.'}</p>
-      </div>
-      {bookId === null ? <button className={button} disabled={busy} onClick={() => setEditing('new')}>+ Neues Notebook</button> : <>
+  return <div className="flex h-full min-h-0 flex-col">
+    <PageHeader title={bookId === null ? 'Notebooks' : book?.name ?? 'Notebook wird geladen …'} note={book?.description || (bookId === null && 'Quellen, eigene Notizen und Chat zu einem Thema, alles an einem Ort.')}>
+      {bookId === null ? <button className={button} disabled={busy} onClick={() => setEditing('new')}>Neues Notebook</button> : <>
         <button className={button} disabled={busy} onClick={() => select(null)}>Alle Notebooks</button>
         {book && <button className={button} disabled={busy} onClick={() => setEditing(book)}>Bearbeiten</button>}
         {book && <button className={button} disabled={busy || chatBusy} onClick={() => act(async () => { await send('PATCH', `/notebooks/${book.id}`, { archived: true }); select(null) })}>Archivieren</button>}
         {book && <button className={button} disabled={busy || chatBusy} onClick={() => remove(book)}>Entfernen</button>}
       </>}
-    </header>
-    {error && <p role="alert" className="rounded border border-red-200 bg-red-50 p-3 text-red-800">{error}</p>}
-    {busy && <p role="status" className="text-sm text-gray-600">{progress || (adding === 'youtube' ? 'Rufe das YouTube-Transkript ab …' : 'Speichert …')}</p>}
+    </PageHeader>
+    {error && <p role="alert" className="mb-4 rounded-md border border-red-200 bg-red-50 p-3 text-red-800">{error}</p>}
+    {busy && <p role="status" className="mb-4 text-sm text-gray-600">{progress || (adding === 'youtube' ? 'Rufe das YouTube-Transkript ab …' : 'Speichert …')}</p>}
     {bookId === null ? <div className="min-h-0 flex-1 overflow-auto">
       {active.length === 0 && <p className="py-8 text-gray-600">Noch keine Notebooks. Lege zum Beispiel eines für eine Hausarbeit oder ein Prüfungsthema an.</p>}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {active.map((b) => <button key={b.id} onClick={() => select(b.id)} className="rounded-lg border border-gray-200 bg-white p-5 text-left hover:border-blue-400 focus:outline-2 focus:outline-blue-500">
+        {active.map((b) => <button key={b.id} onClick={() => select(b.id)} className="rounded-lg border border-gray-200 bg-white p-5 text-left hover:border-blue-400">
           <h2 className="mb-2 text-lg font-semibold">{b.name}</h2>
           <p className="mb-3 line-clamp-3 text-sm text-gray-600">{b.description || 'Eigenes Thema mit Quellen, Notizen und Chat.'}</p>
           <span className="text-xs text-gray-500">{b.source_count ?? 0} Quellen · {b.note_count ?? 0} Notizen</span>
@@ -209,10 +205,10 @@ export function Notebooks({ tree, module, name, reloadTree, openFile, openSource
               {available.length === 0 && <p className="text-sm text-gray-500">Keine weiteren eingelesenen Dateien.</p>}
             </fieldset> : <>
               <label className="block text-sm">Name {adding === 'youtube' && '(optional)'}
-                <input required={adding === 'text'} disabled={busy} maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} className="mt-1 w-full rounded border border-gray-300 px-2 py-1" />
+                <input required={adding === 'text'} disabled={busy} maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} className={`${field} mt-1 w-full`} />
               </label>
-              {adding === 'text' ? <textarea aria-label="Quellentext" required disabled={busy} maxLength={2_000_000} value={text} onChange={(e) => setText(e.target.value)} rows={7} className="w-full rounded border border-gray-300 p-2 text-sm" /> : <>
-                <label className="block text-sm">Video-Link<input type="url" required disabled={busy} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://www.youtube.com/watch?v=…" className="mt-1 w-full rounded border border-gray-300 px-2 py-1" /></label>
+              {adding === 'text' ? <textarea aria-label="Quellentext" required disabled={busy} maxLength={2_000_000} value={text} onChange={(e) => setText(e.target.value)} rows={7} className={`${field} w-full text-sm`} /> : <>
+                <label className="block text-sm">Video-Link<input type="url" required disabled={busy} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://www.youtube.com/watch?v=…" className={`${field} mt-1 w-full`} /></label>
                 <p className="text-xs text-gray-600">„Importieren“ verbindet Vivi mit YouTube und ruft vorhandene Untertitel ab. Deine lokalen Unterlagen und Fragen werden dabei nicht gesendet. Anschließend bleibt die Verarbeitung lokal. Ohne verfügbare Untertitel ist kein Import möglich.</p>
               </>}
             </>}
@@ -229,7 +225,7 @@ export function Notebooks({ tree, module, name, reloadTree, openFile, openSource
           <button className={`${button} mb-3`} disabled={busy} onClick={async () => {
             const title = await ask({ title: 'Neue Notebook-Notiz', input: 'Notiz', confirm: 'Anlegen' })
             if (title !== null) await act(async () => openNote(await send<Note>('POST', `/notebooks/${book.id}/notes`, { title })))
-          }}>+ Neue Notiz</button>
+          }}>Neue Notiz</button>
           <p className="mb-3 text-xs text-gray-500">Antworten im Chat kannst du ebenfalls als Notebook-Notiz speichern. Notizen werden erst mit „Fertig“ im Editor durchsuchbar.</p>
           <div className="space-y-2">{notes.map(fileRow)}</div>
         </section>
@@ -260,12 +256,12 @@ function NotebookEditor({ notebook, moduleId, onClose, onSaved }: { notebook: No
       try { onSaved(await send<Notebook>(notebook ? 'PATCH' : 'POST', notebook ? `/notebooks/${notebook.id}` : '/notebooks', { module_id: moduleId, name: name.trim(), description })) }
       catch (e) { setError((e as Error).message); setBusy(false) }
     }}>
-      <h2 className="text-xl font-semibold">{notebook ? 'Notebook bearbeiten' : 'Neues Notebook'}</h2>
-      <label className="block text-sm">Name<input data-autofocus required maxLength={200} disabled={busy} value={name} onChange={(e) => setName(e.target.value)} className="mt-1 w-full rounded border border-gray-300 px-3 py-2" /></label>
-      <label className="block text-sm">Beschreibung (optional)<textarea maxLength={1000} disabled={busy} value={description} onChange={(e) => setDescription(e.target.value)} rows={4} className="mt-1 w-full rounded border border-gray-300 px-3 py-2" /></label>
+      <h2 className="text-lg font-semibold">{notebook ? 'Notebook bearbeiten' : 'Neues Notebook'}</h2>
+      <label className="block text-sm">Name<input data-autofocus required maxLength={200} disabled={busy} value={name} onChange={(e) => setName(e.target.value)} className={`${field} mt-1 w-full`} /></label>
+      <label className="block text-sm">Beschreibung (optional)<textarea maxLength={1000} disabled={busy} value={description} onChange={(e) => setDescription(e.target.value)} rows={4} className={`${field} mt-1 w-full`} /></label>
       <p className="text-xs text-gray-500">Zum Beispiel das Thema deiner Hausarbeit oder eine Lernfrage. Die Beschreibung hilft dem lokalen Chat bei der Einordnung.</p>
       {error && <p role="alert" className="text-red-700">{error}</p>}
-      <div className="flex justify-end gap-3"><button type="button" disabled={busy} onClick={onClose}>Abbrechen</button><button type="submit" disabled={busy || !name.trim()} className={button}>{busy ? 'Speichert …' : 'Speichern'}</button></div>
+      <div className="flex justify-end gap-3"><button type="button" disabled={busy} onClick={onClose} className={quiet}>Abbrechen</button><button type="submit" disabled={busy || !name.trim()} className={primary}>{busy ? 'Speichert …' : 'Speichern'}</button></div>
     </form>
   </Modal>
 }

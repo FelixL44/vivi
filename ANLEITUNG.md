@@ -44,7 +44,7 @@ Lieber im Browser? Dann **start.command** doppelklicken. Das Terminal-Fenster da
 ## 3. So benutzt du Vivi
 
 **Unterlagen ablegen (Bereich „Dateien“)**
-- Links auf **+ Neues Modul**, z. B. „Entwicklungspsychologie“. Darin findest du schon die Ordner Vorlesungsfolien, Paper und Notizen.
+- Links auf **Neues Modul**, z. B. „Entwicklungspsychologie“. Darin findest du schon die Ordner Vorlesungsfolien, Paper und Notizen.
 - Dateien oder ganze Ordner aus dem Finder **ins Fenster ziehen**. Auf einen Ordner gezogen, landen sie direkt dort.
 - Hast du schon einen fertigen Ordner pro Fach? Zieh ihn auf die **Modulliste links**, dann wird er ein neues Modul.
 - Einzelne Dateien, bei denen du nicht weißt wohin: einfach auf die Modulliste oder auf **Eingang** ziehen. Sobald Vivi sie gelesen hat,
@@ -68,7 +68,7 @@ Lieber im Browser? Dann **start.command** doppelklicken. Das Terminal-Fenster da
 
 **Notebooks: ein Arbeitsplatz pro Thema**
 
-- Links ein Modul wählen, dann **Notebooks → + Neues Notebook**. Name und optional eine Beschreibung eingeben,
+- Links ein Modul wählen, dann **Notebooks → Neues Notebook**. Name und optional eine Beschreibung eingeben,
   zum Beispiel das Thema einer Hausarbeit. Ein Modul kann mehrere Notebooks enthalten.
 - Unter **Quellen** Dateien hochladen oder hineinziehen, **Vorhandene** Dateien verknüpfen oder eine **Text**quelle einfügen.
   Neue Dateien liegen auch im Bereich „Dateien“ des Moduls. Eine vorhandene Quelle kann zu mehreren Notebooks gehören,
@@ -76,7 +76,7 @@ Lieber im Browser? Dann **start.command** doppelklicken. Das Terminal-Fenster da
 - Die Häkchen bestimmen den Suchbereich des Notebook-Chats. Er verwendet nur eingeschlossene Quellen und eingelesene Notizen
   dieses Notebooks. Ändert sich die Auswahl, gilt das auch für den nächsten Beitrag in einem bestehenden Chat.
   Gelöschte oder in ein anderes Modul verschobene Quellen werden nicht durch andere Dateien ersetzt.
-- **+ Neue Notiz** öffnet den bekannten Editor. **Als Notiz speichern** unter einer Notebook-Chat-Antwort legt die Notiz
+- **Neue Notiz** öffnet den bekannten Editor. **Als Notiz speichern** unter einer Notebook-Chat-Antwort legt die Notiz
   direkt in diesem Notebook an. Erst mit **Fertig** wird sie durchsuchbar.
 - **Archivieren** blendet ein Notebook aus der aktiven Liste aus; unter **Archivierte Notebooks** lässt es sich wiederherstellen.
   **Entfernen** löscht nach Bestätigung das Notebook und seine Chats. Alle Dateien und Notizen bleiben im Modul erhalten.

@@ -4,9 +4,7 @@ import { useDialog } from './Dialog'
 import { claudeItem, dragged, endDrag, FolderTree, type Actions } from './FolderTree'
 import { Menu } from './Menu'
 import { Summaries } from './Summaries'
-
-export const button =
-  'rounded-sm bg-gray-900/5 px-3 py-1.5 hover:bg-mint hover:text-ink focus-within:outline-2 focus-within:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-gray-900/5 disabled:hover:text-inherit'
+import { button, page, PageHeader, primary } from './ui'
 
 function group<T extends { name: string }, K>(items: T[], key: (t: T) => K) {
   const map = new Map<K, T[]>()
@@ -213,11 +211,9 @@ export function Files({ tree, module, run, upload, openFile, chatWithFile, notif
   }
 
   return (
-    <div className="min-h-full" onDragOver={(e) => e.preventDefault()} onDrop={(e) => actions.drop(module.id, e)}>
-      <header className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3">
-        <h1 className="mr-auto min-w-0 text-3xl font-light tracking-[-0.04em] break-words">{module.name}</h1>
-        <div className="flex flex-wrap items-center gap-2">
-          <label data-tour="add-files" className="cursor-pointer rounded-full bg-blue-600 px-4 py-1.5 font-medium text-white outline-offset-2 focus-within:outline-2 focus-within:outline-blue-600 hover:bg-blue-700">
+    <div className={`${page} min-h-full`} onDragOver={(e) => e.preventDefault()} onDrop={(e) => actions.drop(module.id, e)}>
+      <PageHeader title={module.name}>
+          <label data-tour="add-files" className={`${primary} cursor-pointer`}>
             Dateien hinzufügen
             <input type="file" multiple className="sr-only" onChange={fromInput} />
           </label>
@@ -238,8 +234,7 @@ export function Files({ tree, module, run, upload, openFile, chatWithFile, notif
             { label: 'Modul löschen', danger: true, onClick: () => actions.remove('folder', module) },
           ]} />
           <input ref={folderInput} type="file" className="hidden" onChange={fromInput} {...{ webkitdirectory: '' }} />
-        </div>
-      </header>
+      </PageHeader>
 
       <Summaries moduleId={module.id} openNote={(file) => openNotes(file, null, slideFiles)} />
       <section className="rounded-lg border border-gray-200 bg-white p-2">

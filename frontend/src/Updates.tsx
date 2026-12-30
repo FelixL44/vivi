@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react'
 import { send, type Settings } from './api'
 import { Modal } from './Dialog'
-import { button } from './Files'
+import { button, primary } from './ui'
 
 /** Updates der Mac-App (backend/studirag/updates.py). Nur sichtbar, wenn Vivi über die App gestartet wurde. */
 type Release = { version: string; notes: string }
 type Check = { current: string; available: Release | null; managed: boolean }
 
-const primary = 'rounded-full bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700 disabled:opacity-50'
 
 function useInstall() {
   const [installing, setInstalling] = useState(false)

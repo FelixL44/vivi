@@ -5,7 +5,7 @@ import { unseen, useAnswering } from './answers'
 import { Chat } from './Chat'
 import { useDialog } from './Dialog'
 import { Feedback, type Question } from './Feedback'
-import { button, Files } from './Files'
+import { Files } from './Files'
 import { Glossary } from './Glossary'
 import { Inbox } from './Inbox'
 import { Notes } from './Notes'
@@ -18,6 +18,7 @@ import { SettingsPage, type SettingsSection } from './Settings'
 import { Viewer } from './Viewer'
 import { UpdateBanner } from './Updates'
 import { Icon } from './Icon'
+import { button, field, navRow, primary, tab } from './ui'
 
 export type View = 'files' | 'chat' | 'learn' | 'settings' | 'search' | 'inbox' | 'notebooks'
 const VIEWS: [View, string, string][] = [
@@ -246,9 +247,15 @@ export default function App() {
   const transcribing = status?.transcribing
   const noModule = view === 'search' || view === 'inbox' || view === 'settings' // gehören zu keinem Modul
   const selected = noModule ? undefined : view === 'chat' || view === 'learn' ? moduleId : fileModule?.id
-  // Zeile der Seitenleiste wie die Metadaten-Zeilen auf stripe.dev: gepunktete Trennlinie, aktiv = violetter Balken links
-  const row = (active: boolean) =>
-    `flex w-full items-center gap-2 border-b border-dotted border-gray-400 px-2 py-2 text-left text-sm ${active ? 'bg-blue-50 font-medium text-blue-800 shadow-[inset_2px_0_0_var(--color-blue-600)]' : 'hover:bg-gray-100'}`
+  const learnTabs = (
+    <nav aria-label="Lernen" className="flex gap-0.5">
+      {LEARN_TABS.map(([t, label]) => (
+        <button key={t} data-tour={`tab-${t}`} onClick={() => setLearnTab(t)} aria-current={t === learnTab} className={`${tab(t === learnTab)} px-4`}>
+          {label}
+        </button>
+      ))}
+    </nav>
+  )
   const moduleButton = (id: number | null, label: string) => (
     <button
       key={id ?? 'alle'}
@@ -258,9 +265,9 @@ export default function App() {
         if (noModule) setView('files')
       }}
       aria-current={id === selected}
-      className={`${row(id === selected)} truncate`}
+      className={navRow(id === selected)}
     >
-      {label}
+      <span className="truncate">{label}</span>
     </button>
   )
 
@@ -281,7 +288,7 @@ export default function App() {
               aria-current={v === view}
               aria-label={title}
               title={title}
-              className={`rounded-sm px-2 py-1.5 ${v === 'settings' ? 'flex items-center' : 'smallcaps flex-1'} ${v === view ? 'bg-gray-900 text-white' : 'bg-gray-900/5 hover:bg-mint hover:text-ink'}`}
+              className={`${tab(v === view)} px-2 ${v === 'settings' ? 'flex items-center' : 'flex-1'}`}
             >
               {v === 'settings' ? <Icon name="settings" scale={1} /> : label}
             </button>
@@ -304,7 +311,7 @@ export default function App() {
             type="search"
             placeholder="In allen Unterlagen suchen"
             aria-label="In allen Unterlagen suchen"
-            className="w-full rounded-sm border border-gray-300 bg-white px-3 py-1.5 text-sm focus:outline-2 focus:outline-blue-600"
+            className={`${field} w-full text-sm`}
           />
         </form>
         <div className="mx-3 mb-6 border-t border-dotted border-gray-400">
@@ -316,13 +323,13 @@ export default function App() {
               filesFromDrop(e.dataTransfer).then(toInbox)
             }}
             aria-current={view === 'inbox'}
-            className={row(view === 'inbox')}
+            className={navRow(view === 'inbox')}
           >
-            <Icon name="inbox" /> Eingang
+            <span className="grid w-5 place-items-center"><Icon name="inbox" /></span> Eingang
             {inboxCount > 0 && <span className="ml-auto rounded-sm bg-blue-600 px-1.5 py-0.5 font-mono text-[11px] leading-none text-white">{inboxCount}</span>}
           </button>
-          <button onClick={() => show('notebooks')} aria-current={view === 'notebooks'} className={row(view === 'notebooks')}>
-            <Icon name="notebook" /> Notebooks
+          <button onClick={() => show('notebooks')} aria-current={view === 'notebooks'} className={navRow(view === 'notebooks')}>
+            <span className="grid w-5 place-items-center"><Icon name="notebook" /></span> Notebooks
           </button>
         </div>
         <div data-tour="modules" className="flex min-h-0 flex-1 flex-col">
@@ -341,8 +348,8 @@ export default function App() {
             {modules.map((m) => moduleButton(m.id, m.name))}
             <p className="px-2 py-3 text-xs text-gray-500">Tipp: Einen Ordner aus dem Finder hierher ziehen, dann wird er ein neues Modul. Einzelne Dateien landen im Eingang.</p>
           </nav>
-          <button onClick={newModule} className="mx-3 mt-2 rounded-full border border-gray-900 px-3 py-1.5 text-sm font-medium hover:border-ink hover:bg-mint hover:text-ink">
-            + Neues Modul
+          <button onClick={newModule} className={`${button} mx-3 mt-2 text-sm font-medium`}>
+            Neues Modul
           </button>
         </div>
         {transcribing && (
@@ -379,7 +386,7 @@ export default function App() {
               : counts.error
                 ? `${counts.error} ${counts.error === 1 ? 'Datei' : 'Dateien'} mit Fehler`
                 : counts.done
-                  ? 'Alle Dateien durchsuchbar ✓'
+                  ? 'Alle Dateien durchsuchbar'
                   : ''}
         </p>
       </aside>
@@ -451,7 +458,7 @@ export default function App() {
               <div className="mx-auto mt-24 max-w-md text-center text-gray-600">
                 <p className="mb-4 text-lg">Noch keine Module.</p>
                 <p>Ein Modul ist ein Fach, z. B. „Entwicklungspsychologie“. Du kannst auch einen ganzen Ordner aus dem Finder auf die Modulliste links ziehen.</p>
-                <button onClick={newModule} className="mt-6 rounded-full bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700">
+                <button onClick={newModule} className={`${primary} mt-6`}>
                   Erstes Modul anlegen
                 </button>
               </div>
@@ -481,23 +488,11 @@ export default function App() {
           )}
           {view === 'learn' && (
             <>
-              <nav aria-label="Lernen" className="mx-auto mb-6 flex w-fit gap-0.5">
-                {LEARN_TABS.map(([t, label]) => (
-                  <button
-                    key={t}
-                    data-tour={`tab-${t}`}
-                    onClick={() => setLearnTab(t)}
-                    aria-current={t === learnTab}
-                    className={`smallcaps rounded-sm px-4 py-2 ${t === learnTab ? 'bg-gray-900 text-white' : 'bg-gray-900/5 hover:bg-mint hover:text-ink'}`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </nav>
-              {learnTab === 'cards' && <Cards key={moduleId ?? 'alle'} name={name} tree={tree} moduleId={moduleId} openSource={(s) => openSource(s, 'karte')} onRoundDone={() => askFeedback('runde')} />}
+              {learnTab === 'cards' && <Cards key={moduleId ?? 'alle'} tabs={learnTabs} name={name} tree={tree} moduleId={moduleId} openSource={(s) => openSource(s, 'karte')} onRoundDone={() => askFeedback('runde')} />}
               {learnTab === 'quiz' && (
                 <Quiz
                   key={`${moduleId ?? 'alle'}-${quizChoice}`}
+                  tabs={learnTabs}
                   name={name}
                   moduleId={moduleId}
                   choice={quizChoice}
@@ -505,7 +500,7 @@ export default function App() {
                   openSource={(s) => openSource(s, 'abfrage')}
                 />
               )}
-              {learnTab === 'glossary' && <Glossary key={moduleId ?? 'alle'} tree={tree} moduleId={moduleId} openSource={(s) => openSource(s, 'glossar')} />}
+              {learnTab === 'glossary' && <Glossary key={moduleId ?? 'alle'} tabs={learnTabs} tree={tree} moduleId={moduleId} openSource={(s) => openSource(s, 'glossar')} />}
             </>
           )}
           {view === 'inbox' && <Inbox tree={tree} run={run} upload={toInbox} openFile={(file) => setViewing({ file })} />}

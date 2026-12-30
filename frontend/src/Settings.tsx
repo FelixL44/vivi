@@ -4,9 +4,10 @@ import { UpdateSettings } from './Updates'
 import { useUndo } from './Undo'
 import { Modal, useDialog } from './Dialog'
 import { Icon } from './Icon'
-import { button, moodleResult, type MoodleResult } from './Files'
+import { moodleResult, type MoodleResult } from './Files'
 import { StatsInfo } from './Onboarding'
 import { preview, SOUNDS } from './reward'
+import { button, Choice, field, navRow, PageHeader, primary } from './ui'
 
 /** Einstellungen mit Seitenleiste (FEL-182, Prototyp prototypes/einstellungen-v3.html). */
 export type SettingsSection = 'allgemein' | 'erinnerungen' | 'modelle' | 'verbindungen' | 'freigaben' | 'toene' | 'daten' | 'updates'
@@ -29,8 +30,6 @@ type Props = {
   section: SettingsSection; setSection: (s: SettingsSection) => void
 }
 
-const field = 'rounded-md border border-gray-300 bg-white px-3 py-1.5 focus:outline-2 focus:outline-blue-500'
-const primary = 'rounded-full bg-blue-600 px-4 py-1.5 font-medium text-white hover:bg-blue-700 disabled:opacity-50'
 
 /** Speichert sofort; scheitert es, steht der Grund oben auf der Seite und die Steuerung zeigt weiter den gespeicherten Stand. */
 type Save = (changes: Partial<Settings>) => Promise<void>
@@ -47,7 +46,9 @@ export function SettingsPage({ tree, settings, busy, problem, onSaved, reloadTre
   const save: Save = (changes) => attempt(send<Settings>('PUT', '/settings', changes).then(onSaved, (e) => { throw new Error(`Nicht gespeichert: ${e.message}`) }))
 
   return (
-    <div className="flex gap-10 pb-12">
+    <div className="pb-12">
+      <PageHeader title="Einstellungen" />
+      <div className="flex gap-10">
       <nav aria-label="Einstellungen" className="w-48 shrink-0">
         {visible.map(([id, label]) => (
           <button
@@ -58,14 +59,13 @@ export function SettingsPage({ tree, settings, busy, problem, onSaved, reloadTre
               setError(null)
             }}
             aria-current={current === id ? 'page' : undefined}
-            className={`block w-full border-b border-dotted border-gray-300 px-3 py-2 text-left ${current === id ? 'border-l-2 border-l-blue-600 bg-blue-50 font-medium text-blue-700' : 'hover:bg-gray-100'}`}
+            className={navRow(current === id)}
           >
             {label}
           </button>
         ))}
       </nav>
-      <div className="min-w-0 max-w-3xl flex-1">
-        <h1 className="mb-6 text-3xl font-light tracking-[-0.04em]">{SECTIONS.find(([id]) => id === current)![1]}</h1>
+      <section aria-label={SECTIONS.find(([id]) => id === current)![1]} className="min-w-0 max-w-3xl flex-1">
         {error && (
           <p role="alert" className="sticky top-0 z-10 mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-red-800">{error}</p>
         )}
@@ -86,6 +86,7 @@ export function SettingsPage({ tree, settings, busy, problem, onSaved, reloadTre
         )}
         {current === 'daten' && <Privacy settings={settings} save={save} />}
         {current === 'updates' && <Group><div className="space-y-3 p-4"><UpdateSettings settings={settings} save={save} busy={busy} /></div></Group>}
+      </section>
       </div>
       {dialog}
     </div>
@@ -102,7 +103,7 @@ function General({ settings, save, attempt, onSaved, onTour }: { settings: Setti
           onKeyDown={(e) => e.key === 'Enter' && saveName()} />
       </Row>
       <Row label="Darstellung">
-        <Seg value={settings.theme} options={[['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']]}
+        <Choice label="Darstellung" value={settings.theme} options={[['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']]}
           onChange={(theme) => save({ theme })} />
       </Row>
       <AnswerStyle settings={settings} onSaved={onSaved} />
@@ -159,7 +160,7 @@ function ProblemReport({ attempt }: { attempt: Attempt }) {
           <div className="flex max-h-[85vh] w-[42rem] max-w-full flex-col gap-3 p-6">
             <h2 className="text-lg font-semibold">Problem melden</h2>
             <p className="text-sm text-gray-600">Enthält Datei- und Ordnernamen aus dem Protokoll. Lösch, was nicht raus soll, und schick den Text per Nachricht oder Mail.</p>
-            <textarea data-autofocus aria-label="Bericht" className="min-h-72 flex-1 rounded-md border border-gray-300 p-3 font-mono text-xs" value={text} onChange={(e) => setText(e.target.value)} />
+            <textarea data-autofocus aria-label="Bericht" className="min-h-72 flex-1 rounded-md border border-gray-400 p-3 font-mono text-xs" value={text} onChange={(e) => setText(e.target.value)} />
             <div className="flex flex-wrap gap-2">
               <button className={primary} onClick={() => copyText(text).then(() => setCopied(true))}>{copied ? 'Kopiert' : 'Kopieren'}</button>
               <button className={button} onClick={save}>Als Datei sichern</button>
@@ -341,7 +342,7 @@ function ConnectionsPage({ tree, reloadTree, settings, onSaved, toShares }: {
   const [conns, setConns] = useState<Connections | null>(null)
   const [open, setOpen] = useState<string | null>(null)
   const [query, setQuery] = useState('')
-  const [cat, setCat] = useState<string>('alle')
+  const [cat, setCat] = useState<(typeof CATS)[number][0]>('alle')
   const load = () => api<Connections>('/connections').then(setConns).catch(() => {})
   useEffect(() => {
     load()
@@ -360,12 +361,7 @@ function ConnectionsPage({ tree, reloadTree, settings, onSaved, toShares }: {
     <>
       <div className="mb-6 flex flex-wrap items-center gap-2">
         <input type="search" aria-label="Verbindungen durchsuchen" className={`${field} w-56`} placeholder="Suchen" value={query} onChange={(e) => setQuery(e.target.value)} />
-        {CATS.map(([id, label]) => (
-          <button key={id} onClick={() => setCat(id)}
-            className={`rounded-full border px-3 py-1 text-sm ${cat === id ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-300 bg-white hover:bg-gray-100'}`}>
-            {label}
-          </button>
-        ))}
+        <Choice label="Kategorie" value={cat} options={CATS} onChange={setCat} />
       </div>
       {groups.filter(([, tiles]) => tiles.length).map(([title, tiles]) => (
         <section key={title} className="mb-6">
@@ -389,7 +385,7 @@ function ConnectionsPage({ tree, reloadTree, settings, onSaved, toShares }: {
       ))}
 
       {tile && (
-        <Modal label={tile.name} outside onClose={() => setOpen(null)} className="mr-0 h-dvh max-h-none w-[420px] overflow-auto bg-white shadow-xl">
+        <Modal label={tile.name} outside onClose={() => setOpen(null)} className="mr-0 h-dvh max-h-none w-[420px] overflow-auto border-l border-gray-300 bg-white shadow-xl">
           <div className="min-h-full p-6">
             <div className="mb-5 flex items-center gap-3">
               <Mark tile={tile} />
@@ -565,7 +561,7 @@ function CliSteps({ id, state, reload, toShares }: { id: keyof typeof CLI_STEPS;
         {steps.map(([title, body], i) => (
           <li key={title} className="grid grid-cols-[28px_1fr] gap-2.5">
             <span className={`grid h-6 w-6 place-items-center rounded-full border text-xs ${i < step ? 'border-green-700 bg-green-700 text-white' : i === step ? 'border-blue-600 bg-blue-600 text-white' : 'border-gray-300'}`}>
-              {i < step ? '✓' : i + 1}
+              {i < step ? <Icon name="check" scale={1} /> : i + 1}
             </span>
             <div><p className="font-medium">{title}</p>{i === step && body}</div>
           </li>
@@ -630,7 +626,7 @@ function Shares({ tree, anbieter, attempt, ask, reloadTree }: {
   return (
     <>
       <div className="mb-4 flex items-center gap-4">
-        <Seg value={prov} options={Object.keys(anbieter).map((k) => [k, name(k)])} onChange={setProv} />
+        <Choice label="Anbieter" value={prov} options={Object.keys(anbieter).map((k) => [k, name(k)])} onChange={setProv} />
         <span className="text-gray-600">{seen ? `${name(prov)} sieht ${seen} von ${all} Ordnern` : `${name(prov)} sieht nichts`}</span>
       </div>
       <Group>
@@ -643,11 +639,11 @@ function Shares({ tree, anbieter, attempt, ask, reloadTree }: {
             <div key={m.id} className="border-b border-dotted border-gray-300 last:border-0">
               <div className="flex items-center gap-2.5 px-4 py-2.5">
                 <button aria-label={open ? 'Zuklappen' : 'Aufklappen'} disabled={!subs.length}
-                  className={`h-6 w-6 text-gray-500 transition-transform disabled:opacity-0 ${open ? 'rotate-90' : ''}`}
-                  onClick={() => setOpenIds(open ? openIds.filter((id) => id !== m.id) : [...openIds, m.id])}>▸</button>
+                  className="grid size-6 place-items-center text-gray-500 disabled:opacity-0"
+                  onClick={() => setOpenIds(open ? openIds.filter((id) => id !== m.id) : [...openIds, m.id])}><Icon name={open ? 'chevronDown' : 'chevronRight'} scale={1} /></button>
                 <span className="font-medium">{m.name}</span>
                 {subs.length > 0 && <span className="smallcaps text-gray-500">{subs.filter(shared).length}/{subs.length}</span>}
-                <span className="ml-auto"><Toggle label={`${m.name} freigeben`} on={state === 'on'} part={state === 'part'} onChange={() => attempt(toggleModule(m))} /></span>
+                <span className="ml-auto flex"><Toggle label={`${m.name} freigeben`} on={state === 'on'} part={state === 'part'} onChange={() => attempt(toggleModule(m))} /></span>
               </div>
               {open && subs.map((f) => {
                 const depth = folders.filter((x) => descendants(folders, x.id).some((d) => d.id === f.id)).length
@@ -660,7 +656,7 @@ function Shares({ tree, anbieter, attempt, ask, reloadTree }: {
                         <button className="py-1 text-xs text-gray-600 underline" onClick={() => attempt(send('PATCH', `/folders/${f.id}`, { freigabe: null }).then(reloadTree))}>wie darüber</button>
                       </>
                     )}
-                    <span className="ml-auto"><Toggle label={`${f.name} freigeben`} on={shared(f)} onChange={() => attempt(toggleFolder(f))} /></span>
+                    <span className="ml-auto flex"><Toggle label={`${f.name} freigeben`} on={shared(f)} onChange={() => attempt(toggleFolder(f))} /></span>
                   </div>
                 )
               })}
@@ -719,7 +715,7 @@ function Privacy({ settings, save }: { settings: Settings; save: Save }) {
               {events.map((e, i) => (
                 <li key={i}>
                   <span className="text-gray-500">{time(e.ts)}</span> <span className="font-semibold">{e.name}</span> {JSON.stringify(e.props)}{' '}
-                  <span className="text-gray-500">{e.sent ? '✓ gesendet' : '· wartet'}</span>
+                  <span className="text-gray-500">{e.sent ? 'gesendet' : 'wartet'}</span>
                 </li>
               ))}
             </ul>
@@ -773,7 +769,7 @@ function Memories({ settings, save, attempt, modules, ask }: {
         </Row>
         {settings.memory && <>
           <Row label="Selbst merken" hint="Liest dafür nur deine eigenen Nachrichten, immer auf diesem Rechner">
-            <Seg value={settings.memory_auto} options={[['aus', 'Aus'], ['fragen', 'Erst fragen'], ['automatisch', 'Automatisch']]}
+            <Choice label="Selbst merken" value={settings.memory_auto} options={[['aus', 'Aus'], ['fragen', 'Erst fragen'], ['automatisch', 'Automatisch']]}
               onChange={(memory_auto) => save({ memory_auto })} />
           </Row>
           <Row label="Auch an Cloud-Modelle" hint="Claude, Gemini, ChatGPT; einzelne Erinnerungen kannst du auf „nur lokal“ stellen">
@@ -816,7 +812,7 @@ function Memories({ settings, save, attempt, modules, ask }: {
                     {m.quelle === 'chat' && <span className="ml-2 text-xs text-gray-500">selbst gemerkt</span>}
                   </button>
                 )}
-                <select className="rounded-md border border-gray-300 bg-white px-2 py-1 text-sm" aria-label="Gilt für" value={m.module_id ?? ''}
+                <select className={`${field} text-sm`} aria-label="Gilt für" value={m.module_id ?? ''}
                   onChange={(e) => patch(m.id, e.target.value ? { module_id: Number(e.target.value) } : { clear_module: true })}>
                   <option value="">Überall</option>
                   {modules.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
@@ -876,18 +872,5 @@ function Toggle({ label, on, part = false, onChange }: { label: string; on: bool
       className={`relative h-6 w-10 shrink-0 rounded-full transition-colors ${on ? 'bg-blue-600' : part ? 'bg-blue-400' : 'bg-gray-400'}`}>
       <span className={`absolute top-1 h-4 w-4 rounded-full bg-white transition-all ${on ? 'left-5' : part ? 'left-3' : 'left-1'}`} />
     </button>
-  )
-}
-
-function Seg<T extends string>({ value, options, onChange }: { value: T; options: [T, string][]; onChange: (v: T) => void }) {
-  return (
-    <div className="inline-flex rounded bg-gray-200 p-0.5">
-      {options.map(([id, label]) => (
-        <button key={id} onClick={() => onChange(id)} aria-pressed={value === id}
-          className={`rounded-sm px-3 py-1 text-sm ${value === id ? 'bg-gray-900 text-white' : 'hover:bg-gray-100'}`}>
-          {label}
-        </button>
-      ))}
-    </div>
   )
 }

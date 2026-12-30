@@ -6,6 +6,7 @@ import { useDialog } from './Dialog'
 import { Markdown } from './Markdown'
 import { Icon } from './Icon'
 import { Vivi } from './Onboarding'
+import { button, field, PageHeader, primary, quiet } from './ui'
 
 type Props = {
   tree: Tree
@@ -396,21 +397,45 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
   const isCloudModel = (id: string) => Boolean(chatModels.find((m) => m.model === id)?.anbieter) || /^(claude|gemini|chatgpt)\//.test(id)
   // Erst mit dem ersten Wort bekommt ein neuer Chat seinen Namen; bis dahin steht hier schon die Frage
   const titleOf = (c: ChatRow) => (c.title === 'Neuer Chat' && running.get(c.id)?.messages.at(-2)?.content) || c.title
+  const title = current ? titleOf(current) : 'Neuer Chat'
   const q = chatQuery.trim().toLocaleLowerCase('de')
   const shownChats = q ? chats.filter((c) => titleOf(c).toLocaleLowerCase('de').includes(q)) : chats
 
   return (
-    <div className="relative flex h-full min-h-0 gap-6">
+    <div className="flex h-full min-h-0 flex-col">
+      {notebookId === null && (
+        <PageHeader title={title}>
+          {fach && <span className="tag text-gray-700" title="Sucht zusätzlich mit dem Fachpaket (Gesetze und Beispielfragen)">Fach: {fach}</span>}
+          {web?.on || current ? (
+            <span className="text-sm text-gray-600">{web?.on ? WEB_SCOPE : `Sucht in: ${current!.file_ids === null ? scopeLabel : `${current!.file_ids.length} ausgewählten ${current!.file_ids.length === 1 ? 'Datei' : 'Dateien'}`}`}</span>
+          ) : (
+            <label className="flex min-w-0 items-center gap-2 text-sm whitespace-nowrap text-gray-600">
+              Suchen in
+              <select value={scope} disabled={busy} onChange={(e) => {
+                setScope(e.target.value)
+                setSelectedFiles(null)
+              }} className={`${field} min-w-0 max-w-60 flex-1 text-ellipsis`}>
+                <option value="">{moduleId === null ? 'allen Modulen' : `ganz „${moduleName}“`}</option>
+                {folderOptions.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <button onClick={newChat} aria-label="Neuer Chat" title="Neuer Chat" className={iconButton}><Icon name="compose" /></button>
+          <button onClick={() => setListHidden(!listHidden)} aria-label={listHidden ? 'Chatliste einblenden' : 'Chatliste ausblenden'}
+            title={`Chatliste ${listHidden ? 'einblenden' : 'ausblenden'} (⌘\\)`} className={iconButton}><Icon name="sidebar" /></button>
+        </PageHeader>
+      )}
+      <div className="relative flex min-h-0 flex-1 gap-6">
       {notebookId === null && !listHidden && <aside className={`flex w-72 shrink-0 flex-col ${narrow ? 'absolute inset-y-0 left-0 z-10 rounded-lg border border-gray-300 bg-gray-50 p-2 shadow-xl' : ''}`}>
-        <div className="mb-2 flex items-center gap-0.5">
-          <label className="flex min-w-0 flex-1 items-center gap-2 rounded-sm px-2 py-1.5 text-gray-500 focus-within:bg-white focus-within:shadow-sm">
+        <label className="mb-2 flex items-center gap-2 rounded-sm px-2 py-1.5 text-gray-500 focus-within:bg-white focus-within:shadow-sm">
             <Icon name="search" scale={1.5} />
             <input value={chatQuery} onChange={(e) => setChatQuery(e.target.value)} placeholder="Chats durchsuchen" aria-label="Chats durchsuchen"
               className="min-w-0 flex-1 bg-transparent text-sm text-gray-900 outline-none" />
-          </label>
-          <button onClick={newChat} aria-label="Neuer Chat" title="Neuer Chat" className={iconButton}><Icon name="compose" /></button>
-          <button onClick={() => setListHidden(true)} aria-label="Chatliste ausblenden" title="Chatliste ausblenden (⌘\)" className={iconButton}><Icon name="sidebar" /></button>
-        </div>
+        </label>
         <nav aria-label="Chats" className="min-h-0 flex-1 overflow-auto">
           {chats.length === 0 && <p className="px-3 text-sm text-gray-500">Noch keine Chats in „{moduleName}“.</p>}
           {chats.length > 0 && shownChats.length === 0 && <p className="px-3 text-sm text-gray-500">Kein Chat passt zu „{chatQuery.trim()}“.</p>}
@@ -432,7 +457,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
                   <button onClick={() => openChat(c.id).catch((e) => setError(e.message))} aria-current={c.id === chatId}
                     className="block w-full px-3 py-2.5 text-left">
                     <span className="flex items-center gap-2 text-[13px] text-gray-500">
-                      <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-sm font-mono text-[10px] font-semibold ${BADGES[(c.module_id ?? 0) % BADGES.length]}`}>
+                      <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-sm font-mono text-[11px] font-semibold ${BADGES[(c.module_id ?? 0) % BADGES.length]}`}>
                         {initials(moduleLabel)}
                       </span>
                       <span className="min-w-0 truncate">{moduleLabel}</span>
@@ -457,44 +482,20 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
       </aside>}
 
       <section onMouseDown={() => setListOver(false)} className="flex min-w-0 flex-1 flex-col rounded-lg border border-gray-200 bg-white">
-        <header className="flex flex-wrap items-center gap-3 border-b border-gray-200 px-5 py-3">
-          {notebookId === null && listHidden && (
-            <div className="-ml-2 flex">
-              <button onClick={() => setListHidden(false)} aria-label="Chatliste einblenden" title="Chatliste einblenden (⌘\)" className={iconButton}><Icon name="sidebar" /></button>
-              <button onClick={newChat} aria-label="Neuer Chat" title="Neuer Chat" className={iconButton}><Icon name="compose" /></button>
-            </div>
-          )}
-          <h1 title={current ? titleOf(current) : undefined} className="min-w-0 flex-1 basis-40 truncate text-lg font-semibold">{current ? titleOf(current) : 'Neuer Chat'}</h1>
-          {fach && <span className="tag text-gray-700" title="Sucht zusätzlich mit dem Fachpaket (Gesetze und Beispielfragen)">Fach: {fach}</span>}
-          {notebookId !== null && <>
+        {notebookId !== null && (
+          <header className="flex flex-wrap items-center gap-3 border-b border-gray-200 px-5 py-3">
+            <h2 title={title} className="min-w-0 flex-1 basis-40 truncate font-semibold">{title}</h2>
             <select aria-label="Notebook-Chat auswählen" value={chatId ?? ''}
               onChange={(e) => e.target.value ? openChat(Number(e.target.value)).catch((e) => setError(e.message)) : newChat()}
-              className="min-w-0 max-w-52 rounded border border-gray-300 px-2 py-1 text-sm">
+              className={`${field} min-w-0 max-w-52 text-sm`}>
               <option value="">Neuer Chat</option>
               {chats.map((c) => <option key={c.id} value={c.id}>{titleOf(c)}{running.get(c.id)?.active ? ' (schreibt …)' : ''}</option>)}
             </select>
-            <button onClick={newChat} className="text-sm text-blue-700 underline">+ Neuer Chat</button>
-            {current && <button disabled={busy} onClick={() => removeChat(current).catch((e) => setError(e.message))} className="text-sm text-gray-500 underline">Chat löschen</button>}
-          </>}
-          {web?.on ? <span className="text-sm text-gray-500">Sucht im Internet, nicht in deinen Unterlagen.</span> : notebookId !== null ? <span className="text-sm text-gray-500">Sucht nur in den eingeschlossenen Notebook-Quellen und fertigen Notizen.</span> : current ? (
-            <span className="text-sm text-gray-500">Sucht in: {current.file_ids === null ? scopeLabel : `${current.file_ids.length} ausgewählten ${current.file_ids.length === 1 ? 'Datei' : 'Dateien'}`}</span>
-          ) : (
-            <label className="flex min-w-0 items-center gap-2 text-sm whitespace-nowrap text-gray-600">
-              Suchen in
-              <select value={scope} disabled={busy} onChange={(e) => {
-                setScope(e.target.value)
-                setSelectedFiles(null)
-              }} className="min-w-0 flex-1 rounded-md border border-gray-300 px-2 py-1 text-ellipsis">
-                <option value="">{moduleId === null ? 'allen Modulen' : `ganz „${moduleName}“`}</option>
-                {folderOptions.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-        </header>
+            <button onClick={newChat} className="py-1 text-sm text-blue-700 underline">Neuer Chat</button>
+            {current && <button disabled={busy} onClick={() => removeChat(current).catch((e) => setError(e.message))} className="py-1 text-sm text-gray-600 underline">Chat löschen</button>}
+            <span className="text-sm text-gray-500">{web?.on ? WEB_SCOPE : 'Sucht nur in den eingeschlossenen Notebook-Quellen und fertigen Notizen.'}</span>
+          </header>
+        )}
 
         {notebookId === null && chatId === null && (
           <div className="border-b border-gray-200 px-5 py-3 text-sm">
@@ -536,7 +537,8 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
         <div ref={scroller} onScroll={(e) => {
           const box = e.currentTarget
           atEnd.current = box.scrollHeight - box.scrollTop - box.clientHeight < 32
-        }} className="min-h-0 flex-1 space-y-6 overflow-auto px-5 py-6">
+        }} className="min-h-0 flex-1 overflow-auto px-5 py-6">
+          <div className="mx-auto max-w-3xl space-y-6">
           {messages.length === 0 && (
             <div className="mx-auto mt-12 max-w-md text-center text-gray-600">
               <Vivi mood="idle" className="mx-auto mb-3 h-32" />
@@ -597,6 +599,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
               </p>
             </div>
           )}
+          </div>
         </div>
 
         {/* Vorlesen: nur Anfang und Ende, nicht jedes Wort */}
@@ -707,8 +710,8 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
               {pending.kind === 'connect' ? (
                 <div className="flex flex-wrap items-center gap-3">
                   <span>{provName(pending.model)} ist noch nicht verbunden.</span>
-                  {openConnections && <button type="button" className="rounded-full bg-blue-600 px-4 py-1.5 font-medium text-white hover:bg-blue-700" onClick={openConnections}>Verbinden</button>}
-                  <button autoFocus type="button" className="text-gray-600 underline" onClick={() => setPending(null)}>Abbrechen</button>
+                  {openConnections && <button type="button" className={primary} onClick={openConnections}>Verbinden</button>}
+                  <button autoFocus type="button" className={quiet} onClick={() => setPending(null)}>Abbrechen</button>
                 </div>
               ) : (
                 <>
@@ -730,9 +733,9 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
                   )}
                   <p className="mb-2 text-gray-600">Sendet bei Fragen hier passende Ausschnitte (mit Dateinamen) und deine Frage.</p>
                   <div className="flex gap-2">
-                    <button autoFocus type="button" className="rounded px-3 py-1.5 hover:bg-gray-100" onClick={() => setPending(null)}>Abbrechen</button>
+                    <button autoFocus type="button" className={quiet} onClick={() => setPending(null)}>Abbrechen</button>
                     <button type="button" disabled={shareRoot === null && shareIds.length === 0} onClick={confirmShare}
-                      className="rounded-full bg-blue-600 px-4 py-1.5 font-medium text-white hover:bg-blue-700 disabled:opacity-50">
+                      className={primary}>
                       Freigeben
                     </button>
                   </div>
@@ -742,6 +745,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
           )}
         </form>
       </section>
+      </div>
       {cardFrom && (
         <CardEditor
           title="Als Karteikarte speichern"
@@ -916,7 +920,7 @@ function RememberButton({ text, chatId }: { text: string; chatId: number | null 
     <button type="button" disabled={state === 'saved'}
       onClick={() => send('POST', '/memories', { text: text.slice(0, 300), chat_id: chatId }).then(() => setState('saved'), () => setState('error'))}
       className={`mt-1 py-1 text-xs text-gray-600 hover:text-blue-700 ${state === 'idle' ? 'opacity-0 focus:opacity-100 group-hover:opacity-100' : ''}`}>
-      {state === 'saved' ? 'Gemerkt ✓' : state === 'error' ? 'Ging nicht, nochmal?' : 'Merken'}
+      {state === 'saved' ? 'Gemerkt' : state === 'error' ? 'Ging nicht, nochmal?' : 'Merken'}
     </button>
   )
 }
@@ -944,13 +948,13 @@ function MemoryNotes({ refresh }: { refresh: number }) {
           </span>
           {m.status === 'vorschlag' ? (
             <>
-              <button className="rounded-full bg-blue-600 px-3 py-1 text-white hover:bg-blue-700" onClick={() => done(m.id, send('PATCH', `/memories/${m.id}`, { status: 'aktiv' }))}>Merken</button>
-              <button className="text-gray-600 underline" onClick={() => done(m.id, send('DELETE', `/memories/${m.id}`))}>Nicht merken</button>
+              <button className={primary} onClick={() => done(m.id, send('PATCH', `/memories/${m.id}`, { status: 'aktiv' }))}>Merken</button>
+              <button className={quiet} onClick={() => done(m.id, send('DELETE', `/memories/${m.id}`))}>Nicht merken</button>
             </>
           ) : (
             <>
-              <button className="rounded-full bg-blue-600 px-3 py-1 text-white hover:bg-blue-700" onClick={() => done(m.id, send('PATCH', `/memories/${m.id}`, { gesehen: true }))}>Passt ✓</button>
-              <button className="text-gray-600 underline" onClick={() => done(m.id, send('POST', `/memories/${m.id}/undo`))}>Rückgängig</button>
+              <button className={primary} onClick={() => done(m.id, send('PATCH', `/memories/${m.id}`, { gesehen: true }))}>Passt</button>
+              <button className={quiet} onClick={() => done(m.id, send('POST', `/memories/${m.id}/undo`))}>Rückgängig</button>
             </>
           )}
         </div>
@@ -959,6 +963,7 @@ function MemoryNotes({ refresh }: { refresh: number }) {
   )
 }
 
+const WEB_SCOPE = 'Sucht im Internet, nicht in deinen Unterlagen.'
 const iconButton = 'grid h-9 w-9 shrink-0 place-items-center rounded-full text-gray-600 hover:bg-mint hover:text-ink disabled:opacity-40'
 const chip = (on: boolean) => `flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[13px] ${
   on ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-gray-200 text-gray-600 hover:border-gray-400'}`
@@ -990,7 +995,7 @@ function Answer({ message, modelName, canRate, onSource, onSaveCard, onSaveNote,
             <li key={s.n}>
               <button
                 onClick={() => onSource(s)}
-                className="block w-full border-b border-dotted border-gray-400 px-1 py-2.5 text-left hover:bg-gray-900/5 focus:outline-2 focus:outline-blue-600"
+                className="block w-full border-b border-dotted border-gray-400 px-1 py-2.5 text-left hover:bg-gray-900/5"
               >
                 <span className="flex items-baseline gap-2 text-sm font-medium">
                   <span className="tag text-blue-700">{s.n}</span> {s.label}
@@ -1025,19 +1030,19 @@ function Answer({ message, modelName, canRate, onSource, onSaveCard, onSaveNote,
       {onEverywhere && nothing && (
         <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-gray-600">
           Gesucht habe ich nur in einem Teil deiner Unterlagen.
-          <button onClick={onEverywhere} className="rounded-full border border-gray-300 px-3 py-1 hover:bg-mint hover:text-ink">In allen Modulen suchen</button>
+          <button onClick={onEverywhere} className={button}>In allen Modulen suchen</button>
         </p>
       )}
       {onWebSearch && nothing && (
         <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-gray-600">
           Schalte gerne die Internetsuche an, dann sehe ich mich dort um.
-          <button onClick={onWebSearch} className="rounded-full border border-gray-300 px-3 py-1 hover:bg-mint hover:text-ink">Internetsuche einschalten</button>
+          <button onClick={onWebSearch} className={button}>Internetsuche einschalten</button>
         </p>
       )}
       {message.aborted != null && (
         <p className="mt-2 flex flex-wrap items-center gap-2 text-sm">
           <span className={message.aborted ? 'text-red-700' : 'text-gray-600'}>Abgebrochen{message.aborted ? `: ${message.aborted}` : ', die Antwort ist unvollständig.'}</span>
-          {onRetry && <button onClick={onRetry} className="rounded-full border border-gray-300 px-3 py-1 hover:bg-mint hover:text-ink">Noch einmal fragen</button>}
+          {onRetry && <button onClick={onRetry} className={button}>Noch einmal fragen</button>}
         </p>
       )}
       {message.memories && message.memories.length > 0 && (
@@ -1084,7 +1089,7 @@ function CopyButton({ text }: { text: string }) {
   }
   return (
     <button onClick={copy} className={action}>
-      {copied ? 'Kopiert ✓' : 'Kopieren'}
+      {copied ? 'Kopiert' : 'Kopieren'}
     </button>
   )
 }

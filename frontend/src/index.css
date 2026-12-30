@@ -82,6 +82,18 @@
   ::placeholder {
     color: var(--color-gray-500);
   }
+
+  /* Der eine Fokusrahmen; ein <label> um ein verstecktes Dateifeld zeigt ihn an seiner Stelle */
+  :focus-visible,
+  label:has(> input.sr-only:focus-visible) {
+    outline: 2px solid var(--color-blue-600);
+    outline-offset: 2px;
+  }
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline-offset: -1px;
+  }
 }
 
 ::selection {

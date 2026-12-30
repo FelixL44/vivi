@@ -2,16 +2,16 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, folderPaths, send, track, type Card, type CardSource, type Tree } from './api'
 import { Modal, useDialog } from './Dialog'
 import { useUndo } from './Undo'
-import { button } from './Files'
 import { Rich } from './Markdown'
 import { Vivi } from './Onboarding'
 import { CancelJob, JobFailures, useJobs } from './Jobs'
 import { confetti, play } from './reward'
+import { button, Choice, field, page, PageHeader, primary, quiet } from './ui'
 
-type Props = { tree: Tree; name: string; moduleId: number | null; openSource: (s: CardSource) => void; onRoundDone: () => void }
+type Props = { tabs: React.ReactNode; tree: Tree; name: string; moduleId: number | null; openSource: (s: CardSource) => void; onRoundDone: () => void }
 type Mode = 'learn' | 'all' | 'drafts'
 
-export function Cards({ tree, name, moduleId, openSource, onRoundDone }: Props) {
+export function Cards({ tabs, tree, name, moduleId, openSource, onRoundDone }: Props) {
   const [mode, setMode] = useState<Mode>('learn')
   const [cards, setCards] = useState<Card[]>([])
   const [drafts, setDrafts] = useState<Card[]>([])
@@ -30,7 +30,6 @@ export function Cards({ tree, name, moduleId, openSource, onRoundDone }: Props) 
   }, [load])
 
   const { jobs, error: jobError } = useJobs('cards', moduleId, load)
-  const moduleName = tree.folders.find((f) => f.id === moduleId)?.name
 
   async function generate() {
     const options = fileOptions(tree, moduleId)
@@ -66,7 +65,7 @@ export function Cards({ tree, name, moduleId, openSource, onRoundDone }: Props) 
     await load()
   }
 
-  const tabs: [Mode, string][] = [
+  const modes: [Mode, string][] = [
     ['learn', 'Lernen'],
     ['all', `Alle Karten (${cards.length})`],
     ['drafts', `Vorschläge (${drafts.length})`],
@@ -76,30 +75,20 @@ export function Cards({ tree, name, moduleId, openSource, onRoundDone }: Props) 
   const short = jobs.find((j) => j.status === 'done' && j.created < j.count)
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <header className="mb-6 flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-3xl font-light tracking-[-0.04em]">Karteikarten{moduleName ? ` – ${moduleName}` : ''}</h1>
+    <div className={page}>
+      <PageHeader title="Karteikarten">
         <button className={button} disabled={moduleId === null} title={moduleId === null ? 'Erst links ein Modul wählen' : undefined} onClick={() => setEditing('new')}>
           Neue Karte
         </button>
         <button className={button} onClick={generate}>
           Aus Datei erstellen
         </button>
-      </header>
+      </PageHeader>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        {tabs}
+        <Choice label="Karteikarten" value={mode} options={modes} onChange={setMode} />
+      </div>
       {moduleId === null && <p className="mb-4 text-sm text-gray-600">Für eine neue Karte links ein Modul wählen. Lernen und „Aus Datei erstellen“ gehen auch über alle Module.</p>}
-
-      <nav aria-label="Karteikarten" className="mb-6 flex gap-1 border-b border-gray-200">
-        {tabs.map(([m, label]) => (
-          <button
-            key={m}
-            onClick={() => setMode(m)}
-            aria-current={m === mode}
-            className={`-mb-px border-b-2 px-4 py-2 ${m === mode ? 'border-blue-600 font-medium text-blue-800' : 'border-transparent text-gray-600 hover:text-gray-900'}`}
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
 
       {running.map((j) => (
         <p key={j.id} role="status" className="mb-3 rounded-md bg-blue-50 px-4 py-2 text-blue-800">
@@ -326,7 +315,7 @@ function Learn({ name, cards, reload, fail, remove, openSource, onRoundDone }: {
           {stats.known} gut, {stats.weak} weniger gut. Beim nächsten Mal kommen die
           schwierigen Karten zuerst.
         </p>
-        <button autoFocus className="rounded-full bg-blue-600 px-5 py-2 font-medium text-white hover:bg-blue-700" onClick={() => reload().then(start)}>
+        <button autoFocus className={primary} onClick={() => reload().then(start)}>
           Noch eine Runde
         </button>
       </div>
@@ -344,7 +333,7 @@ function Learn({ name, cards, reload, fail, remove, openSource, onRoundDone }: {
       </p>
       {/* Umdrehen in 3D: Vorder- und Rückseite liegen in derselben Rasterzelle, die Karte ist so hoch wie die längere Seite.
           key: eine neue Karte beginnt vorne, ohne sichtbar zurückzudrehen (sonst blitzte ihre Antwort auf) */}
-      <button key={card.id} ref={flip} onClick={() => setShown((s) => !s)} className="block w-full rounded-xl text-left perspective-distant focus-visible:outline-2 focus-visible:outline-blue-500">
+      <button key={card.id} ref={flip} onClick={() => setShown((s) => !s)} className="block w-full rounded-xl text-left perspective-distant">
         <span className={`grid transition-transform duration-500 transform-3d motion-reduce:transition-none ${shown ? 'rotate-y-180' : ''}`}>
           <span aria-hidden={shown} className={`${face} flex flex-col`}>
             <span className="text-xl font-medium whitespace-pre-wrap"><Rich text={card.front} /></span>
@@ -427,7 +416,6 @@ export function CardEditor({
   const [front, setFront] = useState(initial.front)
   const [back, setBack] = useState(initial.back)
   const [error, setError] = useState<string | null>(null)
-  const field = 'w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-2 focus:outline-blue-500'
 
   return (
     <Modal label={title} onClose={onClose}>
@@ -446,18 +434,18 @@ export function CardEditor({
         <h2 className="text-lg font-semibold">{title}</h2>
         <label className="block space-y-1">
           <span className="font-medium">{labels[0]}</span>
-          <textarea data-autofocus required rows={2} value={front} onChange={(e) => setFront(e.target.value)} className={field} />
+          <textarea data-autofocus required rows={2} value={front} onChange={(e) => setFront(e.target.value)} className={`${field} w-full`} />
         </label>
         <label className="block space-y-1">
           <span className="font-medium">{labels[1]}</span>
-          <textarea required rows={5} value={back} onChange={(e) => setBack(e.target.value)} className={field} />
+          <textarea required rows={5} value={back} onChange={(e) => setBack(e.target.value)} className={`${field} w-full`} />
         </label>
         {error && <p role="alert" className="text-red-700">{error}</p>}
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="rounded-md px-4 py-2 hover:bg-gray-100">
+          <button type="button" onClick={onClose} className={quiet}>
             Abbrechen
           </button>
-          <button type="submit" className="rounded-full bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700">
+          <button type="submit" className={primary}>
             Speichern
           </button>
         </div>

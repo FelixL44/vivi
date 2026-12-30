@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, clock, isMedia, isVideo, rawUrl, unescape } from './api'
 import { Modal } from './Dialog'
 import { Markdown } from './Markdown'
+import { quiet } from './ui'
 
 const IMAGE = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg']
 const MARKDOWN = ['md', 'markdown']
@@ -53,7 +54,7 @@ type Shown = { file: { id: number; name: string }; page?: number | null; quote?:
 
 export function Viewer({ file, page, quote, onClose }: Shown & { onClose: () => void }) {
   return (
-    <Modal label={file.name} onClose={onClose} className="h-[92vh] w-[92vw] max-w-none overflow-hidden rounded-xl bg-white shadow-2xl">
+    <Modal label={file.name} onClose={onClose} className="h-[92vh] w-[92vw] max-w-none overflow-hidden rounded-xl border border-gray-300 bg-white shadow-2xl">
       <div className="flex h-full flex-col">
         <header className="flex items-center gap-3 border-b border-gray-200 px-4 py-2">
           <h2 className="flex-1 truncate font-medium">
@@ -65,10 +66,10 @@ export function Viewer({ file, page, quote, onClose }: Shown & { onClose: () => 
               </span>
             ) : null}
           </h2>
-          <a href={rawUrl(file.id, true)} className="rounded-md px-3 py-1.5 hover:bg-gray-100">
+          <a href={rawUrl(file.id, true)} className={quiet}>
             Herunterladen
           </a>
-          <button data-autofocus onClick={onClose} className="rounded-md px-3 py-1.5 hover:bg-gray-100">
+          <button data-autofocus onClick={onClose} className={quiet}>
             Schließen
           </button>
         </header>

@@ -4,6 +4,7 @@ import type { LearnTab, View } from './App'
 import { Modal } from './Dialog'
 import { Icon } from './Icon'
 import type { SettingsSection } from './Settings'
+import { button, field, primary, quiet } from './ui'
 
 export type Stage = 'hello' | 'consent' | 'updates' | 'speed' | 'setup' | 'tour' | 'news'
 /** Stand des Rundgangs. Neue Schritte bekommen `since: TOUR_VERSION`; wer einen älteren gesehen hat, bekommt sie einmal als „Neu in Vivi“. */
@@ -17,8 +18,6 @@ type Props = {
   onClose: () => void
 }
 
-const primary = 'rounded-full bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700 disabled:opacity-50'
-const quiet = 'rounded-md px-3 py-2 text-gray-600 hover:bg-gray-100'
 
 /** Vivi als Pixel-Figur (public/vivi, 64 px): animiertes GIF, bei „Bewegung reduzieren“ das erste Bild als Standbild.
  *  Höhe nur in ganzen Vielfachen (h-16, h-32, h-48), sonst werden die Pixel ungleich breit. */
@@ -64,7 +63,7 @@ function Card({ label, mood, footer, wide, children }: { label: string; mood: Mo
     <Modal label={label} className={`w-full bg-transparent ${wide ? 'max-w-xl' : 'max-w-md'}`}>
       <div className="flex max-h-[calc(100dvh-3rem)] flex-col">
         <Vivi mood={mood} className="mx-auto h-16 shrink-0 tall:h-32" />
-        <div className="flex min-h-0 flex-col rounded-2xl bg-white shadow-xl">
+        <div className="flex min-h-0 flex-col rounded-2xl border border-gray-300 bg-white shadow-xl">
           <div tabIndex={-1} data-autofocus className="min-h-0 overflow-auto px-8 pt-5 pb-5 outline-none">{children}</div>
           {footer && <div className="shrink-0 border-t border-gray-200 px-8 py-4">{footer}</div>}
         </div>
@@ -76,11 +75,10 @@ const title = 'text-center text-3xl font-light tracking-[-0.04em]'
 
 /** Zustimmen oder nicht: zwei gleiche Knöpfe, Nein ist eine echte Wahl. */
 function YesNo({ choose }: { choose: (yes: boolean) => void }) {
-  const same = 'rounded-full border border-gray-900 px-4 py-2 font-medium hover:border-ink hover:bg-mint hover:text-ink'
   return (
     <div className="grid grid-cols-2 gap-3">
-      <button className={same} onClick={() => choose(false)}>Lieber nicht</button>
-      <button className={same} onClick={() => choose(true)}>Ja, gern</button>
+      <button className={`${button} py-2 font-medium`} onClick={() => choose(false)}>Lieber nicht</button>
+      <button className={`${button} py-2 font-medium`} onClick={() => choose(true)}>Ja, gern</button>
     </div>
   )
 }
@@ -120,7 +118,7 @@ function Hello({ settings, onSaved, next }: { settings: Settings; onSaved: (s: S
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Dein Vorname"
-            className="w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-2 focus:outline-blue-500"
+            className={`${field} w-full`}
           />
         </label>
         {error && <p role="alert" className="mt-3 text-red-700">{error}</p>}
@@ -353,7 +351,7 @@ const STEPS: Step[] = [
     target: 'modules',
     mood: 'idea',
     text: () =>
-      'Das hier sind deine Module, also deine Fächer. Mit „+ Neues Modul“ legst du eins an. Noch schneller: Zieh einen ganzen Ordner auf diese Liste, dann wird er zum Modul.',
+      'Das hier sind deine Module, also deine Fächer. Mit „Neues Modul“ legst du eins an. Noch schneller: Zieh einen ganzen Ordner auf diese Liste, dann wird er zum Modul.',
   },
   {
     view: 'chat',
