@@ -477,6 +477,12 @@ Erstes Ticket der Design-Durchsicht (FEL-272). Vorher verdeckte die Aktionsleist
 - **Fokus**: Verschwindet der angeklickte Knopf (Notebook öffnen, Rundgang-Schritt, Chatliste im schmalen Fenster, Erinnerung bearbeiten), setzt der Code den Fokus selbst; ein noch unsichtbarer Knopf (`visibility: hidden`) nimmt keinen an.
 - **Notebook-Kopf**: „Alle Notebooks“ und „⋯“ (Bearbeiten, Archivieren, Notebook löschen); „Entfernen“ heißt dort nur noch: Quelle aus dem Notebook nehmen. Bei 900×600 bleiben 205 statt 73 px fürs Gespräch.
 
+### Angefangene Frage und offener Chat bleiben (FEL-284, 30.12.2026)
+
+- **`drafts.ts`** hält beides außerhalb von React, bis die App beendet wird: den Text im Eingabefeld je Chat (der „Neue Chat“ hat einen je Modul bzw. Notebook) und den zuletzt offenen Chat je Modul bzw. Notebook. `Chat` öffnet ihn beim Zurückkommen (`reopening`); eine laufende oder ungesehene Antwort (`unseen`) geht vor. Gibt es ihn nicht mehr oder gehört die Nummer inzwischen zu einem anderen Modul, beginnt ein neuer Chat.
+- **„Alle Module“**: Dateien und Notebooks zeigen dann ersatzweise das erste Modul und gaben es bisher an den Chat weiter. Wartet unter „Alle Module“ ein Chat oder eine angefangene Frage (`leftOff`), bleibt es dabei.
+- Nicht gemerkt werden Suchbereich, ausgewählte und angehängte Dateien eines noch nicht begonnenen Chats.
+
 ### Eingabeleiste im Chat (19.12.2026)
 
 Wunsch des Auftraggebers nach dem Vorbild von T3 (Mockups `prototypes/chat-eingabe.html` und `prototypes/chat-v2.html`, beide gebaut).
