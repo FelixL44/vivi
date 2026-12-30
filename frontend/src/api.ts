@@ -50,6 +50,7 @@ export type Settings = {
   user_name: string
   onboarded: boolean
   tour_version: number // zuletzt gesehener Rundgang, siehe TOUR_VERSION in Onboarding.tsx
+  hints_seen: string[] | null // Tipps beim ersten Öffnen; null = vor dieser Einrichtung schon alles im Rundgang gesehen
   telemetry: boolean | null // anonyme Nutzungsstatistik; null = noch nicht gefragt
   auto_updates: boolean | null // Mac-App: beim Öffnen nach Updates suchen; null = noch nicht gefragt
   memory: boolean // Erinnerungen über sie benutzen (FEL-189)

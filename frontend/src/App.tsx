@@ -10,7 +10,7 @@ import { Glossary } from './Glossary'
 import { Inbox } from './Inbox'
 import { Notes } from './Notes'
 import { Notebooks } from './Notebooks'
-import { Onboarding, TOUR_VERSION, type Stage } from './Onboarding'
+import { Hint, Onboarding, TOUR_VERSION, type Stage } from './Onboarding'
 import { Quiz } from './Quiz'
 import { setSound } from './reward'
 import { Search } from './Search'
@@ -527,6 +527,9 @@ export default function App() {
           }}
           onClose={() => setOnboarding(null)}
         />
+      )}
+      {settings?.hints_seen && !onboarding && !viewing && !writing && !answering && (
+        <Hint key={`${view}-${settingsSection}-${view === 'files' && !!fileModule}`} view={view === 'files' && !fileModule ? 'inbox' : view} section={settingsSection} settings={settings} onSaved={setSettings} />
       )}
       {/* Nie beim Mitschreiben, in der Abfrage, während einer Antwort oder im Rundgang; wartet sonst, bis es passt */}
       {feedback && !writing && !onboarding && !answering && !(view === 'learn' && learnTab === 'quiz') && (

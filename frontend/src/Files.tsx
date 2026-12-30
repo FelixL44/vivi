@@ -217,7 +217,7 @@ export function Files({ tree, module, run, upload, openFile, chatWithFile, notif
       <header className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3">
         <h2 className="mr-auto min-w-0 text-3xl font-light tracking-[-0.04em] break-words">{module.name}</h2>
         <div className="flex flex-wrap items-center gap-2">
-          <label className="cursor-pointer rounded-full bg-blue-600 px-4 py-1.5 font-medium text-white outline-offset-2 focus-within:outline-2 focus-within:outline-blue-600 hover:bg-blue-700">
+          <label data-tour="add-files" className="cursor-pointer rounded-full bg-blue-600 px-4 py-1.5 font-medium text-white outline-offset-2 focus-within:outline-2 focus-within:outline-blue-600 hover:bg-blue-700">
             Dateien hinzufügen
             <input type="file" multiple className="sr-only" onChange={fromInput} />
           </label>

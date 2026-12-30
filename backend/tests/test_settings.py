@@ -24,6 +24,8 @@ def test_defaults_and_secret_key(client):
     assert s["sound"] == "retro" and client.put("/api/settings", json={"sound": "off"}).json()["sound"] == "off"
     assert s["user_name"] == "" and s["onboarded"] is False  # Vivi begrüßt beim ersten Start
     assert s["tour_version"] == 0 and client.put("/api/settings", json={"tour_version": 2}).json()["tour_version"] == 2  # „Neu in Vivi“ gesehen
+    assert s["hints_seen"] is None  # wer schon eingerichtet ist, bekommt keine Tipps
+    assert client.put("/api/settings", json={"hints_seen": ["suche"]}).json()["hints_seen"] == ["suche"]
 
     client.put("/api/settings", json={"openai_api_key": "geheim-123"})
     s = client.get("/api/settings").json()

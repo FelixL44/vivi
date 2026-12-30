@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 // Eigener Dialog statt window.prompt/confirm: die funktionieren im App-Fenster (WebKit) nicht zuverlässig
 type Ask = {
@@ -65,6 +65,39 @@ function DialogView({ title, message, input, options, confirm = 'OK', danger, on
           </button>
         </div>
       </form>
+    </dialog>
+  )
+}
+
+/** Fokus auf das innerste `data-autofocus`; `autoFocus` von React greift, bevor der Dialog offen ist. */
+function show(dialog: HTMLDialogElement) {
+  dialog.showModal()
+  ;[...dialog.querySelectorAll<HTMLElement>('[data-autofocus]')].at(-1)?.focus()
+}
+
+/** Fenster über allem: nativer Dialog, also bleibt der Fokus darin und kehrt beim Schließen zurück. Ohne `onClose` schließt Esc nicht. */
+export function Modal({ label, onClose, className = '', children }: { label: string; onClose?: () => void; className?: string; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const dialog = ref.current!
+    show(dialog)
+    return () => dialog.close()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      aria-label={label}
+      className={`m-auto text-gray-900 backdrop:bg-black/40 ${className}`}
+      onCancel={(e) => {
+        if (e.target !== e.currentTarget) return // eine Dateiauswahl darin wurde abgebrochen
+        e.preventDefault()
+        onClose?.()
+      }}
+      onClose={(e) => {
+        if (!onClose && !e.currentTarget.open) show(e.currentTarget) // Chromium schließt beim zweiten Esc trotzdem
+      }}
+    >
+      {children}
     </dialog>
   )
 }

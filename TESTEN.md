@@ -11,6 +11,7 @@ Notiere dir zuerst: **Rechner** (z. B. MacBook Air M2, 16 GB / Windows-Laptop mi
 - [ ] Öffnet sich Vivi danach von selbst? Fragt sie nach deinem Namen?
 - [ ] Führt er dich verständlich durch Ollama und das Laden der Modelle? Merkt er von selbst, wenn Ollama läuft?
 - [ ] Rundgang: Zeigt er bei jedem Schritt auf die richtige Stelle? Ist irgendwo etwas verdeckt oder unklar?
+- [ ] Helfen dir die Tipps, die danach beim ersten Öffnen einer Ansicht erscheinen?
 - [ ] Wie lange hat die ganze Einrichtung gedauert?
 - [ ] Mac: Startet **Vivi.** später per Doppelklick in einem eigenen Fenster? Erscheint das Symbol im Dock?
 - [ ] Windows: Öffnet **start.bat** den Browser mit Vivi?

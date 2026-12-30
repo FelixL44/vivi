@@ -1,6 +1,8 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { api, send, type Settings, type SetupStatus } from './api'
 import type { LearnTab, View } from './App'
+import { Modal } from './Dialog'
+import { Icon } from './Icon'
 import type { SettingsSection } from './Settings'
 
 export type Stage = 'hello' | 'consent' | 'updates' | 'speed' | 'setup' | 'tour' | 'news'
@@ -34,7 +36,9 @@ export function Onboarding({ stage: first, settings, onSaved, go, onClose }: Pro
   const [stage, setStage] = useState(first)
 
   async function finish() {
-    if (!settings.onboarded || settings.tour_version < TOUR_VERSION) onSaved(await send<Settings>('PUT', '/settings', { onboarded: true, tour_version: TOUR_VERSION }))
+    // „Neu in Vivi“ hat seine Schritte gerade gezeigt; nach dem Rundgang kommen die übrigen als Tipps beim ersten Öffnen
+    const tips = stage === 'news' ? {} : { hints_seen: [] }
+    onSaved(await send<Settings>('PUT', '/settings', { onboarded: true, tour_version: TOUR_VERSION, ...tips }))
     go('files')
     onClose()
   }
@@ -50,14 +54,33 @@ export function Onboarding({ stage: first, settings, onSaved, go, onClose }: Pro
   if (stage === 'speed') return <AskSpeed onSaved={onSaved} next={() => setStage('setup')} />
   if (stage === 'setup') return <Setup name={settings.user_name} next={() => setStage('tour')} skip={finish} />
   // tour_version 0 = vor dieser Zählung eingerichtet, kannte also Rundgang 1
-  if (stage === 'news') return <Tour title="Neu in Vivi" steps={[...STEPS.filter((s) => (s.since ?? 1) > Math.max(settings.tour_version, 1)), ...(settings.telemetry && settings.tour_version < 3 ? [NEWS_STATS] : []), NEWS_END]} name={settings.user_name} go={go} done={finish} />
+  if (stage === 'news') return <Tour title="Neu in Vivi" steps={[...HINTS.filter((s) => (s.since ?? 1) > Math.max(settings.tour_version, 1)), ...(settings.telemetry && settings.tour_version < 3 ? [NEWS_STATS] : []), NEWS_END]} name={settings.user_name} go={go} done={finish} />
   return <Tour title="Vivi" steps={STEPS} name={settings.user_name} go={go} done={finish} />
 }
 
-function Modal({ label, children }: { label: string; children: ReactNode }) {
+/** Karte der Einrichtung: Vivi steht auf der Oberkante, die Knopfzeile bleibt auch im kleinsten Fenster sichtbar. */
+function Card({ label, mood, footer, wide, children }: { label: string; mood: Mood; footer?: ReactNode; wide?: boolean; children: ReactNode }) {
   return (
-    <div role="dialog" aria-modal="true" aria-label={label} className="fixed inset-0 z-50 flex items-center justify-center overflow-auto bg-black/40 p-4 pt-32">
-      <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-xl">{children}</div>
+    <Modal label={label} className={`w-full bg-transparent ${wide ? 'max-w-xl' : 'max-w-md'}`}>
+      <div className="flex max-h-[calc(100dvh-3rem)] flex-col">
+        <Vivi mood={mood} className="mx-auto h-16 shrink-0 tall:h-32" />
+        <div className="flex min-h-0 flex-col rounded-2xl bg-white shadow-xl">
+          <div tabIndex={-1} data-autofocus className="min-h-0 overflow-auto px-8 pt-5 pb-5 outline-none">{children}</div>
+          {footer && <div className="shrink-0 border-t border-gray-200 px-8 py-4">{footer}</div>}
+        </div>
+      </div>
+    </Modal>
+  )
+}
+const title = 'text-center text-3xl font-light tracking-[-0.04em]'
+
+/** Zustimmen oder nicht: zwei gleiche Knöpfe, Nein ist eine echte Wahl. */
+function YesNo({ choose }: { choose: (yes: boolean) => void }) {
+  const same = 'rounded-full border border-gray-900 px-4 py-2 font-medium hover:border-ink hover:bg-mint hover:text-ink'
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      <button className={same} onClick={() => choose(false)}>Lieber nicht</button>
+      <button className={same} onClick={() => choose(true)}>Ja, gern</button>
     </div>
   )
 }
@@ -66,29 +89,33 @@ function Hello({ settings, onSaved, next }: { settings: Settings; onSaved: (s: S
   const [name, setName] = useState(settings.user_name)
   const [error, setError] = useState<string | null>(null)
 
+  async function save() {
+    try {
+      onSaved(await send<Settings>('PUT', '/settings', { user_name: name.trim() }))
+      next()
+    } catch (err) {
+      setError((err as Error).message)
+    }
+  }
+
   return (
-    <Modal label="Begrüßung">
-      <Vivi mood="talk" className="mx-auto -mt-28 h-48" />
-      <h2 className="mt-3 text-center text-3xl font-light tracking-[-0.04em]">Hallo! Ich bin Vivi.</h2>
+    <Card label="Begrüßung" mood="talk" footer={<button form="hello" disabled={!name.trim()} className={`${primary} w-full`}>Weiter</button>}>
+      <h2 className={title}>Hallo! Ich bin Vivi.</h2>
       <p className="mt-3 text-center text-gray-700">
         Ich helfe dir, deine Unterlagen zu ordnen und mit ihnen zu lernen. Alles, was du mir gibst, bleibt auf deinem Laptop.
       </p>
       <form
-        className="mt-6 space-y-3"
-        onSubmit={async (e) => {
+        id="hello"
+        className="mt-5"
+        onSubmit={(e) => {
           e.preventDefault()
-          try {
-            onSaved(await send<Settings>('PUT', '/settings', { user_name: name.trim() }))
-            next()
-          } catch (err) {
-            setError((err as Error).message)
-          }
+          save()
         }}
       >
         <label className="block space-y-1">
           <span className="font-medium">Wie soll ich dich nennen?</span>
           <input
-            autoFocus
+            data-autofocus
             maxLength={40}
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -96,12 +123,9 @@ function Hello({ settings, onSaved, next }: { settings: Settings; onSaved: (s: S
             className="w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-2 focus:outline-blue-500"
           />
         </label>
-        {error && <p className="text-red-700">{error}</p>}
-        <button type="submit" disabled={!name.trim()} className={`${primary} w-full`}>
-          Weiter
-        </button>
+        {error && <p role="alert" className="mt-3 text-red-700">{error}</p>}
       </form>
-    </Modal>
+    </Card>
   )
 }
 
@@ -142,11 +166,9 @@ function Consent({ name, onSaved, next }: { name: string; onSaved: (s: Settings)
       setError((e as Error).message)
     }
   }
-  // Beide Knöpfe gleich gut sichtbar: Nein ist eine echte Wahl
   return (
-    <Modal label="Nutzungsstatistik">
-      <Vivi mood="idea" className="mx-auto -mt-28 h-48" />
-      <h2 className="mt-3 text-center text-3xl font-light tracking-[-0.04em]">Darf ich anonym mitzählen?</h2>
+    <Card label="Nutzungsstatistik" mood="idea" wide footer={<YesNo choose={choose} />}>
+      <h2 className={title}>Darf ich anonym mitzählen?</h2>
       <p className="mt-3 text-gray-700">
         {name ? `${name}, ich` : 'Ich'} möchte besser werden. Dafür würde ich einmal am Tag eine anonyme Statistik verschicken, an PostHog
         (Server in der EU). Deine Unterlagen verlassen deinen Laptop nie.
@@ -156,15 +178,7 @@ function Consent({ name, onSaved, next }: { name: string; onSaved: (s: Settings)
       </div>
       <p className="mt-4 text-sm text-gray-600">Unter Einstellungen → Datenschutz kannst du das jederzeit ändern und sehen, was gezählt wurde.</p>
       {error && <p className="mt-3 text-red-700">{error}</p>}
-      <div className="mt-6 grid grid-cols-2 gap-2">
-        <button className="rounded-md border border-gray-300 px-4 py-2 font-medium hover:bg-gray-100" onClick={() => choose(false)}>
-          Lieber nicht
-        </button>
-        <button className={primary} onClick={() => choose(true)}>
-          Ja, gern
-        </button>
-      </div>
-    </Modal>
+    </Card>
   )
 }
 
@@ -173,9 +187,8 @@ function AskSpeed({ onSaved, next }: { onSaved: (s: Settings) => void; next: () 
   const choose = (fast_mode: boolean) => send<Settings>('PUT', '/settings', { fast_mode }).then(onSaved).finally(next)
   const option = 'rounded-lg border border-gray-300 p-4 text-left hover:border-blue-600 hover:bg-blue-50'
   return (
-    <Modal label="Gründlich oder schnell">
-      <Vivi mood="idea" className="mx-auto -mt-28 h-48" />
-      <h2 className="mt-3 text-center text-3xl font-light tracking-[-0.04em]">Gründlich oder schnell?</h2>
+    <Card label="Gründlich oder schnell" mood="idea">
+      <h2 className={title}>Gründlich oder schnell?</h2>
       <div className="mt-5 grid gap-2">
         <button className={option} onClick={() => choose(false)}>
           <span className="block font-medium">Gründlich</span>
@@ -187,11 +200,11 @@ function AskSpeed({ onSaved, next }: { onSaved: (s: Settings) => void; next: () 
         </button>
       </div>
       <p className="mt-4 text-sm text-gray-600">Änderbar unter Einstellungen → Modelle.</p>
-    </Modal>
+    </Card>
   )
 }
 
-/** Nur in der Mac-App: Updates gibt es nur, wenn sie zustimmt (wie bei der Statistik, beide Knöpfe gleich sichtbar). */
+/** Nur in der Mac-App: Updates gibt es nur, wenn sie zustimmt (wie bei der Statistik). */
 function AskUpdates({ onSaved, next }: { onSaved: (s: Settings) => void; next: () => void }) {
   const [error, setError] = useState<string | null>(null)
   async function choose(auto_updates: boolean) {
@@ -203,9 +216,8 @@ function AskUpdates({ onSaved, next }: { onSaved: (s: Settings) => void; next: (
     }
   }
   return (
-    <Modal label="Updates">
-      <Vivi mood="idea" className="mx-auto -mt-28 h-48" />
-      <h2 className="mt-3 text-center text-3xl font-light tracking-[-0.04em]">Soll ich nach Updates schauen?</h2>
+    <Card label="Updates" mood="idea" footer={<YesNo choose={choose} />}>
+      <h2 className={title}>Soll ich nach Updates schauen?</h2>
       <p className="mt-3 text-gray-700">
         Wenn es eine neue Version von mir gibt, sage ich dir Bescheid, und du entscheidest, wann ich mich aktualisiere. Dafür frage ich
         höchstens einmal am Tag bei felixlick.me nach der neuesten Versionsnummer. Dabei geht nichts von dir mit, keine Unterlagen und
@@ -213,15 +225,7 @@ function AskUpdates({ onSaved, next }: { onSaved: (s: Settings) => void; next: (
       </p>
       <p className="mt-4 text-sm text-gray-600">Unter Einstellungen → Updates kannst du das jederzeit ändern.</p>
       {error && <p className="mt-3 text-red-700">{error}</p>}
-      <div className="mt-6 grid grid-cols-2 gap-2">
-        <button className="rounded-md border border-gray-300 px-4 py-2 font-medium hover:bg-gray-100" onClick={() => choose(false)}>
-          Lieber nicht
-        </button>
-        <button className={primary} onClick={() => choose(true)}>
-          Ja, gern
-        </button>
-      </div>
-    </Modal>
+    </Card>
   )
 }
 
@@ -249,27 +253,48 @@ function Setup({ name, next, skip }: { name: string; next: () => void; skip: () 
 
   if (!setup)
     return (
-      <Modal label="Einrichtung">
-        <Vivi mood="idea" className="mx-auto -mt-28 h-48" />
-        <p className="mt-4 text-center text-gray-700">{error ?? 'Ich schaue kurz nach, ob alles bereit ist …'}</p>
-      </Modal>
+      <Card label="Einrichtung" mood="idea">
+        <p role="status" className="text-center text-gray-700">{error ?? 'Ich schaue kurz nach, ob alles bereit ist …'}</p>
+      </Card>
     )
 
   const missing = setup.models.filter((m) => !m.installed)
   const ready = setup.ollama && missing.length === 0
   const { pull: loading } = setup
   const say = ready
-    ? `Alles bereit, ${name}! Soll ich dir kurz zeigen, was ich alles kann?`
+    ? `Soll ich dir kurz zeigen, wo du was findest, ${name}?`
     : !setup.ollama
       ? `Schön, dich kennenzulernen, ${name}! Damit ich denken kann, brauche ich das Programm Ollama. Lade es herunter, installiere es und öffne es einmal. Dann erscheint oben in der Menüleiste ein kleines Lama (unter Windows unten rechts). Ich merke von selbst, wenn es läuft.`
       : loading.running
         ? 'Ich lade gerade meine Modelle. Das dauert je nach Internet 10 bis 30 Minuten. Du musst nicht warten: Klick ruhig auf „Weiter“, ich lade im Hintergrund weiter.'
         : 'Super, Ollama läuft! Jetzt brauche ich noch meine Modelle. Die lade ich einmal aus dem Internet, danach arbeite ich ganz ohne.'
 
+  const footer = (
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      <button className={`${quiet} mr-auto`} onClick={skip}>
+        {ready ? 'Nein danke' : 'Später'}
+      </button>
+      {!setup.ollama && (
+        <a href="https://ollama.com/download" target="_blank" rel="noreferrer" className={primary}>
+          Ollama herunterladen
+        </a>
+      )}
+      {setup.ollama && missing.length > 0 && !loading.running && (
+        <button className={primary} onClick={pull}>
+          {loading.error ? 'Noch einmal versuchen' : 'Modelle laden'}
+        </button>
+      )}
+      {(ready || loading.running) && (
+        <button data-autofocus className={primary} onClick={next}>
+          {ready ? 'Rundgang starten' : 'Weiter'}
+        </button>
+      )}
+    </div>
+  )
+
   return (
-    <Modal label="Einrichtung">
-      <Vivi mood={ready ? 'happy' : setup.ollama ? 'think' : 'surprised'} className="mx-auto -mt-28 h-48" />
-      <h2 className="mt-3 text-center text-3xl font-light tracking-[-0.04em]">{ready ? 'Alles bereit!' : 'Kurz einrichten'}</h2>
+    <Card label="Einrichtung" mood={ready ? 'happy' : setup.ollama ? 'think' : 'surprised'} footer={footer}>
+      <h2 className={title}>{ready ? 'Alles bereit!' : 'Kurz einrichten'}</h2>
       <p className="mt-3 text-gray-700">{say}</p>
 
       <ul className="mt-5 space-y-3">
@@ -293,36 +318,15 @@ function Setup({ name, next, skip }: { name: string; next: () => void; skip: () 
           {loading.error || error}
         </p>
       )}
-
-      <div className="mt-6 flex flex-wrap items-center justify-end gap-2">
-        <button className={`${quiet} mr-auto`} onClick={skip}>
-          {ready ? 'Nein danke' : 'Später'}
-        </button>
-        {!setup.ollama && (
-          <a href="https://ollama.com/download" target="_blank" rel="noreferrer" className={primary}>
-            Ollama herunterladen
-          </a>
-        )}
-        {setup.ollama && missing.length > 0 && !loading.running && (
-          <button className={primary} onClick={pull}>
-            {loading.error ? 'Noch einmal versuchen' : 'Modelle laden'}
-          </button>
-        )}
-        {(ready || loading.running) && (
-          <button autoFocus className={primary} onClick={next}>
-            {ready ? 'Rundgang starten' : 'Weiter'}
-          </button>
-        )}
-      </div>
-    </Modal>
+    </Card>
   )
 }
 
 function Check({ ok, busy, label, hint, progress }: { ok: boolean; busy?: boolean; label: string; hint?: string; progress?: number }) {
   return (
     <li className="flex items-start gap-3">
-      <span aria-hidden className={`mt-0.5 w-5 text-center font-bold ${ok ? 'text-green-700' : 'text-gray-400'}`}>
-        {ok ? '✓' : busy ? '↓' : '○'}
+      <span aria-hidden className={`grid h-6 w-5 shrink-0 place-items-center ${ok ? 'text-green-700' : 'text-gray-500'}`}>
+        {ok ? <Icon name="check" /> : <span className={`size-2.5 border border-current ${busy ? 'animate-pulse bg-blue-600' : ''}`} />}
       </span>
       <div className="min-w-0 flex-1">
         <p>
@@ -340,23 +344,16 @@ function Check({ ok, busy, label, hint, progress }: { ok: boolean; busy?: boolea
   )
 }
 
-type Step = { view: View; tab?: LearnTab; section?: SettingsSection; target?: string; mood: Mood; since?: number; text: (name: string) => string }
+type Step = { view: View; tab?: LearnTab; section?: SettingsSection; target?: string; mood: Mood; text: (name: string) => string }
 
-// target = data-tour-Attribut des Elements, das hervorgehoben wird
+// target = data-tour-Attribut des Elements, das hervorgehoben wird. Höchstens fünf Schritte: Alles Weitere gehört nach HINTS.
 const STEPS: Step[] = [
   {
     view: 'files',
     target: 'modules',
     mood: 'idea',
     text: () =>
-      'Das hier sind deine Module, also deine Fächer. Mit „+ Neues Modul“ legst du eins an. Noch schneller: Zieh einen ganzen Ordner aus dem Finder auf diese Liste, dann wird er zum Modul.',
-  },
-  {
-    view: 'files',
-    target: 'nav-files',
-    mood: 'talk',
-    text: () =>
-      'Unter „Dateien“ ordnest du alles in Ordner wie Vorlesungsfolien, Paper und Notizen. Zieh Dateien einfach hinein, auch Vorlesungsaufnahmen: die schreibe ich ab. Ich lese alles im Hintergrund, unten links siehst du, wie weit ich bin.',
+      'Das hier sind deine Module, also deine Fächer. Mit „+ Neues Modul“ legst du eins an. Noch schneller: Zieh einen ganzen Ordner auf diese Liste, dann wird er zum Modul.',
   },
   {
     view: 'chat',
@@ -366,14 +363,50 @@ const STEPS: Step[] = [
       'Im Chat beantworte ich deine Fragen, und zwar nur aus deinen Unterlagen. Die kleinen Zahlen hinter meinen Sätzen sind die Belege: Ein Klick öffnet die Datei genau an der Stelle.',
   },
   {
+    view: 'learn',
+    tab: 'cards',
+    target: 'nav-learn',
+    mood: 'nod',
+    text: () =>
+      'Unter „Lernen“ findest du Karteikarten, Fragen zu deinen Unterlagen und ein Glossar. Karten und Begriffe suche ich dir auf Wunsch aus einer Datei heraus. Was du noch nicht so gut kannst, kommt zuerst dran.',
+  },
+  {
+    view: 'settings',
+    section: 'allgemein',
+    target: 'nav-settings',
+    mood: 'talk',
+    text: () =>
+      'In den Einstellungen änderst du, wie ich aussehe, antworte und was ich mir merke. Dort kannst du auch Claude oder dein Uni-Moodle verbinden. Nötig ist das nicht: Ohne Verbindung bleibt alles auf deinem Laptop.',
+  },
+  {
+    view: 'files',
+    mood: 'happy',
+    text: (name) => `Das war's, ${name}! Leg jetzt dein erstes Modul an und zieh deine Unterlagen hinein. Ich freu mich drauf.`,
+  },
+]
+
+/** Tipps, die erst kommen, wenn sie die Funktion zum ersten Mal öffnet. Mit `since` stehen sie nach einem Update auch in „Neu in Vivi“.
+ *  Neue `id` auch in settings.HINTS eintragen. */
+const HINTS: (Step & { id: string; target: string; since?: number })[] = [
+  {
+    id: 'dateien',
+    view: 'files',
+    target: 'add-files',
+    mood: 'talk',
+    text: () =>
+      'Zieh Dateien einfach in einen der Ordner, auch Vorlesungsaufnahmen: Die schreibe ich ab. Ich lese alles im Hintergrund, unten links siehst du, wie weit ich bin.',
+  },
+  {
+    id: 'eingabe',
     view: 'chat',
     target: 'composer',
     mood: 'idea',
     since: 2,
     text: () =>
-      'Unten schreibst du deine Frage. Mit der Büroklammer hängst du eine Datei an, sie landet im passenden Ordner. Mit dem Mikrofon sprichst du die Frage ein, ich schreibe sie hier auf deinem Laptop ab. Dauert dir eine Antwort zu lange, schalte „Schnell“ ein. Magst du es knapper, schalte „Kurz“ ein.',
+      'Mit der Büroklammer hängst du eine Datei an, mit dem Mikrofon sprichst du deine Frage ein. Dauert dir eine Antwort zu lange, schalte „Schnell“ ein. Magst du es knapper, schalte „Kurz“ ein.',
   },
   {
+    id: 'modell',
     view: 'chat',
     target: 'model-picker',
     mood: 'talk',
@@ -382,35 +415,14 @@ const STEPS: Step[] = [
       'Hier wählst du, wer antwortet. Standard bin ich, mit einem Sprachmodell auf deinem Laptop. Hast du Claude, Gemini oder ChatGPT verbunden, kannst du sie hier wählen. Sie sehen nur Ausschnitte aus Ordnern, die du für sie freigegeben hast.',
   },
   {
-    view: 'chat',
+    id: 'suche',
+    view: 'search',
     target: 'search',
     mood: 'idea',
-    text: () => 'Suchst du eine bestimmte Stelle? Tipp hier ein Wort ein. Ich finde es in allen Modulen, auch wenn es anders formuliert ist.',
+    text: () => 'Ich suche in allen Modulen und finde eine Stelle auch, wenn sie anders formuliert ist. Ein Klick öffnet die Datei genau dort.',
   },
   {
-    view: 'learn',
-    tab: 'cards',
-    target: 'tab-cards',
-    mood: 'idea',
-    text: () =>
-      'Unter „Lernen“ wartet dein Karteikasten. Ich schlage dir Karten aus einer Datei vor, du kannst aber auch eigene schreiben oder Antworten aus dem Chat speichern. Was du noch nicht so gut kannst, kommt immer zuerst dran.',
-  },
-  {
-    view: 'learn',
-    tab: 'cards',
-    target: 'tab-quiz',
-    mood: 'nod',
-    text: () =>
-      'Bei „Frag mich ab“ stelle ich dir Fragen zu deinen Unterlagen. Du wählst eine von vier Antworten oder antwortest in eigenen Worten, und ich sage dir, ob es stimmt.',
-  },
-  {
-    view: 'learn',
-    tab: 'cards',
-    target: 'tab-glossary',
-    mood: 'idea',
-    text: () => 'Im Glossar sammle ich die wichtigsten Fachbegriffe mit kurzer Erklärung und Quelle. Praktisch vor der Klausur.',
-  },
-  {
+    id: 'erinnerungen',
     view: 'settings',
     section: 'erinnerungen',
     target: 'settings-erinnerungen',
@@ -420,15 +432,17 @@ const STEPS: Step[] = [
       'Ich merke mir, was du mir über dich erzählst, zum Beispiel wann deine Prüfung ist oder dass du Eselsbrücken magst. Sagst du „Merk dir …“, speichere ich es sofort. Hier siehst du alles, was ich mir gemerkt habe, und kannst es ändern oder löschen.',
   },
   {
+    id: 'verbindungen',
     view: 'settings',
     section: 'verbindungen',
     target: 'settings-verbindungen',
     mood: 'idea',
     since: 2,
     text: () =>
-      'Unter „Verbindungen“ kannst du mehr anschließen, wenn du magst: Claude, Gemini oder ChatGPT mit deinem eigenen Abo, Exa für die Internetsuche, Groq zum schnellen Abschreiben eigener Aufnahmen und dein Uni-Moodle. Jede Kachel führt dich Schritt für Schritt. Nötig ist nichts davon: Ohne Verbindung bleibt alles auf deinem Laptop.',
+      'Hier kannst du mehr anschließen, wenn du magst: Claude, Gemini oder ChatGPT mit deinem eigenen Abo, Exa für die Internetsuche, Groq zum schnellen Abschreiben eigener Aufnahmen und dein Uni-Moodle. Jede Kachel führt dich Schritt für Schritt.',
   },
   {
+    id: 'antworten',
     view: 'settings',
     section: 'allgemein',
     target: 'answer-style',
@@ -436,19 +450,6 @@ const STEPS: Step[] = [
     since: 3,
     text: () =>
       'Hier kannst du mir sagen, wie ich im Chat antworten soll, zum Beispiel „immer mit einer Eselsbrücke“. Willst du es nur kürzer, reicht im Chat der Schalter „Kurz“ unter dem Textfeld.',
-  },
-  {
-    view: 'settings',
-    section: 'allgemein',
-    target: 'nav-settings',
-    mood: 'talk',
-    text: () =>
-      'Unter dem Zahnrad findest du auch alles andere: hell oder dunkel, deinen Namen und welches Sprachmodell ich benutze. Dort kannst du diesen Rundgang noch einmal starten.',
-  },
-  {
-    view: 'files',
-    mood: 'happy',
-    text: (name) => `Das war's, ${name}! Leg jetzt dein erstes Modul an und zieh deine Unterlagen hinein. Ich freu mich drauf.`,
   },
 ]
 
@@ -471,79 +472,122 @@ const NEWS_END: Step = {
 
 function Tour({ title, steps, name, go, done }: { title: string; steps: Step[]; name: string; go: Props['go']; done: () => void }) {
   const [index, setIndex] = useState(0)
-  const [rect, setRect] = useState<DOMRect | null>(null)
   const step = steps[index]
   const last = index === steps.length - 1
+  useEffect(() => go(step.view, step.tab, step.section), [index]) // go ändert sich bei jedem Rendern von App, gemeint ist nur der Schritt
 
+  return (
+    <Modal label="Rundgang mit Vivi" onClose={done} className="h-full max-h-none w-full max-w-none bg-transparent backdrop:bg-transparent">
+      <Spot key={index} step={step} title={title} count={`${index + 1} von ${steps.length}`} name={name} dim>
+        {!last && (
+          <button className={`${quiet} mr-auto text-sm`} onClick={done}>
+            Beenden
+          </button>
+        )}
+        {index > 0 && !last && (
+          <button className={quiet} onClick={() => setIndex((i) => i - 1)}>
+            Zurück
+          </button>
+        )}
+        <button data-autofocus autoFocus className={primary} onClick={() => (last ? done() : setIndex((i) => i + 1))}>
+          {last ? "Los geht's" : 'Weiter'}
+        </button>
+      </Spot>
+    </Modal>
+  )
+}
+
+/** Tipp beim ersten Öffnen einer Funktion: einer je Besuch, nichts wird gesperrt. Gesehen ist er mit „Verstanden“ oder beim Weitergehen. */
+export function Hint({ view, section, settings, onSaved }: { view: View; section: SettingsSection; settings: Settings; onSaved: (s: Settings) => void }) {
+  const [hint] = useState(() => settings.hints_seen && HINTS.find((h) => h.view === view && (!h.section || h.section === section) && !settings.hints_seen!.includes(h.id)))
+  const [open, setOpen] = useState(true)
+  const seen = useRef(false)
+  function done() {
+    setOpen(false)
+    if (!hint || seen.current) return
+    seen.current = true
+    send<Settings>('PUT', '/settings', { hints_seen: [...settings.hints_seen!, hint.id] }).then(onSaved, () => {})
+  }
+  const leave = useRef(done)
   useEffect(() => {
-    go(step.view, step.tab, step.section)
-    const measure = () => setRect(step.target ? (document.querySelector(`[data-tour="${step.target}"]`)?.getBoundingClientRect() ?? null) : null)
+    leave.current = done
+  })
+  useEffect(() => {
+    const opened = Date.now()
+    return () => {
+      if (Date.now() - opened > 1500) leave.current() // nur durchgeklickt: beim nächsten Mal wieder
+    }
+  }, [])
+  if (!hint || !open) return null
+  return (
+    <div role="status" className="pointer-events-none fixed inset-0 z-20">
+      <Spot step={hint} title="Tipp" name={settings.user_name}>
+        <button className={primary} onClick={done}>Verstanden</button>
+      </Spot>
+    </div>
+  )
+}
+
+/** Rahmen um das Ziel und daneben Vivis Karte. */
+function Spot({ step, title, count, name, dim = false, children }: { step: Step; title: string; count?: string; name: string; dim?: boolean; children: ReactNode }) {
+  const [rect, setRect] = useState<DOMRect | null>(null)
+  const [style, setStyle] = useState<CSSProperties>({ visibility: 'hidden' })
+  const card = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const measure = () => {
+      const target = step.target ? document.querySelector(`[data-tour="${step.target}"]`) : null
+      target?.scrollIntoView({ block: 'nearest' })
+      const found = target?.getBoundingClientRect() ?? null
+      setRect(found)
+      setStyle(place(found, card.current!.offsetWidth, card.current!.offsetHeight))
+    }
     const timer = setTimeout(measure, 50) // erst messen, wenn die neue Ansicht steht
+    const again = setTimeout(measure, 600) // … und noch einmal, wenn sie geladen hat
     window.addEventListener('resize', measure)
     return () => {
       clearTimeout(timer)
+      clearTimeout(again)
       window.removeEventListener('resize', measure)
     }
-  }, [index]) // go ändert sich bei jedem Rendern von App, gemeint ist nur der Schritt
+  }, [step.target])
+  if (!dim && !rect && style.visibility !== 'hidden') return null // Tipp ohne sein Ziel sagt nichts
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && done()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [done])
-
+  const shade = '0 0 0 9999px rgb(0 0 0 / 0.45)'
   return (
-    <div role="dialog" aria-modal="true" aria-label="Rundgang mit Vivi" className="fixed inset-0 z-50">
+    <>
       {rect ? (
-        <div
-          className="pointer-events-none absolute rounded-lg ring-4 ring-[#00F5D4] transition-all"
-          style={{ left: rect.left - 6, top: rect.top - 6, width: rect.width + 12, height: rect.height + 12, boxShadow: '0 0 0 9999px rgb(0 0 0 / 0.45)' }}
-        />
-      ) : (
-        <div className="absolute inset-0 bg-black/45" />
-      )}
-      <div className="absolute w-[22rem] max-w-[calc(100vw-2rem)] rounded-2xl bg-white p-5 shadow-xl transition-all" style={place(rect)}>
+        <div className="pointer-events-none absolute rounded-lg" style={{
+          left: rect.left - 6, top: rect.top - 6, width: rect.width + 12, height: rect.height + 12,
+          boxShadow: ['0 0 0 4px var(--color-mint)', dim && shade].filter(Boolean).join(', '),
+        }} />
+      ) : dim && <div className="absolute inset-0 bg-black/45" />}
+      <div ref={card} className="pointer-events-auto absolute w-[22rem] max-w-[calc(100vw-2rem)] rounded-2xl border border-gray-300 bg-white p-5 shadow-xl" style={style}>
         <div className="flex items-center gap-3">
           <Vivi mood={step.mood} className="h-16 shrink-0" />
           <div>
             <p className="font-semibold">{title}</p>
-            <p className="text-sm text-gray-500">
-              {index + 1} von {steps.length}
-            </p>
+            {count && <p className="text-sm text-gray-600">{count}</p>}
           </div>
         </div>
         <p className="mt-3 text-gray-700" aria-live="polite">
           {step.text(name)}
         </p>
-        <div className="mt-4 flex items-center justify-end gap-2">
-          {!last && (
-            <button className={`${quiet} mr-auto text-sm`} onClick={done}>
-              Beenden
-            </button>
-          )}
-          {index > 0 && !last && (
-            <button className={quiet} onClick={() => setIndex((i) => i - 1)}>
-              Zurück
-            </button>
-          )}
-          <button autoFocus className={primary} onClick={() => (last ? done() : setIndex((i) => i + 1))}>
-            {last ? "Los geht's" : 'Weiter'}
-          </button>
-        </div>
+        <div className="mt-4 flex items-center justify-end gap-2">{children}</div>
       </div>
-    </div>
+    </>
   )
 }
 
-const CARD = { width: 352, height: 340 } // ungefähr (längster Schritt); reicht, um die Karte im Fenster und neben dem Ziel zu halten
-
-/** Rechts neben schmalen Zielen (Seitenleiste), sonst darunter oder darüber; ohne Ziel in der Mitte. */
-function place(rect: DOMRect | null): CSSProperties {
-  if (!rect) return { left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }
-  const x = (left: number) => Math.min(Math.max(16, left), innerWidth - CARD.width - 16)
-  const y = (top: number) => Math.min(Math.max(16, top), innerHeight - CARD.height - 16)
-  if (rect.right + 24 + CARD.width < innerWidth && rect.width < innerWidth / 3) return { left: rect.right + 24, top: y(rect.top) }
-  if (rect.bottom + 16 + CARD.height < innerHeight) return { left: x(rect.left), top: rect.bottom + 16 }
-  const above = rect.top - CARD.height - 16
-  return { left: x(rect.left), top: y(above >= 16 ? above : rect.bottom + 16) } // passt beides nicht: unten verdeckt weniger als oben
+/** Neben das Ziel, wo Platz ist: rechts, links, darunter, darüber. Reicht er nirgends, dorthin, wo am wenigsten verdeckt wird. */
+function place(rect: DOMRect | null, width: number, height: number): CSSProperties {
+  if (!rect) return { left: (innerWidth - width) / 2, top: (innerHeight - height) / 2 }
+  const gap = 20
+  const x = Math.min(Math.max(16, rect.left), innerWidth - width - 16)
+  const y = Math.min(Math.max(16, rect.top), innerHeight - height - 16)
+  if (rect.right + gap + width <= innerWidth - 16) return { left: rect.right + gap, top: y }
+  if (rect.left - gap - width >= 16) return { left: rect.left - gap - width, top: y }
+  const below = innerHeight - rect.bottom
+  if (below >= height + gap + 16) return { left: x, top: rect.bottom + gap }
+  if (rect.top >= height + gap + 16) return { left: x, top: rect.top - gap - height }
+  return { left: innerWidth - width - 16, top: below >= rect.top ? innerHeight - height - 16 : 16 }
 }

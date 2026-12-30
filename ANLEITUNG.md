@@ -29,7 +29,8 @@ Installiert wird nur in `~/Library/Application Support/Vivi`, deine Unterlagen l
 3. Es öffnet sich ein Fenster mit Text. Das ist normal: Vivi installiert dort ihre Programmteile (einige Minuten).
 4. Danach öffnet sich Vivi von selbst, begrüßt dich und richtet den Rest mit dir ein: Sie zeigt dir, wo du **Ollama**
    herunterlädst (das Programm, in dem das Sprachmodell läuft), merkt von selbst, wenn es läuft, und lädt dann ihre
-   Modelle (ca. 6 GB) mit Fortschrittsbalken. Zum Schluss zeigt sie dir in einem kurzen Rundgang alles, was sie kann.
+   Modelle (ca. 6 GB) mit Fortschrittsbalken. Zum Schluss zeigt sie dir in fünf
+   kurzen Schritten, wo du was findest. Alles Weitere erklärt sie, wenn du es zum ersten Mal öffnest.
 
 ## 2. Vivi starten
 
@@ -172,9 +173,9 @@ nach dem letzten vollständig gespeicherten Teil fort; der gerade laufende Teil 
 Ist die Quelldatei inzwischen anders eingelesen oder in ein anderes Modul verschoben worden, starte dort einen neuen Auftrag.
 Aufträge aus älteren App-Versionen konnten ihren Status noch nicht speichern; bereits erzeugte Karten und Begriffe bleiben erhalten.
 
-**Hell oder dunkel:** Unter **Einstellungen → Darstellung**. Normalerweise richtet sich Vivi nach deinem Mac.
+**Hell oder dunkel:** Unter **Einstellungen → Allgemein**. Normalerweise ist Vivi hell; sie kann sich auch nach deinem Mac richten.
 
-**Name ändern oder Rundgang wiederholen:** Unter **Einstellungen → Vivi**. Dort prüft Vivi auch noch einmal, ob Ollama
+**Name ändern oder Rundgang wiederholen:** Unter **Einstellungen → Allgemein**. Der Rundgang prüft auch noch einmal, ob Ollama
 und alle Modelle da sind, und lädt fehlende nach.
 
 Unterstützt werden PDF (auch eingescannt), PowerPoint, Word, Excel, Text, Markdown, HTML und Bilder (Fotos von Tafelbildern).

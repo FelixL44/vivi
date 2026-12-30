@@ -48,6 +48,9 @@
   --color-blue-950: #24133f;
 }
 
+/* Genug Höhe für die große Figur in der Einrichtung (kleinstes Fenster: 900 × 600) */
+@custom-variant tall (@media (min-height: 760px));
+
 /* Kleine Beschriftung in Mono-Großbuchstaben (Bereichsnamen, Abschnittstitel, Status) */
 @utility smallcaps {
   font-family: var(--font-mono);

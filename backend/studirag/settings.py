@@ -9,6 +9,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from typing import Literal
 
 import httpx
 from fastapi import APIRouter, Depends, Request
@@ -73,6 +74,7 @@ DEFAULTS = {
     "user_name": "",  # so spricht Vivi sie an
     "onboarded": False,  # Begrüßung, Einrichtung und Rundgang einmal durchlaufen
     "tour_version": 0,  # zuletzt gesehener Rundgang (Onboarding.tsx TOUR_VERSION); kleiner = „Neu in Vivi“ zeigt nur die neuen Schritte
+    "hints_seen": None,  # gesehene Tipps beim ersten Öffnen (Onboarding.tsx HINTS); None = Rundgang vor dem 30.12.2026, keine Tipps
     "sessions": 0,  # Anzahl App-Starts (nur intern, nicht über die API änderbar)
     "first_start": 0.0,  # Unix-Zeit des ersten Starts (intern)
     "feedback_last": 0.0,  # wann Vivi zuletzt nach Rückmeldung gefragt hat (intern, höchstens 1× pro Woche)
@@ -138,6 +140,7 @@ class SettingsIn(BaseModel):
     user_name: str | None = Field(default=None, max_length=40)
     onboarded: bool | None = None
     tour_version: int | None = Field(default=None, ge=0, le=100)
+    hints_seen: list[Literal["dateien", "eingabe", "modell", "suche", "erinnerungen", "verbindungen", "antworten"]] | None = None
     telemetry: bool | None = None
     auto_updates: bool | None = None
     memory: bool | None = None
