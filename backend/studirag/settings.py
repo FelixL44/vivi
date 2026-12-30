@@ -43,7 +43,7 @@ def label(model: str) -> str:
 def _missing(model: str, title: str) -> dict:
     """Hinweis für ein fehlendes Modell; Fachmodelle gibt es nicht zum Herunterladen."""
     if short(model).startswith("felix-"):
-        return {"title": f"{title} „{label(model)}“ fehlt", "help": "Fachmodelle werden auf diesem Rechner mit „ollama create“ "
+        return {"title": f"{title} „{label(model)}“ fehlt", "help": "Fachmodelle werden auf diesem Laptop mit „ollama create“ "
                 "angelegt (siehe training/). Bis dahin ein anderes Modell wählen, z. B. „Vivi“."}
     return {"title": f"{title} „{model}“ fehlt", "help": f"Vivi lädt es von selbst, sobald Ollama läuft (Fortschritt unten links). "
             f"Falls nicht: im Programm „Terminal“ eingeben und Enter drücken: ollama pull {model}"}
@@ -115,7 +115,7 @@ def remote_warning(s: dict) -> str | None:
         if s["provider"] == "openai":
             local_url(s["openai_url"])
     except ProviderError:
-        return "Die gespeicherte Modell-Adresse wurde blockiert. Vivi nutzt nur Server auf diesem Rechner. Bitte unter Einstellungen eine lokale Adresse eintragen."
+        return "Die gespeicherte Modell-Adresse wurde blockiert. Vivi nutzt nur Server auf diesem Laptop. Bitte unter Einstellungen eine lokale Adresse eintragen."
     return None
 
 
@@ -362,7 +362,7 @@ def report(request: Request, s: Store = Depends(store)):
     lines = [
         f"Vivi {info['version']} · {info['os']} {info['os_version']} · {info['arch']} · {info['ram_gb']} GB RAM",
         f"Modelle: Chat {cfg['chat_model']} · Lernen {cfg['cards_model']} · Suche {cfg['embed_model']} · Server {cfg['provider']}",
-        f"Schnellmodus: {'an' if cfg['fast_mode'] else 'aus'} · Dateien: {counts or 'keine'}",
+        f"Schnell: {'an' if cfg['fast_mode'] else 'aus'} · Dateien: {counts or 'keine'}",
         f"Hinweis der App: {request.app.state.indexer.problem or 'keiner'}",
         "",
     ]

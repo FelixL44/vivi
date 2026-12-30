@@ -543,7 +543,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
             <div className="mx-auto mt-12 max-w-md text-center text-gray-600">
               <Vivi mood="idle" className="mx-auto mb-3 h-32" />
               <p className="mb-2 text-lg">{name ? `Hallo ${name}! ` : ''}{web?.on ? 'Frag mich etwas, ich suche im Internet.' : 'Frag mich etwas zu deinen Unterlagen.'}</p>
-              <p>Zum Beispiel: „Was ist Objektpermanenz?“ Jede Antwort nennt die Stellen, auf die sie sich stützt. Ein Klick darauf öffnet {web?.on ? 'die Seite im Browser' : 'die Datei an dieser Stelle'}.</p>
+              <p>Zum Beispiel: „Was ist Objektpermanenz?“ Jede Antwort nennt ihre Quellen. Ein Klick darauf öffnet {web?.on ? 'die Seite im Browser' : 'die Datei an dieser Stelle'}.</p>
             </div>
           )}
           {messages.map((m, i) =>
@@ -668,19 +668,19 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
               )}
               {!isCloud && (
                 <button type="button" aria-pressed={fastMode} onClick={() => setFastMode(!fastMode)} className={chip(fastMode)}
-                  title="3 statt 5 Quellen und knappe Antworten: auf älteren Laptops spürbar schneller">
+                  title="3 statt 5 Stellen und knappe Antworten: auf älteren Laptops spürbar schneller">
                   <Icon name="bolt" scale={1} />Schnell
                 </button>
               )}
               <button type="button" aria-pressed={shortAnswers.on || fast} disabled={fast} onClick={() => shortAnswers.set(!shortAnswers.on)}
                 className={`${chip(shortAnswers.on || fast)} disabled:opacity-60`}
-                title={fast ? '„Schnell“ antwortet immer kurz' : 'Kernaussage und höchstens vier weitere Sätze, bei gleich vielen Quellen'}>
+                title={fast ? '„Schnell“ antwortet immer kurz' : 'Kernaussage und höchstens vier weitere Sätze, bei gleich vielen Stellen'}>
                 <Icon name="lines" scale={1} />Kurz
               </button>
               <div className="ml-auto flex items-center gap-1.5">
                 <ModelPicker models={chatModels} loading={!modelsReady} active={activeModel} disabled={busy} onPick={pickModel} />
                 <button type="button" onClick={toggleMic} disabled={mic === 'busy'} aria-pressed={mic === 'rec'}
-                  aria-label={mic === 'rec' ? 'Aufnahme beenden' : 'Frage einsprechen'} title="Frage einsprechen (wird auf diesem Rechner abgeschrieben)"
+                  aria-label={mic === 'rec' ? 'Aufnahme beenden' : 'Frage einsprechen'} title="Frage einsprechen (wird auf deinem Laptop abgeschrieben)"
                   className={`${iconButton} ${mic === 'rec' ? 'animate-pulse bg-red-50 text-red-800' : ''}`}>
                   <Icon name="mic" />
                 </button>

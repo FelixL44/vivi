@@ -346,7 +346,7 @@ export default function App() {
           >
             {(view === 'chat' || view === 'learn') && moduleButton(null, 'Alle Module')}
             {modules.map((m) => moduleButton(m.id, m.name))}
-            <p className="px-2 py-3 text-xs text-gray-500">Tipp: Einen Ordner aus dem Finder hierher ziehen, dann wird er ein neues Modul. Einzelne Dateien landen im Eingang.</p>
+            <p className="px-2 py-3 text-xs text-gray-500">Tipp: Einen ganzen Ordner hierher ziehen, dann wird er ein neues Modul. Einzelne Dateien landen im Eingang.</p>
           </nav>
           <button onClick={newModule} className={`${button} mx-3 mt-2 text-sm font-medium`}>
             Neues Modul
@@ -457,7 +457,7 @@ export default function App() {
             ) : (
               <div className="mx-auto mt-24 max-w-md text-center text-gray-600">
                 <p className="mb-4 text-lg">Noch keine Module.</p>
-                <p>Ein Modul ist ein Fach, z. B. „Entwicklungspsychologie“. Du kannst auch einen ganzen Ordner aus dem Finder auf die Modulliste links ziehen.</p>
+                <p>Ein Modul ist ein Fach, z. B. „Entwicklungspsychologie“. Du kannst auch einen ganzen Ordner auf die Modulliste links ziehen.</p>
                 <button onClick={newModule} className={`${primary} mt-6`}>
                   Erstes Modul anlegen
                 </button>

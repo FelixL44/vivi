@@ -358,7 +358,7 @@ const STEPS: Step[] = [
     target: 'nav-chat',
     mood: 'talk',
     text: () =>
-      'Im Chat beantworte ich deine Fragen, und zwar nur aus deinen Unterlagen. Die kleinen Zahlen hinter meinen Sätzen sind die Belege: Ein Klick öffnet die Datei genau an der Stelle.',
+      'Im Chat beantworte ich deine Fragen, und zwar nur aus deinen Unterlagen. Die kleinen Zahlen hinter meinen Sätzen sind die Quellen: Ein Klick öffnet die Datei genau an der Stelle.',
   },
   {
     view: 'learn',

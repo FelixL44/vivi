@@ -43,7 +43,7 @@ Notiere dir zuerst: **Rechner** (z. B. MacBook Air M2, 16 GB / Windows-Laptop mi
 ## 3. Chat
 - [ ] Eine Frage zu deinen Dateien: Stimmt die Antwort? Öffnet ein Klick auf eine Quelle die richtige Seite?
 - [ ] Eine Frage, die nicht in den Dateien steht: Sagt Vivi, dass es nichts gefunden hat?
-- [ ] Wie lange bis zum ersten Wort? Mit und ohne **Schnellmodus**.
+- [ ] Wie lange bis zum ersten Wort? Mit und ohne **Schnell**.
 - [ ] Optional nur mit Testdateien: Während einer längeren Antwort Ollama beenden. Bleiben der empfangene Text und die Quellen mit einer verständlichen Abbruchwarnung erhalten, auch nach erneutem Öffnen des Chats? Ollama danach wieder starten.
 - [ ] Unter einer fertigen Antwort **Als Notiz speichern**: Modul und Namen wählen. Steht im Namensfeld „Chatnotiz …“ statt einer Modulnummer?
 - [ ] Öffnet sich die Notiz zum Bearbeiten? Sind Frage, Antwort, Formeln, Quellen mit Seiten/Folien und der Hinweis **KI-generiert** erhalten?

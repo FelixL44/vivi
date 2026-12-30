@@ -33,7 +33,7 @@ def test_unsafe_or_ambiguous_model_addresses_are_rejected_before_dns(url, monkey
     import socket
 
     monkeypatch.setattr(socket, "getaddrinfo", lambda *args, **kwargs: pytest.fail("Keine DNS-Auflösung zulässig."))
-    with pytest.raises(providers.ProviderError, match="nur Modell-Server auf diesem Rechner"):
+    with pytest.raises(providers.ProviderError, match="nur Modell-Server auf diesem Laptop"):
         providers.local_url(url)
 
 
@@ -169,5 +169,5 @@ def test_real_embedding_path_pauses_indexing_for_stored_remote_ollama(data_dir, 
         monkeypatch.setattr(providers.httpx, "post", lambda *args, **kwargs: pytest.fail("Dokumentinhalt darf nicht versendet werden."))
         assert app.state.indexer.drain() == 0
         assert client.get("/api/tree").json()["files"][0]["status"] == "pending"
-        assert "nur Modell-Server auf diesem Rechner" in client.get("/api/status").json()["problem"]
+        assert "nur Modell-Server auf diesem Laptop" in client.get("/api/status").json()["problem"]
         assert app.state.index.count() == 0

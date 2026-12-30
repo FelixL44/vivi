@@ -131,7 +131,7 @@ function AnswerStyle({ settings, onSaved }: { settings: Settings; onSaved: (s: S
         placeholder="Zum Beispiel: Erklär es einfach und gib mir am Ende eine Eselsbrücke." onChange={(e) => setText(e.target.value)} />
       <div className="flex flex-wrap items-center gap-3">
         <p id="answer-style-hint" className="min-w-40 flex-1 text-sm text-gray-500">
-          Gilt für alle Chats, auch mit Claude, Gemini und ChatGPT. Belege bleiben immer. {text.length} von 300 Zeichen
+          Gilt für alle Chats, auch mit Claude, Gemini und ChatGPT. Quellen bleiben immer. {text.length} von 300 Zeichen
         </p>
         <button className={button} disabled={!changed} onClick={save}>{changed ? 'Speichern' : 'Gespeichert'}</button>
       </div>
@@ -240,8 +240,8 @@ function Models({ settings, save, attempt, problem, onSaved, modules, reloadTree
       <Group>
         <Row label="Chat">{modelSelect('chat_model', 'Chat-Modell')}</Row>
         <Row label="Karteikarten, Glossar, Abfragen">{modelSelect('cards_model', 'Lernmodell')}</Row>
-        <Row label="Schnellmodus" hint="3 statt 5 Quellen, kürzere Antworten">
-          <Toggle label="Schnellmodus" on={settings.fast_mode} onChange={(fast_mode) => save({ fast_mode })} />
+        <Row label="Schnell" hint="3 statt 5 Stellen, kürzere Antworten">
+          <Toggle label="Schnell" on={settings.fast_mode} onChange={(fast_mode) => save({ fast_mode })} />
         </Row>
         <Row label="Status">
           <span role="status" className={!problems ? 'text-gray-600' : problems.length ? 'text-amber-900' : 'text-green-700'}>
@@ -324,13 +324,12 @@ function Models({ settings, save, attempt, problem, onSaved, modules, reloadTree
 }
 
 /** Verbindungen wie Integrationsseiten: Raster nach Status, Details in einer Schublade (FEL-184). */
-type Tile = { id: string; mark: string; color: string; name: string; meta: string; cat: 'ki' | 'suche' | 'audio' | 'uni'; soon?: boolean }
+type Tile = { id: string; mark: string; color: string; name: string; meta: string; cat: 'ki' | 'suche' | 'audio' | 'uni' }
 const TILES: Tile[] = [
   { id: 'claude', mark: 'Cl', color: '#b35231', name: 'Claude', meta: 'Anthropic · USA', cat: 'ki' },
   { id: 'exa', mark: 'Ex', color: '#1f1f1f', name: 'Internetsuche', meta: 'Exa · USA', cat: 'suche' },
   { id: 'moodle', mark: 'Mo', color: '#b85500', name: 'Moodle', meta: 'Deine Uni', cat: 'uni' },
   { id: 'groq', mark: 'Gq', color: '#cf3a20', name: 'Groq', meta: 'Aufnahmen · USA', cat: 'audio' },
-  { id: 'mistral', mark: 'Mi', color: '#b85500', name: 'Mistral', meta: 'EU', cat: 'ki', soon: true },
   { id: 'chatgpt', mark: 'Gp', color: '#0b7d61', name: 'ChatGPT', meta: 'OpenAI · USA', cat: 'ki' },
   { id: 'gemini', mark: 'Ge', color: '#3767dc', name: 'Gemini', meta: 'Google · USA', cat: 'ki' },
 ]
@@ -340,10 +339,11 @@ function ConnectionsPage({ tree, reloadTree, settings, onSaved, toShares }: {
   tree: Tree; reloadTree: () => void; settings: Settings; onSaved: (s: Settings) => void; toShares: () => void
 }) {
   const [conns, setConns] = useState<Connections | null>(null)
+  const [failed, setFailed] = useState(false)
   const [open, setOpen] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [cat, setCat] = useState<(typeof CATS)[number][0]>('alle')
-  const load = () => api<Connections>('/connections').then(setConns).catch(() => {})
+  const load = () => api<Connections>('/connections').then(setConns).catch(() => setFailed(true))
   useEffect(() => {
     load()
   }, [settings.exa_api_key_set, settings.groq_api_key_set])
@@ -351,9 +351,8 @@ function ConnectionsPage({ tree, reloadTree, settings, onSaved, toShares }: {
   const connected = (id: string) => (id in CLI_STEPS ? !!conns?.[id as keyof typeof CLI_STEPS].logged_in : id === 'exa' ? settings.exa_api_key_set : id === 'groq' ? settings.groq_api_key_set : id === 'moodle' ? settings.moodle_connected : false)
   const shown = TILES.filter((t) => (cat === 'alle' || t.cat === cat) && `${t.name} ${t.meta}`.toLowerCase().includes(query.toLowerCase()))
   const groups: [string, Tile[]][] = [
-    ['Verbunden', shown.filter((t) => !t.soon && connected(t.id))],
-    ['Verfügbar', shown.filter((t) => !t.soon && !connected(t.id))],
-    ['Bald', shown.filter((t) => t.soon)],
+    ['Verbunden', shown.filter((t) => connected(t.id))],
+    ['Verfügbar', shown.filter((t) => !connected(t.id))],
   ]
   const tile = open ? TILES.find((t) => t.id === open)! : null
 
@@ -368,15 +367,15 @@ function ConnectionsPage({ tree, reloadTree, settings, onSaved, toShares }: {
           <h2 className="smallcaps mb-2 text-gray-500">{title}</h2>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3">
             {tiles.map((t) => (
-              <button key={t.id} disabled={t.soon} onClick={() => setOpen(t.id)}
-                className="flex flex-col gap-3 rounded-md bg-white p-3.5 text-left shadow-sm hover:ring-1 hover:ring-blue-600 disabled:cursor-default disabled:opacity-55 disabled:hover:ring-0">
+              <button key={t.id} onClick={() => setOpen(t.id)}
+                className="flex flex-col gap-3 rounded-md bg-white p-3.5 text-left shadow-sm hover:ring-1 hover:ring-blue-600">
                 <span className="flex items-center gap-2.5">
                   <Mark tile={t} />
                   <span><span className="block font-medium">{t.name}</span><span className="smallcaps text-gray-500">{t.meta}</span></span>
                 </span>
                 <span className={`smallcaps flex items-center gap-1.5 ${connected(t.id) ? 'text-green-700' : 'text-gray-500'}`}>
-                  <span className={`h-1.5 w-1.5 rounded-full ${t.soon ? 'border border-current' : 'bg-current'}`} />
-                  {t.soon ? 'Bald' : connected(t.id) ? 'Verbunden' : 'Verbinden'}
+                  <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                  {connected(t.id) ? 'Verbunden' : t.id in CLI_STEPS && !conns && !failed ? 'prüfe …' : 'Verbinden'}
                 </span>
               </button>
             ))}
@@ -579,6 +578,7 @@ function Shares({ tree, anbieter, attempt, ask, reloadTree }: {
 }) {
   const [prov, setProv] = useState(Object.keys(anbieter)[0])
   const [openIds, setOpenIds] = useState<number[]>([])
+  const providers = Object.keys(anbieter).filter((k) => k !== 'mistral') // noch nicht verbindbar
   const folders = tree.folders.filter((f) => f.id !== tree.inbox)
   const modules = folders.filter((f) => f.parent_id === null).sort((a, b) => a.name.localeCompare(b.name, 'de'))
   const shared = (f: Folder) => effectiveShare(folders, f).includes(prov)
@@ -626,7 +626,7 @@ function Shares({ tree, anbieter, attempt, ask, reloadTree }: {
   return (
     <>
       <div className="mb-4 flex items-center gap-4">
-        <Choice label="Anbieter" value={prov} options={Object.keys(anbieter).map((k) => [k, name(k)])} onChange={setProv} />
+        <Choice label="Anbieter" value={prov} options={providers.map((k) => [k, name(k)])} onChange={setProv} />
         <span className="text-gray-600">{seen ? `${name(prov)} sieht ${seen} von ${all} Ordnern` : `${name(prov)} sieht nichts`}</span>
       </div>
       <Group>
@@ -768,7 +768,7 @@ function Memories({ settings, save, attempt, modules, ask }: {
           <Toggle label="Erinnerungen benutzen" on={settings.memory} onChange={(memory) => save({ memory })} />
         </Row>
         {settings.memory && <>
-          <Row label="Selbst merken" hint="Liest dafür nur deine eigenen Nachrichten, immer auf diesem Rechner">
+          <Row label="Selbst merken" hint="Liest dafür nur deine eigenen Nachrichten, immer auf deinem Laptop">
             <Choice label="Selbst merken" value={settings.memory_auto} options={[['aus', 'Aus'], ['fragen', 'Erst fragen'], ['automatisch', 'Automatisch']]}
               onChange={(memory_auto) => save({ memory_auto })} />
           </Row>

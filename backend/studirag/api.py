@@ -69,7 +69,7 @@ def update_folder(folder_id: int, body: FolderPatch, request: Request, s: Store 
         s.set_freigabe(folder_id, body.freigabe)
     if "fach" in body.model_fields_set:
         if body.fach is not None and body.fach not in fach.available():
-            raise UserError("Dieses Fachpaket ist auf diesem Rechner nicht vorhanden.")
+            raise UserError("Dieses Fachpaket ist auf diesem Laptop nicht vorhanden.")
         s.set_fach(folder_id, body.fach)
         try:  # Gesetze als normale Dateien ins Modul; gleicher Inhalt schon da → bleibt die vorhandene Datei
             for law in fach.law_files(body.fach) if body.fach else []:

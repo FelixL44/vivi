@@ -141,7 +141,7 @@ export function Files({ tree, module, run, upload, openFile, chatWithFile, notif
         const confirmed = await ask({
           title: `Lernzusammenfassung aus „${file.name}“`,
           message: `Vivi verarbeitet die ganze Datei in ${parts} ${parts === 1 ? 'Teil' : 'Teilen'} im Hintergrund. `
-            + `Auf dem Intel-MacBook dauert ein Teil grob 2–3 Minuten, insgesamt also etwa ${duration(parts * 2)} bis ${duration(parts * 3)}; auf neueren Macs deutlich kürzer. `
+            + `Auf älteren Laptops dauert ein Teil grob 2–3 Minuten, insgesamt also etwa ${duration(parts * 2)} bis ${duration(parts * 3)}; auf neueren deutlich kürzer. `
             + 'Karteikarten- und Glossar-Aufträge warten so lange. Du kannst jederzeit abbrechen und später fortsetzen. '
             + 'Den Fortschritt und den Entwurf zum Prüfen findest du hier unter „Lernzusammenfassungen“.',
           confirm: 'Erstellen',
@@ -152,13 +152,13 @@ export function Files({ tree, module, run, upload, openFile, chatWithFile, notif
     async makeCards(file) {
       const count = await ask({
         title: `Karteikarten aus „${file.name}“`,
-        message: 'Vivi schlägt Karten vor, du prüfst sie danach im Bereich „Karten“ unter „Vorschläge“. Das läuft im Hintergrund.',
+        message: 'Vivi schlägt Karten vor, du prüfst sie danach unter Lernen → Karteikarten → Vorschläge. Das läuft im Hintergrund.',
         options: ['5', '10', '20'].map((n) => ({ value: n, label: `${n} Karten` })),
         confirm: 'Erstellen',
       })
       if (!count) return
       await run(() => send('POST', '/cards/generate', { file_id: file.id, count: Number(count) }))
-      notify(`Vivi erstellt Karteikarten aus „${file.name}“. Du findest sie gleich unter „Karten“ → „Vorschläge“.`)
+      notify(`Vivi erstellt Karteikarten aus „${file.name}“. Du findest sie gleich unter Lernen → Karteikarten → Vorschläge.`)
     },
     async newFolder(parent) {
       const name = await ask({ title: `Neuer Ordner in „${parent.name}“`, input: '', confirm: 'Anlegen' })
@@ -228,7 +228,7 @@ export function Files({ tree, module, run, upload, openFile, chatWithFile, notif
           <Menu label={`Aktionen für das Modul „${module.name}“`} className="h-9 w-9 bg-gray-900/5 hover:bg-mint hover:text-ink" items={[
             { label: 'Neuer Ordner', onClick: () => actions.newFolder(module) },
             { label: 'Ordner hochladen', onClick: () => folderInput.current?.click() },
-            { label: 'Neu einlesen', title: 'Änderungen übernehmen, die im Finder gemacht wurden', onClick: () => run(() => send('POST', '/rescan')) },
+            { label: 'Neu einlesen', title: 'Änderungen übernehmen, die du außerhalb von Vivi gemacht hast', onClick: () => run(() => send('POST', '/rescan')) },
             { label: 'Umbenennen', onClick: () => actions.rename('folder', module) },
             claudeItem(module, actions),
             { label: 'Modul löschen', danger: true, onClick: () => actions.remove('folder', module) },

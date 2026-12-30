@@ -37,7 +37,7 @@ CLOUD_MODELS = {
     "gemini/pro": ("google", "pro"), "gemini/flash": ("google", "flash"),  # Aliasse der Gemini-CLI: immer das aktuelle Modell
     "chatgpt/standard": ("openai", None),  # Standardmodell der Codex-CLI für ihr ChatGPT-Abo
 }
-CLOUD = ("Dieses Modell läuft in der Ollama-Cloud, nicht auf diesem Rechner: Ollama würde deine Unterlagen an ollama.com "
+CLOUD = ("Dieses Modell läuft in der Ollama-Cloud, nicht auf diesem Laptop: Ollama würde deine Unterlagen an ollama.com "
          "schicken. Vivi nutzt nur lokale Modelle. Bitte in den Einstellungen ein lokales Modell wählen.")
 
 
@@ -75,7 +75,7 @@ def local_url(url: str) -> str:
             return str(parsed.copy_with(host="127.0.0.1" if parsed.host == "localhost" else parsed.host)).rstrip("/")
     except (httpx.InvalidURL, ValueError, TypeError):
         pass
-    raise ProviderError("Vivi erlaubt nur Modell-Server auf diesem Rechner. Bitte eine lokale Adresse mit 127.0.0.1, localhost oder [::1] verwenden.")
+    raise ProviderError("Vivi erlaubt nur Modell-Server auf diesem Laptop. Bitte eine lokale Adresse mit 127.0.0.1, localhost oder [::1] verwenden.")
 
 
 def short(name: str) -> str:
@@ -352,7 +352,7 @@ class OpenAICompatible:
             ollama = None
         own = httpx.URL(self.url)
         if ollama is not None and own.port == ollama.port:  # beide sind per local_url Loopback: gleicher Port = Ollama (auch [::1] vs. 127.0.0.1)
-            raise ProviderError("Diese Adresse ist Ollama. Bitte bei „Wo läuft das Modell?“ die Option „Ollama auf diesem Rechner“ wählen: "
+            raise ProviderError("Diese Adresse ist Ollama. Bitte bei „Wo läuft das Modell?“ die Option „Ollama auf diesem Laptop“ wählen: "
                                 "nur dort kann Vivi Cloud-Modelle zuverlässig erkennen und ablehnen.")
         self.headers = {"Authorization": f"Bearer {settings['openai_api_key']}"} if settings["openai_api_key"] else {}
 
@@ -441,7 +441,7 @@ class OpenAICompatible:
         return _parse_json((choice.get("message") or {}).get("content"))
 
 
-CLI_MISSING = "Claude ist auf diesem Rechner nicht eingerichtet. Bitte Claude Code installieren und mit „claude“ im Terminal anmelden."
+CLI_MISSING = "Claude ist auf diesem Laptop nicht eingerichtet. Bitte Claude Code installieren und mit „claude“ im Terminal anmelden."
 CLI_LOGIN = "Claude ist nicht angemeldet. Bitte im Terminal „claude“ starten und anmelden."
 CLI_LIMIT = "Dein Claude-Kontingent ist gerade aufgebraucht. Bitte später noch einmal versuchen oder ein lokales Modell wählen."
 CLI_ONLY_CHAT = "Claude ist in Vivi nur für den Chat freigeschaltet. Karteikarten, Glossar und Abfragen laufen lokal."
@@ -466,7 +466,7 @@ class CliProvider:
 
     @property
     def missing(self) -> str:
-        return f"{self.label} ist auf diesem Rechner nicht eingerichtet. Bitte unter Einstellungen → Verbindungen einrichten."
+        return f"{self.label} ist auf diesem Laptop nicht eingerichtet. Bitte unter Einstellungen → Verbindungen einrichten."
 
     @property
     def login(self) -> str:

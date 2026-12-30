@@ -45,7 +45,7 @@ def test_invalid_values_are_rejected(client, bad):
 def test_remote_addresses_are_rejected_without_saving_other_settings(client, field, url):
     before = client.get("/api/settings").json()
     r = client.put("/api/settings", json={field: url, "theme": "dark"})
-    assert r.status_code == 400 and "nur Modell-Server auf diesem Rechner" in r.json()["detail"]
+    assert r.status_code == 400 and "nur Modell-Server auf diesem Laptop" in r.json()["detail"]
     assert client.get("/api/settings").json() == before
 
 

@@ -126,7 +126,7 @@ def test_openai_provider_cannot_reach_ollama_cloud_models(monkeypatch):
     from studirag import providers
     from studirag.settings import DEFAULTS
 
-    with pytest.raises(providers.ProviderError, match="Ollama auf diesem Rechner"):  # Ollamas /v1 nur über den Ollama-Provider
+    with pytest.raises(providers.ProviderError, match="Ollama auf diesem Laptop"):  # Ollamas /v1 nur über den Ollama-Provider
         providers.OpenAICompatible({**DEFAULTS, "provider": "openai", "openai_url": "http://localhost:11434/v1"})
     server = providers.OpenAICompatible({**DEFAULTS, "provider": "openai", "openai_url": "http://127.0.0.1:1234/v1"})
     listing = {"data": [{"id": "lokal"}, {"id": "gpt-oss:120b-CLOUD"}]}

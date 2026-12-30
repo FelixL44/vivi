@@ -66,7 +66,7 @@ export function Cards({ tabs, tree, name, moduleId, openSource, onRoundDone }: P
   }
 
   const modes: [Mode, string][] = [
-    ['learn', 'Lernen'],
+    ['learn', 'Üben'],
     ['all', `Alle Karten (${cards.length})`],
     ['drafts', `Vorschläge (${drafts.length})`],
   ]
@@ -88,7 +88,7 @@ export function Cards({ tabs, tree, name, moduleId, openSource, onRoundDone }: P
         {tabs}
         <Choice label="Karteikarten" value={mode} options={modes} onChange={setMode} />
       </div>
-      {moduleId === null && <p className="mb-4 text-sm text-gray-600">Für eine neue Karte links ein Modul wählen. Lernen und „Aus Datei erstellen“ gehen auch über alle Module.</p>}
+      {moduleId === null && <p className="mb-4 text-sm text-gray-600">Für eine neue Karte links ein Modul wählen. Üben und „Aus Datei erstellen“ gehen auch über alle Module.</p>}
 
       {running.map((j) => (
         <p key={j.id} role="status" className="mb-3 rounded-md bg-blue-50 px-4 py-2 text-blue-800">

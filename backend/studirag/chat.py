@@ -361,7 +361,7 @@ def _validate_model(s: Store, chat: dict, model: str) -> str | None:
         raise Conflict(CLOUD)
     if anbieter := cloud_anbieter(model):
         if anbieter not in CLOUD_PROVIDERS:
-            raise Conflict(f"{ANBIETER.get(anbieter, anbieter)} ist auf diesem Rechner nicht verfügbar.")
+            raise Conflict(f"{ANBIETER.get(anbieter, anbieter)} ist auf diesem Laptop nicht verfügbar.")
         if _chat_coverage(s, chat, anbieter) is None:
             raise Conflict(
                 f"Für {ANBIETER[anbieter]} sind in diesem Bereich keine Dateien freigegeben. "

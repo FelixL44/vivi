@@ -58,8 +58,8 @@ Lieber im Browser? Dann **start.command** doppelklicken. Das Terminal-Fenster da
   Vivi verarbeitet alle eingelesenen Textabschnitte der Datei. Bei langen Unterlagen kann das auf älteren Laptops lange dauern.
 - Unter **Lernzusammenfassungen** siehst du den Fortschritt. **Entwurf prüfen** öffnet das Ergebnis mit Datei- und Seitenbelegen
   (bei Textdateien mit Abschnittsnamen). Vorschau ausschalten, um den Text zu bearbeiten.
-- **Prüfe Aussagen und Belege am Original.** Auch wenn alle Textabschnitte verarbeitet wurden, kann das Modell Inhalte auslassen,
-  falsch zusammenfassen oder einen unpassenden Beleg wählen. Die Zusammenfassung ersetzt die Unterlage nicht.
+- **Prüfe Aussagen und Quellen am Original.** Auch wenn alle Textabschnitte verarbeitet wurden, kann das Modell Inhalte auslassen,
+  falsch zusammenfassen oder eine unpassende Quelle wählen. Die Zusammenfassung ersetzt die Unterlage nicht.
 - Eindeutig als „References“, „Bibliography“ oder „Literaturverzeichnis“ gegliederte Teile werden als Literaturverzeichnis
   mit Quellenhinweis gekennzeichnet, statt aus Literaturtiteln Lerninhalte abzuleiten. Bei nicht erkannten Überschriften
   gilt diese Erkennung nicht; prüfe den Entwurf deshalb auch darauf.
@@ -107,9 +107,9 @@ Lieber im Browser? Dann **start.command** doppelklicken. Das Terminal-Fenster da
   ist die Antwort da. Vivi muss dafür offen bleiben.
 - **Stoppen**: Der runde Knopf zum Senden wird während der Antwort zum Stopp-Knopf. Vor dem ersten Wort kommt deine Frage
   zurück ins Eingabefeld, danach bleibt der Anfang mit „Abgebrochen“ stehen, und **Noch einmal fragen** fragt neu.
-- Die kleinen Zahlen **[1]** und die Liste darunter sind die Belege. Mit der Maus darüber siehst du einen Ausschnitt,
+- Die kleinen Zahlen **[1]** und die Liste darunter sind die Quellen. Mit der Maus darüber siehst du einen Ausschnitt,
   ein Klick öffnet die Datei an der Stelle, und die Stelle ist gelb markiert (bei eingescannten PDFs nur die Seite).
-- **Prüf wichtige Aussagen kurz an der Quelle nach.** Das Modell kann sich irren, die Belege machen das schnell sichtbar.
+- **Prüf wichtige Aussagen kurz an der Quelle nach.** Das Modell kann sich irren, die Quellen machen das schnell sichtbar.
 - Steht etwas nicht in deinen Unterlagen, antwortet Vivi: „Dazu habe ich in deinen Unterlagen nichts gefunden.“
 - Bricht das Modell wegen seines Ausgabelimits ab oder endet die Übertragung vom Modell zu früh, zeigt Vivi eine Warnung.
   Eine schon begonnene Antwort bleibt mit Abbruchhinweis und Quellen im Chat erhalten. Versuche eine kürzere Frage.
@@ -117,13 +117,13 @@ Lieber im Browser? Dann **start.command** doppelklicken. Das Terminal-Fenster da
 - **Als Notiz speichern** unter einer fertigen Antwort: Modul und Namen wählen. Frage, Antwort und Quellen landen als
   Markdown-Datei im Ordner „Notizen“, mit dem Hinweis „KI-generiert“. Die Notiz öffnet sich zum Prüfen und Bearbeiten;
   erst mit **Fertig** liest Vivi sie für die Suche und Lernfunktionen ein. Der ursprüngliche Chat bleibt erhalten.
-- Auf älteren Laptops kann die erste Antwort eine Minute und länger dauern. **Schnellmodus** (Haken oben rechts im Chat):
+- Auf älteren Laptops kann die erste Antwort eine Minute und länger dauern. **Schnell** (Schalter unter dem Eingabefeld):
   Vivi liest nur die 3 besten Stellen statt 5 und antwortet knapper. Das ist spürbar schneller, findet aber etwas
-  seltener die richtige Stelle. Bei wichtigen Fragen ohne Schnellmodus nachfragen.
+  seltener die richtige Stelle. Bei wichtigen Fragen ohne „Schnell“ nachfragen.
 - **Kurz** (Schalter unter dem Eingabefeld): knappe Antworten, aber weiter aus den 5 besten Stellen. Gilt auch für
   Claude, Gemini und ChatGPT.
 - **So soll Vivi antworten** (Einstellungen → Allgemein): eigener Wunsch für alle Chats, zum Beispiel „Gib mir am Ende
-  eine Eselsbrücke“. Belege bleiben immer. Das lokale Modell hält sich nicht an jeden Wunsch (Stichpunkte klappen selten).
+  eine Eselsbrücke“. Quellen bleiben immer. Das lokale Modell hält sich nicht an jeden Wunsch (Stichpunkte klappen selten).
 
 **Suchen (Feld oben links)**
 - Ein Wort oder eine Frage eintippen, Enter. Vivi zeigt die passenden Stellen aus allen Modulen, das Wort ist markiert.
@@ -137,11 +137,11 @@ Links ein Modul wählen. Oben wählst du zwischen **Karteikarten**, **Frag mich 
 *Karteikarten:* Jedes Modul hat seinen eigenen Karteikasten. Karten entstehen auf drei Wegen:
 - **Aus Datei erstellen**: Vivi schlägt Karten aus einer Vorlesung oder einem Paper vor. Das läuft im Hintergrund und kann
   ein paar Minuten dauern. Die Vorschläge findest du dann unter **Vorschläge**: übernehmen, bearbeiten oder verwerfen.
-  (Auch im Bereich „Dateien“ an jeder Datei: mit der Maus darüber → **Karteikarten**.)
+  (Auch im Bereich „Dateien“ an jeder Datei: **⋯** → **Karteikarten erstellen**.)
 - **Aus dem Chat oder der Abfrage**: **Als Karteikarte speichern**.
 - **Selbst schreiben**: **Neue Karte**.
 
-Zum Lernen die Karte anklicken oder **Leertaste** drücken, dann dreht sie sich um. Danach **Kann ich gut** (Taste **2**),
+Unter **Üben** die Karte anklicken oder **Leertaste** drücken, dann dreht sie sich um. Danach **Kann ich gut** (Taste **2**),
 **Kann ich weniger gut** (Taste **1**) oder **Karte löschen** (ohne Taste, mit **Rückgängig** holst du sie zurück). Was du weniger gut kannst,
 kommt in jeder Runde zuerst dran. Bei „Frag mich ab“ mit Multiple Choice wählst du mit **A–D**.
 
@@ -173,7 +173,7 @@ nach dem letzten vollständig gespeicherten Teil fort; der gerade laufende Teil 
 Ist die Quelldatei inzwischen anders eingelesen oder in ein anderes Modul verschoben worden, starte dort einen neuen Auftrag.
 Aufträge aus älteren App-Versionen konnten ihren Status noch nicht speichern; bereits erzeugte Karten und Begriffe bleiben erhalten.
 
-**Hell oder dunkel:** Unter **Einstellungen → Allgemein**. Normalerweise ist Vivi hell; sie kann sich auch nach deinem Mac richten.
+**Hell oder dunkel:** Unter **Einstellungen → Allgemein**. Normalerweise ist Vivi hell; sie kann sich auch nach deinem Laptop richten.
 
 **Name ändern oder Rundgang wiederholen:** Unter **Einstellungen → Allgemein**. Der Rundgang prüft auch noch einmal, ob Ollama
 und alle Modelle da sind, und lädt fehlende nach.
