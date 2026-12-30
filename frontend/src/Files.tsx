@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { api, byName, effectiveShare, filesFromDrop, filesFromInput, folderPaths, send, type FileItem, type Folder, type Kind, type Tree, type Upload } from './api'
 import { useDialog } from './Dialog'
 import { claudeItem, dragged, endDrag, FolderTree, type Actions } from './FolderTree'
@@ -39,8 +39,14 @@ export const moodleResult = (r: MoodleResult) =>
 const duration = (minutes: number) =>
   minutes < 90 ? `${minutes} Minuten` : `${(minutes / 60).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Stunden`
 
+// Aufgeklappte Ordner aller Module: außerhalb der Ansicht, sonst wären sie nach jedem Wechsel zu
+let expanded = new Set<number>()
+
 export function Files({ tree, module, run, upload, openFile, chatWithFile, notify, openNotes, groqReady, claudeReady, moodle }: Props) {
-  const [open, setOpen] = useState(new Set<number>())
+  const [open, setOpen] = useState(expanded)
+  useEffect(() => {
+    expanded = open
+  }, [open])
   const folderInput = useRef<HTMLInputElement>(null)
   const { ask, dialog } = useDialog()
 

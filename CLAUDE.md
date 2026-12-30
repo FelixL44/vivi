@@ -482,6 +482,7 @@ Erstes Ticket der Design-Durchsicht (FEL-272). Vorher verdeckte die Aktionsleist
 - **`drafts.ts`** hält beides außerhalb von React, bis die App beendet wird: den Text im Eingabefeld je Chat (der „Neue Chat“ hat einen je Modul bzw. Notebook) und den zuletzt offenen Chat je Modul bzw. Notebook. `Chat` öffnet ihn beim Zurückkommen (`reopening`); eine laufende oder ungesehene Antwort (`unseen`) geht vor. Gibt es ihn nicht mehr oder gehört die Nummer inzwischen zu einem anderen Modul, beginnt ein neuer Chat.
 - **„Alle Module“**: Dateien und Notebooks zeigen dann ersatzweise das erste Modul und gaben es bisher an den Chat weiter. Wartet unter „Alle Module“ ein Chat oder eine angefangene Frage (`leftOff`), bleibt es dabei.
 - Nicht gemerkt werden Suchbereich, ausgewählte und angehängte Dateien eines noch nicht begonnenen Chats.
+- **Aufgeklappte Ordner** (FEL-285) bleiben ebenso bis zum Beenden offen (`expanded` in Files.tsx, ein Satz Ordner-IDs für alle Module).
 
 ### Eingabeleiste im Chat (19.12.2026)
 

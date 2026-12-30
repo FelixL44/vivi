@@ -70,7 +70,7 @@ Notiere dir zuerst: **Rechner** (z. B. MacBook Air M2, 16 GB / Windows-Laptop mi
 - [ ] **Entwurf prüfen**: Vorschau ausschalten, Text und Namen bearbeiten. **Schließen** oder Escape: Wird vor dem Verwerfen dieser Änderungen gefragt? Ohne Änderungen schließen und erneut öffnen: Ist der ursprüngliche Entwurf noch da?
 - [ ] **Als Notiz speichern**, Text im Notiz-Editor prüfen und **Fertig** klicken. App neu starten und bei der Zusammenfassung **Notiz öffnen**: Öffnet sich dieselbe Notiz, ohne zweite Datei? Wird sie erst nach **Fertig** durchsuchbar?
 - [ ] Nur mit Testdaten: Nach einem abgebrochenen Auftrag die Quelldatei ändern und neu einlesen. Verhindert der alte Auftrag das Mischen der alten und neuen Inhalte mit einem verständlichen Hinweis? Ein neuer Auftrag soll funktionieren.
-- [ ] Eine Frage eintippen, nicht abschicken. Kurz zu **Dateien** und zurück zum **Chat**: Steht der Text noch da, im selben Chat?
+- [ ] Eine Frage eintippen, nicht abschicken. Kurz zu **Dateien** und zurück zum **Chat**: Steht der Text noch da, im selben Chat? Sind in **Dateien** aufgeklappte Ordner danach noch offen?
 - [ ] Eine Statistik-Frage im Chat (z. B. „Wie berechnet man die Varianz?“): Sehen Formeln wie Formeln aus?
 - [ ] **Dateien → Mitschreiben** mit Folien daneben: ein paar Stichpunkte, **fett**, eine Überschrift, **Folie**. Hinausklicken: sieht es gut aus? Klick auf „Folie …“: springen die Folien dorthin? **Fertig**: ist die Datei unter „Notizen“, und findet der Chat danach den Inhalt?
 
