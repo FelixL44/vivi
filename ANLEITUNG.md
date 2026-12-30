@@ -152,6 +152,7 @@ schaltest du unter **Einstellungen → Töne** aus.
 eine von vier Antworten und siehst sofort, ob sie stimmt. Bei **Freie Antwort** antwortest du in eigenen Worten, Vivi sagt
 **Richtig**, **Teilweise richtig** oder **Leider nicht richtig** (dauert auf älteren Laptops etwas). In beiden Fällen zeigt Vivi,
 was in deinen Unterlagen steht, mit Quelle. Die nächste Frage bereitet Vivi schon vor, während du antwortest.
+Ist eine Frage schief oder unverständlich, klick auf **Überspringen**: Sie zählt dann nicht mit.
 
 **Mitschreiben in der Vorlesung (Bereich „Dateien“)**
 - Im Modul auf **Mitschreiben**: Namen eingeben, auf Wunsch die Folien daneben wählen.
@@ -218,7 +219,7 @@ Dateien, die du in der App löschst, landen im Papierkorb und lassen sich dort w
 | Was du siehst | Was hilft |
 |---|---|
 | Gelber Hinweis „Ollama ist nicht erreichbar“ | Ollama aus dem Programme-Ordner starten. Der Knopf **Prüfen** im Hinweis zeigt, was sonst noch fehlt. |
-| „Das Modell … fehlt“ | Programm **Terminal** öffnen, den angezeigten Befehl (z. B. `ollama pull qwen2.5:7b`) eintippen, Enter. |
+| „Das Modell … fehlt“ | Kurz warten: Vivi lädt es von selbst, sobald Ollama läuft (Fortschritt unten links). Klappt das nicht, ein anderes Modell wählen oder das Programm **Terminal** öffnen, den angezeigten Befehl (z. B. `ollama pull qwen2.5:7b`) eintippen, Enter. |
 | Eine Datei zeigt „Fehler“ | Die Meldung darunter erklärt den Grund. Bei Bedarf mit der Maus über die Datei → **Erneut versuchen**. |
 | Vivi findet nichts, obwohl es in deinen Unterlagen steht | Schau unter „Dateien“, ob dort „wartet“ steht. Dann ist die Datei noch nicht gelesen: Vivi offen lassen, bis unten links „Alle Dateien durchsuchbar ✓“ steht. |
 | Antworten sind sehr langsam | Unter **Einstellungen** ein kleineres Chat-Modell wählen oder im Chat **Schnell** einschalten. |
