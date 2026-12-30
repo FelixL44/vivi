@@ -101,7 +101,8 @@ export function descendants(folders: Folder[], id: number): Folder[] {
   const kids = folders.filter((f) => f.parent_id === id).sort((a, b) => a.name.localeCompare(b.name, 'de'))
   return kids.flatMap((k) => [k, ...descendants(folders, k.id)])
 }
-export type Message = { id?: number | null; role: 'user' | 'assistant'; content: string; sources?: Source[] | null; model?: string | null; error?: string
+export type Message = { id?: number | null; role: 'user' | 'assistant'; content: string; sources?: Source[] | null; model?: string | null
+  aborted?: string | null // unvollständig: '' = gestoppt oder Vivi geschlossen, sonst die Fehlermeldung
   memories?: UsedMemory[] | null }
 export type ChatRow = { id: number; module_id: number | null; folder_id: number | null; file_ids: number[] | null; notebook_id: number | null; model: string | null; title: string; created_at: string
   last_at?: string; last_model?: string | null } // nur in der Liste: letzte Nachricht (UTC), Modell der letzten Antwort
@@ -159,6 +160,7 @@ export type ChatEvent =
   | { type: 'restart' } // Antwort war unbrauchbar (fremde Schrift), Vivi fängt neu an
   | { type: 'done'; message_id: number | null; model?: string | null }
   | { type: 'error'; detail: string }
+  | { type: 'stopped'; message_id: number | null } // „Stopp“; null = noch kein Wort da, nichts gespeichert
   | { type: 'memories'; items: UsedMemory[] } // Erinnerungen, die diese Antwort bekommt
   | { type: 'memory_saved'; id: number; text: string } // „Merk dir …“
 

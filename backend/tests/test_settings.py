@@ -180,7 +180,7 @@ def test_thinking_models_answer_without_thinking(monkeypatch):
         def close(self):
             pass
 
-    def fake_open(url, body, headers, unreachable):
+    def fake_open(url, body, headers, unreachable, abort):
         sent.update(body)
         return Response(), Response()
 

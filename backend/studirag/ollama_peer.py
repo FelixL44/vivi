@@ -1,8 +1,10 @@
 """Check the accepting process on the exact connection before releasing model input."""
 import json
 import os
+import socket
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 import httpx
@@ -55,7 +57,9 @@ def owns_local_server(local, remote) -> bool:
     return False
 
 
-def request_options(body: dict | None = None, *, headers: dict | None = None, ollama_only: bool = True) -> dict:
+def request_options(body: dict | None = None, *, headers: dict | None = None, ollama_only: bool = True,
+                    connected: Callable[[socket.socket], object] | None = None) -> dict:
+    """connected bekommt den Socket der geprüften Verbindung (für „Stopp“ im Chat, providers.Abort)."""
     verified = False
     check = owns_connection if ollama_only else owns_local_server
     message = (
@@ -77,6 +81,8 @@ def request_options(body: dict | None = None, *, headers: dict | None = None, ol
                 time.sleep(delay)
                 if check(local, remote):
                     verified = True
+                    if connected:
+                        connected(stream.get_extra_info("socket"))
                     return
         except (OSError, psutil.Error):
             pass

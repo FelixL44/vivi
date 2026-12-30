@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, filesFromDrop, filesFromInput, send, uploadAll, type Folder, type Notebook, type NotebookDetail, type NotebookFile, type Source, type Tree, type Upload, type Switch, type WebSearch } from './api'
+import { unseen } from './answers'
 import { Chat } from './Chat'
 import { fileOptions } from './Cards'
 import { useDialog } from './Dialog'
@@ -19,7 +20,8 @@ type Props = {
 
 export function Notebooks({ tree, module, name, reloadTree, openFile, openSource, openNote, fastMode, setFastMode, shortAnswers, web, onBusy, canRate, modelLabels, memoryOn }: Props) {
   const [books, setBooks] = useState<Notebook[]>([])
-  const [bookId, setBookId] = useState<number | null>(null)
+  // Läuft hier noch eine Antwort, gleich wieder zu ihr
+  const [bookId, setBookId] = useState<number | null>(() => unseen((a) => a.moduleId === module.id && a.notebookId !== null)?.notebookId ?? null)
   const [book, setBook] = useState<NotebookDetail | null>(null)
   const [revision, setRevision] = useState(0)
   const [editing, setEditing] = useState<Notebook | 'new' | null>(null)
@@ -147,7 +149,7 @@ export function Notebooks({ tree, module, name, reloadTree, openFile, openSource
         <p className="mt-1 whitespace-pre-wrap text-sm text-gray-600">{book?.description || 'Quellen, eigene Notizen und Chat zu einem Thema – alles an einem Ort.'}</p>
       </div>
       {bookId === null ? <button className={button} disabled={busy} onClick={() => setEditing('new')}>+ Neues Notebook</button> : <>
-        <button className={button} disabled={busy || chatBusy} onClick={() => select(null)}>Alle Notebooks</button>
+        <button className={button} disabled={busy} onClick={() => select(null)}>Alle Notebooks</button>
         {book && <button className={button} disabled={busy} onClick={() => setEditing(book)}>Bearbeiten</button>}
         {book && <button className={button} disabled={busy || chatBusy} onClick={() => act(async () => { await send('PATCH', `/notebooks/${book.id}`, { archived: true }); select(null) })}>Archivieren</button>}
         {book && <button className={button} disabled={busy || chatBusy} onClick={() => remove(book)}>Entfernen</button>}

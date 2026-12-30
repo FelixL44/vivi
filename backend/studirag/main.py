@@ -53,6 +53,7 @@ def create_app(data_dir: Path | None = None, embed=None, executor=None, start_wo
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.job_stop.clear()
+        app.state.answers = {}  # letzte Antwort je Chat: Chat-ID → providers.Abort, für „Stopp“
         default_dir = Path.home() / "StudiRAG"
         if os.name == "posix" and data_dir == default_dir:
             # Nur den Vivi-eigenen Ordner ändern, nie einen frei gewählten Elternordner.

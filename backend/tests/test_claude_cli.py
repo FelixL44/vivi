@@ -8,6 +8,7 @@ import json
 import os
 import stat
 import sys
+import threading
 import time
 
 import pytest
@@ -60,9 +61,10 @@ def cli(tmp_path, monkeypatch):
     monkeypatch.setattr(providers, "CLI_WORKDIR", tmp_path / "vivi-cli")
 
     def run(mode="ok", model="claude/sonnet"):
-        monkeypatch.setenv("FAKE_MODE", mode)
+        run.mode(mode)
         return ClaudeCLI().chat_stream(model, MESSAGES)
 
+    run.mode = lambda mode: monkeypatch.setenv("FAKE_MODE", mode)
     run.log = lambda: json.loads((tmp_path / "log.json").read_text())
     run.workdir = tmp_path / "vivi-cli"
     return run
@@ -89,6 +91,19 @@ def test_stopping_early_ends_the_cli_process(cli):
     started = time.monotonic()
     tokens.close()  # wie chat._close, wenn der Browser die Verbindung trennt
     assert time.monotonic() - started < 5
+    with pytest.raises(ProcessLookupError):
+        os.kill(cli.log()["pid"], 0)
+
+
+def test_stop_button_ends_the_cli_process_from_another_thread(cli):
+    provider = ClaudeCLI()
+    provider.abort = providers.Abort()
+    cli.mode("hang")
+    tokens = provider.chat_stream("claude/sonnet", MESSAGES)
+    assert next(tokens) == "Hallo"
+    threading.Timer(0.2, provider.abort.stop).start()
+    with pytest.raises(providers.ProviderError):
+        next(tokens)  # wartet, bis der Prozess endet
     with pytest.raises(ProcessLookupError):
         os.kill(cli.log()["pid"], 0)
 

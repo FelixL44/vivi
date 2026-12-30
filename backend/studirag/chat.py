@@ -21,7 +21,8 @@ from . import exa, fach, jobs, memory, notebooks
 from .api import store
 from .db import connect
 from .providers import (
-    ANBIETER, CLOUD, CLOUD_MODELS, CLOUD_PROVIDERS, FOREIGN_SCRIPT, ProviderError, cloud_anbieter, get_provider, is_cloud, short, warm_up,
+    ANBIETER, CLOUD, CLOUD_MODELS, CLOUD_PROVIDERS, FOREIGN_SCRIPT, Abort, ProviderError, cloud_anbieter, get_provider, is_cloud, short,
+    warm_up,
 )
 from .search import label, scope_file_ids, search
 from .settings import label as model_label
@@ -220,7 +221,7 @@ def create_chat(body: ChatIn, s: Store = Depends(store)):
 
 @router.get("/chats/{chat_id}")
 def get_chat(chat_id: int, s: Store = Depends(store)):
-    rows = s.conn.execute("SELECT id, role, content, sources, model, memories, created_at FROM messages WHERE chat_id = ? ORDER BY id",
+    rows = s.conn.execute("SELECT id, role, content, sources, model, memories, aborted, created_at FROM messages WHERE chat_id = ? ORDER BY id",
                           (chat_id,))
     messages = [{**dict(r), "sources": json.loads(r["sources"]) if r["sources"] else None,
                  "memories": json.loads(r["memories"]) if r["memories"] else None} for r in rows]
@@ -425,7 +426,7 @@ def chat_models(
 
 @router.post("/chats/{chat_id}/messages")
 def ask(chat_id: int, body: MessageIn, request: Request, s: Store = Depends(store)):
-    """Antwort als NDJSON-Stream: {type: sources}, {type: token}…, dann {type: done} oder {type: error}."""
+    """Antwort als NDJSON-Stream: {type: sources}, {type: token}…, dann {type: done}, {type: error} oder {type: stopped}."""
     chat = _chat(s, chat_id)
     book = notebooks.notebook(s, chat["notebook_id"], writable=True) if chat["notebook_id"] is not None else None
     settings = load(s.conn)
@@ -439,6 +440,7 @@ def ask(chat_id: int, body: MessageIn, request: Request, s: Store = Depends(stor
     if body.model is not None and chat["model"] != model:
         with s.conn:
             s.conn.execute("UPDATE chats SET model = ? WHERE id = ?", (model, chat_id))
+    abort = request.app.state.answers[chat_id] = Abort()  # schon vor der Suche: auch die dauert auf dem Intel-Mac
 
     history = [
         dict(r)
@@ -446,6 +448,8 @@ def ask(chat_id: int, body: MessageIn, request: Request, s: Store = Depends(stor
             "SELECT role, content FROM messages WHERE chat_id = ? ORDER BY id DESC LIMIT ?", (chat_id, HISTORY)
         )
     ][::-1]
+    if _previous(history) == body.content:  # „Noch einmal fragen“: keine Rückfrage zu sich selbst
+        history = []
     previous = _previous(history)
     fast = settings["fast_mode"] and anbieter is None
     count = FAST_SOURCES if fast else SOURCES
@@ -483,6 +487,7 @@ def ask(chat_id: int, body: MessageIn, request: Request, s: Store = Depends(stor
                                   fach_name=fach_name, web=web, memories=used, placement=settings["memory_placement"],
                                   cloud=anbieter is not None, style=settings["answer_style"])
         provider = CLOUD_PROVIDERS[anbieter](settings) if anbieter else get_provider(settings)
+        provider.abort = abort
         start = partial(provider.chat_stream, model, messages)
         answer_model = model
     elif web:
@@ -504,9 +509,19 @@ def ask(chat_id: int, body: MessageIn, request: Request, s: Store = Depends(stor
                     anweisung=bool(settings["answer_style"]), notebook=book is not None, fach=bool(module and module["fach"]))
     return StreamingResponse(
         _stream(request.app.state.db_path, question, sources, start, track, model=answer_model, memories=used, unread=unread,
-                after=partial(memory.schedule, request.app, chat_id)),
+                after=partial(memory.schedule, request.app, chat_id), abort=abort),
         media_type="application/x-ndjson",
     )
+
+
+@router.post("/chats/{chat_id}/stop")
+def stop(chat_id: int, request: Request):
+    """„Stopp“: beendet die laufende Antwort samt Anfrage ans Modell. ok = False: gerade läuft (noch) keine."""
+    abort = request.app.state.answers.get(chat_id)
+    running = abort is not None and not abort.finished
+    if running:
+        abort.stop()
+    return {"ok": running}
 
 
 REMEMBERED = "Okay, das merke ich mir: „{fakt}“. Du findest es unter Einstellungen → Erinnerungen."
@@ -589,11 +604,12 @@ def _stream(
     memories: list[dict] | None = None,
     unread: str = "",  # Hinweis auf nicht eingelesene Dateien, nur hinter „nichts gefunden“
     after: Callable[[], object] = lambda: None,
+    abort: Abort,
 ) -> Iterator[str]:
     """Erst die gefundenen Stellen (sofort), dann die Antwort.
 
     Ollama schickt bis zum ersten Wort nichts, auf dem Intel-Mac 1–3 Minuten; so kann sie schon die Stellen lesen.
-    Die Frage wird erst gespeichert, wenn das Modell antwortet: Ist Ollama aus, bleibt der Chat unverändert.
+    Die Frage wird erst gespeichert, wenn das Modell antwortet: Ist Ollama aus oder stoppt sie vorher, bleibt der Chat unverändert.
     """
     chat_id, content, retitle = question
     answer: list[str] = []
@@ -602,16 +618,16 @@ def _stream(
     began, first = time.monotonic(), None
     outcome = {"neustart": False, "fehler": False, "abgebrochen": True}  # abgebrochen, bis done oder error kommt
 
-    def save(suffix: str = "") -> int | None:
+    def save(aborted: str | None = None) -> int | None:
         nonlocal saved
-        text = "".join(answer) + suffix
-        if saved or not answer:
+        if saved or not (answer or asked):
             return None
         saved = True
         return _execute(
             db_path,
-            "INSERT INTO messages (chat_id, role, content, sources, model, memories) VALUES (?, 'assistant', ?, ?, ?, ?)",
-            (chat_id, text, json.dumps(sources, ensure_ascii=False), model, json.dumps(memories, ensure_ascii=False) if memories else None),
+            "INSERT INTO messages (chat_id, role, content, sources, model, memories, aborted) VALUES (?, 'assistant', ?, ?, ?, ?, ?)",
+            (chat_id, "".join(answer), json.dumps(sources, ensure_ascii=False), model,
+             json.dumps(memories, ensure_ascii=False) if memories else None, aborted),
         )
 
     try:
@@ -619,8 +635,12 @@ def _stream(
         if memories:
             yield _line(type="memories", items=memories)
         for attempt in (1, 2):
+            if abort.stopped:
+                raise ProviderError("gestoppt")
             tokens = start()  # Verbindungs- und Modellfehler fallen hier auf, noch vor dem ersten Wort
             for text in _stop_after_nothing_found(tokens) if sources else tokens:
+                if abort.stopped:
+                    raise ProviderError("gestoppt")
                 if attempt == 1 and FOREIGN_SCRIPT.search(text):
                     break  # ins Chinesische gerutscht: einmal von vorn, statt Unlesbares stehen zu lassen
                 if not asked:
@@ -644,12 +664,16 @@ def _stream(
         outcome["abgebrochen"] = False
         yield _line(type="done", message_id=save(), model=model)
     except ProviderError as e:
-        outcome.update(fehler=True, abgebrochen=False)
-        track("error", code=error_code(e), ort="chat")
-        save(f"\n\n(Antwort abgebrochen: {e})")
-        yield _line(type="error", detail=str(e))
+        if abort.stopped:
+            yield _line(type="stopped", message_id=save(""))  # null: noch kein Wort da, nichts gespeichert
+        else:
+            outcome.update(fehler=True, abgebrochen=False)
+            track("error", code=error_code(e), ort="chat")
+            save(str(e))
+            yield _line(type="error", detail=str(e))
     finally:
-        save()  # Browser hat die Verbindung getrennt: Bisheriges trotzdem behalten
+        save("")  # Browser hat die Verbindung getrennt: Bisheriges trotzdem behalten
+        abort.finished = True
         _close(tokens)  # beendet auch die Anfrage an das Modell
         text = "".join(answer)
         track(

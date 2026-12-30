@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { api, byName, chatNoteText, copyText, descendants, effectiveShare, folderPaths, send, streamChat, track, type ChatModel, type ChatRow, type Memory, type Message, type Notebook, type Source, type Switch, type Tree, type WebSearch } from './api'
+import { forget, startAnswer, stopAnswer, unseen, useAnswers } from './answers'
+import { api, byName, chatNoteText, copyText, descendants, effectiveShare, folderPaths, send, track, type ChatModel, type ChatRow, type Memory, type Message, type Notebook, type Source, type Switch, type Tree, type WebSearch } from './api'
 import { CardEditor, fileOptions } from './Cards'
 import { useDialog } from './Dialog'
 import { Markdown } from './Markdown'
@@ -30,10 +31,15 @@ type Props = {
 export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCreated, fastMode, setFastMode, shortAnswers, web, onBusy, canRate, notebook, modelLabels, fach, reloadTree, openConnections, memoryOn = false }: Props) {
   const notebookId = notebook?.id ?? null
   const [chats, setChats] = useState<ChatRow[]>([])
-  const [chatId, setChatId] = useState<number | null>(null)
-  const [messages, setMessages] = useState<Message[]>([])
+  // Zurück im Chat: die Antwort, die inzwischen weiterlief, statt eines leeren „Neuer Chat“
+  const [resumed] = useState(() => initialFileId === null ? unseen((a) => a.moduleId === moduleId && a.notebookId === notebookId) : undefined)
+  const [chatId, setChatId] = useState<number | null>(resumed?.chatId ?? null)
+  const running = useAnswers()
+  const answer = chatId === null ? undefined : running.get(chatId)
+  const [loaded, setLoaded] = useState<Message[]>([])
+  const messages = answer?.messages ?? loaded
   const [chatModels, setChatModels] = useState<ChatModel[]>([])
-  const [chosenModel, setChosenModel] = useState<string | null>(null)
+  const [chosenModel, setChosenModel] = useState<string | null>(resumed?.model ?? null)
   // Cloud-Modell gewählt, aber nicht verbunden bzw. im Bereich nicht freigegeben: Vivi fragt direkt hier (FEL-185)
   const [pending, setPending] = useState<{ model: ChatModel; kind: 'connect' | 'share' } | null>(null)
   const [shareIds, setShareIds] = useState<number[]>([])
@@ -65,17 +71,19 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
   }, [])
   const [scope, setScope] = useState('') // '' = ganzes Modul bzw. alle Module
   const [selectedFiles, setSelectedFiles] = useState<number[] | null>(initialFileId === null ? null : [initialFileId])
-  const [busy, setBusy] = useState(false)
+  const [starting, setStarting] = useState(false)
+  const busy = starting || Boolean(answer?.active) // nur dieser Chat; in anderen kann sie weiterarbeiten
   const [savingNote, setSavingNote] = useState(false)
   useEffect(() => {
     onBusy(busy || savingNote)
     return () => onBusy(false)
   }, [busy, savingNote, onBusy])
-  const [waiting, setWaiting] = useState<number | null>(null) // Sekunden bis zum ersten Wort
+  const waiting = useSeconds(answer?.since ?? null) // Sekunden bis zum ersten Wort
   const [error, setError] = useState<string | null>(null)
   const [cardFrom, setCardFrom] = useState<{ front: string; back: string; source?: Source } | null>(null)
   const { ask, dialog } = useDialog()
-  const end = useRef<HTMLDivElement>(null)
+  const scroller = useRef<HTMLDivElement>(null)
+  const atEnd = useRef(true) // nur dann neuem Text folgen, sonst liest sie weiter oben
 
   const paths = useMemo(() => folderPaths(tree.folders), [tree.folders])
   const moduleName = moduleId === null ? 'Alle Module' : paths.get(moduleId) ?? ''
@@ -89,12 +97,16 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
       ? c.module_id === moduleId && c.notebook_id === null : c.notebook_id === notebookId))),
     [moduleId, notebookId],
   )
+  const writing = [...running.values()].filter((a) => a.active).length
   useEffect(() => {
-    loadChats().catch((e) => setError(e.message)) // Modulwechsel: App legt Chat per key neu an
-  }, [loadChats])
+    loadChats().catch((e) => setError(e.message)) // auch wenn irgendwo eine Antwort beginnt oder endet; Modulwechsel: App legt Chat per key neu an
+  }, [loadChats, writing])
   useEffect(() => {
-    end.current?.scrollIntoView({ block: 'end' }) // nicht zurückgeben: neuere Browser liefern ein Promise, React hielte es für die Aufräumfunktion
-  }, [messages, waiting])
+    atEnd.current = true // anderer Chat: beim Neuesten anfangen
+  }, [chatId])
+  useEffect(() => {
+    if (atEnd.current) scroller.current?.scrollTo({ top: scroller.current.scrollHeight })
+  }, [messages, chatId])
 
   const modelsUrl = useMemo(() => {
     const params = new URLSearchParams()
@@ -117,6 +129,19 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
     api<ChatModel[]>(modelsUrl).then((list) => { if (alive) setChatModels(list) }).catch(() => {})
     return () => { alive = false }
   }, [modelsUrl])
+
+  // Antwort zu Ende und hier zu sehen: erst übernehmen, dann vergessen (umgekehrt blitzte kurz der alte Stand auf)
+  useEffect(() => {
+    if (!answer || answer.active) return
+    if (loaded !== answer.messages) return setLoaded(answer.messages)
+    if (answer.unsaved) {
+      const { question, error } = answer.unsaved
+      setInput((draft) => [question, draft].filter((t) => t.trim()).join('\n\n'))
+      setError(error)
+      loadModels() // z. B. Freigabe entzogen
+    }
+    forget(answer.chatId)
+  }, [answer, loaded, loadModels])
 
   useEffect(() => {
     return loadModels() // Aufräumfunktion: verwirft veraltete Antworten beim Bereichswechsel
@@ -173,16 +198,17 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
 
   async function openChat(id: number) {
     setError(null)
-    const loaded = await api<ChatRow & { messages: Message[] }>(`/chats/${id}`)
+    const chat = await api<ChatRow & { messages: Message[] }>(`/chats/${id}`)
     setChatId(id)
-    setChosenModel(loaded.model)
-    setMessages(loaded.messages)
-    setChats((all) => all.map((c) => c.id === id ? loaded : c))
+    setChosenModel(chat.model)
+    setLoaded(chat.messages)
+    setChats((all) => all.map((c) => c.id === id ? { ...c, ...chat } : c))
   }
 
   async function removeChat(chat: ChatRow) {
     if ((await ask({ title: 'Chat löschen?', message: `„${chat.title}“ wird endgültig gelöscht.`, confirm: 'Löschen', danger: true })) === null) return
     await send('DELETE', `/chats/${chat.id}`)
+    forget(chat.id)
     if (chat.id === chatId) newChat()
     loadChats()
   }
@@ -190,7 +216,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
   function newChat() {
     setChatId(null)
     setChosenModel(null)
-    setMessages([])
+    setLoaded([])
     setError(null)
     setScope('')
     setSelectedFiles(null)
@@ -263,10 +289,6 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
     setMic('rec')
   }
 
-  function update(change: (last: Message) => Message) {
-    setMessages((m) => [...m.slice(0, -1), change(m[m.length - 1])])
-  }
-
   async function saveNote(question: string, message: Message) {
     if (savingNote) return
     setSavingNote(true)
@@ -300,17 +322,10 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
     }
   }
 
-  async function submit() {
-    const content = input.trim()
-    if (!canSend) return // auch per Enter: nicht, solange eine angehängte Datei noch eingelesen wird
-    setBusy(true)
+  async function askVivi(question: string) {
+    setStarting(true)
     setError(null)
-    setInput('')
-    let waitingSince: number | null = Date.now() // null, sobald Wörter kommen
-    let replied = false // irgendein Wort angekommen: dann ist die Frage gespeichert
-    const timer = setInterval(() => waitingSince !== null && setWaiting(Math.round((Date.now() - waitingSince) / 1000)), 1000)
-    const selectedModel = activeModel?.model
-    setWaiting(0)
+    const model = activeModel?.model
     try {
       let id = chatId
       if (id === null) {
@@ -320,39 +335,22 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
         setChatId(id)
         setChats((all) => [created, ...all])
       }
-      if (selectedModel) setChosenModel(selectedModel)
-      setMessages((m) => [...m, { role: 'user', content }, { role: 'assistant', content: '' }])
-      await streamChat(id, content, (e) => {
-        if (e.type === 'sources') update((last) => ({ ...last, sources: e.sources, model: e.model ?? last.model }))
-        if (e.type === 'memories') update((last) => ({ ...last, memories: e.items }))
-        if (e.type === 'token') {
-          replied = true
-          waitingSince = null
-          setWaiting(null)
-          update((last) => ({ ...last, content: last.content + e.text }))
-        }
-        if (e.type === 'restart') {
-          waitingSince = Date.now()
-          setWaiting(0)
-          update((last) => ({ ...last, content: '' }))
-        }
-        if (e.type === 'error' && !replied) throw new Error(e.detail)
-        if (e.type === 'error') update((last) => ({ ...last, error: e.detail }))
-        if (e.type === 'done') update((last) => ({ ...last, id: e.message_id, model: e.model ?? last.model }))
-      }, selectedModel)
-      setAttached([])
+      if (model) setChosenModel(model)
+      atEnd.current = true
+      startAnswer({ chatId: id, moduleId, notebookId, model }, messages, question)
     } catch (e) {
-      // Fehler vor dem ersten Wort (z. B. Ollama aus oder Freigabe entzogen): nichts wurde gespeichert → Frage zurück ins Eingabefeld
-      setMessages((m) => (m.at(-1)?.role === 'assistant' && !m.at(-1)?.content ? m.slice(0, -2) : m))
-      setInput(content)
+      setInput(question)
       setError((e as Error).message)
-      loadModels()
     } finally {
-      clearInterval(timer)
-      setWaiting(null)
-      setBusy(false)
-      loadChats()
+      setStarting(false)
     }
+  }
+
+  function submit() {
+    if (!canSend) return // auch per Enter: nicht, solange eine angehängte Datei noch eingelesen wird
+    setInput('')
+    setAttached([])
+    askVivi(input.trim())
   }
 
   const current = chats.find((c) => c.id === chatId)
@@ -368,8 +366,10 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
       : moduleName
     : null
   const isCloudModel = (id: string) => Boolean(chatModels.find((m) => m.model === id)?.anbieter) || /^(claude|gemini|chatgpt)\//.test(id)
+  // Erst mit dem ersten Wort bekommt ein neuer Chat seinen Namen; bis dahin steht hier schon die Frage
+  const titleOf = (c: ChatRow) => (c.title === 'Neuer Chat' && running.get(c.id)?.messages.at(-2)?.content) || c.title
   const q = chatQuery.trim().toLocaleLowerCase('de')
-  const shownChats = q ? chats.filter((c) => c.title.toLocaleLowerCase('de').includes(q)) : chats
+  const shownChats = q ? chats.filter((c) => titleOf(c).toLocaleLowerCase('de').includes(q)) : chats
 
   return (
     <div className="flex h-full min-h-0 gap-6">
@@ -380,7 +380,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
             <input value={chatQuery} onChange={(e) => setChatQuery(e.target.value)} placeholder="Chats durchsuchen" aria-label="Chats durchsuchen"
               className="min-w-0 flex-1 bg-transparent text-sm text-gray-900 outline-none placeholder:text-gray-500" />
           </label>
-          <button disabled={busy} onClick={newChat} aria-label="Neuer Chat" title="Neuer Chat" className={iconButton}><Icon name="compose" /></button>
+          <button onClick={newChat} aria-label="Neuer Chat" title="Neuer Chat" className={iconButton}><Icon name="compose" /></button>
           <button onClick={() => setListHidden(true)} aria-label="Chatliste ausblenden" title="Chatliste ausblenden (⌘\)" className={iconButton}><Icon name="sidebar" /></button>
         </div>
         <nav aria-label="Chats" className="min-h-0 flex-1 overflow-auto">
@@ -390,6 +390,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
             const at = c.last_at ?? c.created_at
             const group = whenGroup(at)
             const model = c.last_model ?? c.model
+            const answering = Boolean(running.get(c.id)?.active)
             const moduleLabel = c.module_id === null ? 'Alle Module' : paths.get(c.module_id) ?? ''
             const area = c.file_ids !== null ? `${c.file_ids.length} ${c.file_ids.length === 1 ? 'Datei' : 'Dateien'}`
               : c.folder_id !== null ? `Ordner ${tree.folders.find((f) => f.id === c.folder_id)?.name ?? ''}`
@@ -400,25 +401,26 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
                   <p className="smallcaps mx-3 mb-1 mt-3 text-gray-500 first:mt-0">{group}</p>
                 )}
                 <div className={`group relative mb-0.5 rounded-md ${c.id === chatId ? 'bg-white shadow-sm' : 'hover:bg-gray-100'}`}>
-                  <button disabled={busy} onClick={() => openChat(c.id).catch((e) => setError(e.message))} aria-current={c.id === chatId}
-                    className="block w-full px-3 py-2.5 text-left disabled:opacity-50">
+                  <button onClick={() => openChat(c.id).catch((e) => setError(e.message))} aria-current={c.id === chatId}
+                    className="block w-full px-3 py-2.5 text-left">
                     <span className="flex items-center gap-2 text-[13px] text-gray-500">
                       <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-sm font-mono text-[10px] font-semibold ${BADGES[(c.module_id ?? 0) % BADGES.length]}`}>
                         {initials(moduleLabel)}
                       </span>
                       <span className="min-w-0 truncate">{moduleLabel}</span>
-                      <span className="ml-auto shrink-0 tabular-nums group-hover:invisible">{ago(at)}</span>
+                      {answering ? <span className="ml-auto shrink-0 text-blue-700">schreibt …</span>
+                        : <span className="ml-auto shrink-0 tabular-nums group-hover:invisible">{ago(at)}</span>}
                     </span>
-                    <span className="my-1 block truncate font-medium">{c.title}</span>
+                    <span className="my-1 block truncate font-medium">{titleOf(c)}</span>
                     <span className="flex items-center gap-2 text-xs text-gray-500">
                       <span className="min-w-0 truncate">{area}</span>
                       {model && <span className="ml-auto flex shrink-0 items-center gap-1.5"><ModelDot cloud={isCloudModel(model)} />{formatModel(model)}</span>}
                     </span>
                   </button>
-                  <button disabled={busy} onClick={() => removeChat(c)} aria-label={`Chat „${c.title}“ löschen`}
+                  {!answering && <button onClick={() => removeChat(c)} aria-label={`Chat „${c.title}“ löschen`}
                     className="absolute right-2 top-2 px-1 text-gray-400 opacity-0 hover:text-red-700 group-hover:opacity-100 focus:opacity-100">
                     <Icon name="close" scale={1.5} />
-                  </button>
+                  </button>}
                 </div>
               </div>
             )
@@ -431,19 +433,19 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
           {notebookId === null && listHidden && (
             <div className="-ml-2 flex">
               <button onClick={() => setListHidden(false)} aria-label="Chatliste einblenden" title="Chatliste einblenden (⌘\)" className={iconButton}><Icon name="sidebar" /></button>
-              <button disabled={busy} onClick={newChat} aria-label="Neuer Chat" title="Neuer Chat" className={iconButton}><Icon name="compose" /></button>
+              <button onClick={newChat} aria-label="Neuer Chat" title="Neuer Chat" className={iconButton}><Icon name="compose" /></button>
             </div>
           )}
-          <h2 className="mr-auto text-lg font-semibold">{current?.title ?? 'Neuer Chat'}</h2>
+          <h2 className="mr-auto text-lg font-semibold">{current ? titleOf(current) : 'Neuer Chat'}</h2>
           {fach && <span className="tag text-gray-700" title="Sucht zusätzlich mit dem Fachpaket (Gesetze und Beispielfragen)">Fach: {fach}</span>}
           {notebookId !== null && <>
-            <select aria-label="Notebook-Chat auswählen" disabled={busy} value={chatId ?? ''}
+            <select aria-label="Notebook-Chat auswählen" value={chatId ?? ''}
               onChange={(e) => e.target.value ? openChat(Number(e.target.value)).catch((e) => setError(e.message)) : newChat()}
               className="min-w-0 max-w-52 rounded border border-gray-300 px-2 py-1 text-sm">
               <option value="">Neuer Chat</option>
-              {chats.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+              {chats.map((c) => <option key={c.id} value={c.id}>{titleOf(c)}{running.get(c.id)?.active ? ' (schreibt …)' : ''}</option>)}
             </select>
-            <button disabled={busy} onClick={newChat} className="text-sm text-blue-700 underline">+ Neuer Chat</button>
+            <button onClick={newChat} className="text-sm text-blue-700 underline">+ Neuer Chat</button>
             {current && <button disabled={busy} onClick={() => removeChat(current).catch((e) => setError(e.message))} className="text-sm text-gray-500 underline">Chat löschen</button>}
           </>}
           {web?.on ? <span className="text-sm text-gray-500">Sucht im Internet, nicht in deinen Unterlagen.</span> : notebookId !== null ? <span className="text-sm text-gray-500">Sucht nur in den eingeschlossenen Notebook-Quellen und fertigen Notizen.</span> : current ? (
@@ -503,7 +505,10 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
           </div>
         )}
 
-        <div className="min-h-0 flex-1 space-y-6 overflow-auto px-5 py-6" aria-live="polite">
+        <div ref={scroller} onScroll={(e) => {
+          const box = e.currentTarget
+          atEnd.current = box.scrollHeight - box.scrollTop - box.clientHeight < 32
+        }} className="min-h-0 flex-1 space-y-6 overflow-auto px-5 py-6" aria-live="polite">
           {messages.length === 0 && (
             <div className="mx-auto mt-12 max-w-md text-center text-gray-600">
               <Vivi mood="idle" className="mx-auto mb-3 h-32" />
@@ -525,8 +530,9 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
                 modelName={m.model ? formatModel(m.model) : undefined}
                 canRate={canRate}
                 onSource={openSource}
+                onRetry={!busy && i === messages.length - 1 ? () => askVivi(messages[i - 1]?.content ?? '') : undefined}
                 savingNote={savingNote}
-                onSaveNote={m.id != null && !m.error && !(busy && i === messages.length - 1)
+                onSaveNote={m.id != null && m.aborted == null && !(busy && i === messages.length - 1)
                   ? () => saveNote(messages[i - 1]?.content ?? '', m) : undefined}
                 onSaveCard={
                   busy && i === messages.length - 1
@@ -562,7 +568,6 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
               </p>
             </div>
           )}
-          <div ref={end} />
         </div>
 
         {memoryOn && <MemoryNotes refresh={messages.length + (busy ? 0 : 1)} />}
@@ -643,9 +648,12 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
                   className={`${iconButton} ${mic === 'rec' ? 'animate-pulse bg-red-50 text-red-800' : ''}`}>
                   <Icon name="mic" />
                 </button>
-                <button type="submit" disabled={!canSend} aria-label="Senden" title={reading ? 'Warte, bis die Datei eingelesen ist' : undefined}
+                <button type={answer?.active ? 'button' : 'submit'} disabled={answer?.active ? answer.stopping : !canSend}
+                  // detail > 1 = zweiter Klick eines Doppelklicks auf „Senden“: nicht gleich wieder stoppen
+                  onClick={answer?.active ? (e) => { if (e.detail < 2) stopAnswer(answer.chatId).catch((err) => setError(err.message)) } : undefined}
+                  aria-label={answer?.active ? 'Antwort stoppen' : 'Senden'} title={answer?.active ? 'Antwort stoppen' : reading ? 'Warte, bis die Datei eingelesen ist' : undefined}
                   className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-blue-600 text-white hover:bg-blue-700 disabled:bg-gray-200 disabled:text-gray-400">
-                  <Icon name="arrowUp" />
+                  <Icon name={answer?.active ? 'stop' : 'arrowUp'} />
                 </button>
               </div>
             </div>
@@ -714,6 +722,19 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
       {dialog}
     </div>
   )
+}
+
+/** Sekunden seit einem Zeitpunkt, jede Sekunde neu; null = nichts zu zählen. */
+function useSeconds(since: number | null) {
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    if (since === null) return
+    const tick = () => setNow(Date.now())
+    tick()
+    const timer = setInterval(tick, 1000)
+    return () => clearInterval(timer)
+  }, [since])
+  return since === null ? null : Math.max(0, Math.round((now - since) / 1000))
 }
 
 const BADGES = ['bg-blue-50 text-blue-700', 'bg-green-50 text-green-700', 'bg-amber-50 text-amber-900', 'bg-gray-100 text-gray-700']
@@ -876,8 +897,9 @@ const iconButton = 'grid h-9 w-9 shrink-0 place-items-center rounded-full text-g
 const chip = (on: boolean) => `flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[13px] ${
   on ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-gray-200 text-gray-600 hover:border-gray-400'}`
 
-function Answer({ message, modelName, canRate, onSource, onSaveCard, onSaveNote, savingNote, onWebSearch }: {
+function Answer({ message, modelName, canRate, onSource, onSaveCard, onSaveNote, savingNote, onWebSearch, onRetry }: {
   message: Message; modelName?: string; canRate: boolean; onSource: (s: Source) => void; onSaveCard?: () => void; onSaveNote?: () => void; savingNote: boolean
+  onRetry?: () => void // letzte Antwort abgebrochen: dieselbe Frage noch einmal
   onWebSearch?: () => void // „nichts gefunden“ in ihren Unterlagen: Internetsuche anbieten (nur mit Exa-Schlüssel)
 }) {
   const sources = message.sources ?? []
@@ -890,7 +912,7 @@ function Answer({ message, modelName, canRate, onSource, onSaveCard, onSaveNote,
       </Peekable>
     </li>
   )
-  if (!message.content && !message.error && sources.length)
+  if (!message.content && message.aborted == null && sources.length)
     // Noch kein Wort vom Modell (auf älteren Laptops Minuten): die gefundenen Stellen schon zum Lesen anbieten
     return (
       <div className="max-w-[90%]">
@@ -938,7 +960,12 @@ function Answer({ message, modelName, canRate, onSource, onSaveCard, onSaveNote,
           <button onClick={onWebSearch} className="rounded-full border border-gray-300 px-3 py-1 hover:bg-mint hover:text-ink">Internetsuche einschalten</button>
         </p>
       )}
-      {message.error && <p className="mt-2 text-red-700">Die Antwort wurde abgebrochen: {message.error}</p>}
+      {message.aborted != null && (
+        <p className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+          <span className={message.aborted ? 'text-red-700' : 'text-gray-600'}>Abgebrochen{message.aborted ? `: ${message.aborted}` : ', die Antwort ist unvollständig.'}</span>
+          {onRetry && <button onClick={onRetry} className="rounded-full border border-gray-300 px-3 py-1 hover:bg-mint hover:text-ink">Noch einmal fragen</button>}
+        </p>
+      )}
       {message.memories && message.memories.length > 0 && (
         <details className="mt-3 text-sm text-gray-600">
           <summary className="cursor-pointer">Benutzte Erinnerungen: {message.memories.length}</summary>
@@ -953,7 +980,7 @@ function Answer({ message, modelName, canRate, onSource, onSaveCard, onSaveNote,
       )}
       {onSaveCard && message.content && (
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
-          {canRate && !message.error && <Rating />}
+          {canRate && message.aborted == null && <Rating />}
           <CopyButton text={[message.content, cited.length ? `Quellen:\n${cited.map((s) => `[${s.n}] ${s.label}`).join('\n')}` : ''].filter(Boolean).join('\n\n')} />
           <button onClick={onSaveCard} className={action}>
             Als Karteikarte speichern

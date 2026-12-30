@@ -199,6 +199,10 @@ MIGRATIONS = [
     -- Bis 1.0.6 bekam die Datei, die beim Beenden der App gerade gelesen wurde, dauerhaft diesen Fehler: noch einmal einlesen
     UPDATE files SET status = 'pending', error = NULL WHERE status = 'error' AND error LIKE 'Beim Lesen ist das Programm abgestürzt%';
     """,
+    """
+    -- Antwort unvollständig: '' = gestoppt oder Vivi geschlossen, sonst die Fehlermeldung. NULL = fertig
+    ALTER TABLE messages ADD COLUMN aborted TEXT;
+    """,
 ]
 
 

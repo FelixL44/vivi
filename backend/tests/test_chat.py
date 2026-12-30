@@ -224,8 +224,47 @@ def test_error_during_answer_keeps_the_partial_answer(c, llm):
     events = ask(c, chat_id, "Objektpermanenz?")
     assert [e["type"] for e in events] == ["sources", "token", "error"]
     assert "Arbeitsspeicher" in events[-1]["detail"]
-    answer = c.get(f"/api/chats/{chat_id}").json()["messages"][1]["content"]
-    assert answer.startswith("Objektpermanenz entsteht") and "(Antwort abgebrochen" in answer
+    answer = c.get(f"/api/chats/{chat_id}").json()["messages"][1]
+    assert answer["content"] == "Objektpermanenz entsteht " and answer["aborted"] == events[-1]["detail"]
+
+
+@pytest.mark.usefixtures("telemetry_on")
+def test_stopped_answer_is_saved_as_aborted_a_finished_one_is_not(c, llm):
+    chat_id = new_chat(c)["id"]
+
+    def stop_after_first_word():
+        yield "Objektpermanenz entsteht "
+        assert c.post(f"/api/chats/{chat_id}/stop").json() == {"ok": True}
+        yield "mit etwa acht Monaten [1]."
+
+    llm.first_replies = [stop_after_first_word()]
+    events = ask(c, chat_id, "Objektpermanenz?")
+    assert [e["type"] for e in events] == ["sources", "token", "stopped"]
+    assert c.post(f"/api/chats/{chat_id}/stop").json() == {"ok": False}  # läuft nichts mehr
+
+    assert ask(c, chat_id, "Objektpermanenz?")[-1]["type"] == "done"  # „Noch einmal fragen“
+    assert "Vorige Frage" not in llm.calls[-1][1][-1]["content"]
+    saved = c.get(f"/api/chats/{chat_id}").json()["messages"]
+    assert [(m["content"], m["aborted"]) for m in saved if m["role"] == "assistant"] == [
+        ("Objektpermanenz entsteht ", ""), ("Objektpermanenz entsteht mit etwa acht Monaten [1].", None)]
+    assert saved[1]["id"] == events[-1]["message_id"]
+    counted = [e["props"] for e in c.get("/api/events").json() if e["name"] == "chat_answer"]
+    assert [(e["abgebrochen"], e["fehler"]) for e in counted] == [(False, False), (True, False)]
+
+
+def test_stop_before_the_first_word_leaves_the_chat_unchanged(c, llm):
+    chat_id = new_chat(c)["id"]
+
+    def stop_first():
+        c.post(f"/api/chats/{chat_id}/stop")
+        raise ProviderError("Verbindung getrennt")
+        yield
+
+    llm.first_replies = [stop_first()]
+    events = ask(c, chat_id, "Objektpermanenz?")
+    assert events[-1] == {"type": "stopped", "message_id": None}
+    saved = c.get(f"/api/chats/{chat_id}").json()
+    assert (saved["messages"], saved["title"]) == ([], "Neuer Chat")
 
 
 @pytest.mark.parametrize("server", ["ollama", "openai"])
@@ -251,8 +290,8 @@ def test_incomplete_provider_output_never_becomes_a_successful_chat(c, monkeypat
         assert [e["type"] for e in events] == ["sources", "token", "error"]
         assert [m["role"] for m in saved["messages"]] == ["user", "assistant"]
         answer = saved["messages"][1]
-        assert answer["content"].startswith("Objektpermanenz entsteht [1], aber")
-        assert answer["content"].endswith(f"(Antwort abgebrochen: {events[-1]['detail']})")
+        assert answer["content"] == "Objektpermanenz entsteht [1], aber"
+        assert answer["aborted"] == events[-1]["detail"]
         assert answer["sources"] == events[0]["sources"]
 
 

@@ -9,11 +9,12 @@ import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import tempfile
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import httpx
@@ -144,12 +145,46 @@ def warm_up(settings: dict, model: str) -> None:
             pass
 
 
-def _open_stream(url: str, body: dict, headers: dict, unreachable: str) -> tuple[httpx.Client, httpx.Response]:
+class Abort:
+    """„Stopp“ im Chat: beendet die Anfrage ans Modell aus einem anderen Thread, auch solange sie noch auf das erste
+    Wort wartet (auf dem Intel-Mac Minuten). Die Anfrage endet dann mit ProviderError; stopped sagt, warum."""
+
+    def __init__(self):
+        self.stopped = False
+        self.finished = False  # Antwort zu Ende, ob gestoppt oder nicht
+        self._end: Callable[[], object] | None = None
+        self._lock = threading.Lock()
+
+    def on(self, end: Callable[[], object]) -> None:
+        """end beendet die gerade begonnene Anfrage; sofort, falls „Stopp“ schneller war."""
+        with self._lock:
+            self._end = end
+            stopped = self.stopped
+        if stopped:
+            end()
+
+    def stop(self) -> None:
+        with self._lock:
+            self.stopped = True
+            end = self._end
+        if end:
+            end()
+
+
+def _hang_up(sock: socket.socket) -> None:
+    try:
+        sock.shutdown(socket.SHUT_RDWR)  # close() allein weckt den Thread nicht, der gerade auf Daten wartet
+    except OSError:
+        pass  # Verbindung schon zu
+
+
+def _open_stream(url: str, body: dict, headers: dict, unreachable: str, abort: Abort | None = None) -> tuple[httpx.Client, httpx.Response]:
     """Startet eine Streaming-Anfrage; Verbindungsfehler werden schon hier zu ProviderError (vor dem ersten Token)."""
     url = local_url(url)
     client = httpx.Client(timeout=TIMEOUT, trust_env=False, follow_redirects=False)
     try:
-        options = ollama_peer.request_options(body, headers=headers, ollama_only=url.endswith("/api/chat"))
+        options = ollama_peer.request_options(body, headers=headers, ollama_only=url.endswith("/api/chat"),
+                                              connected=abort and (lambda sock: abort.on(lambda: _hang_up(sock))))
         return client, client.send(client.build_request("POST", url, **options), stream=True)
     except httpx.TransportError:
         client.close()
@@ -174,6 +209,8 @@ def _check_finish(reason: str | None) -> None:
 
 
 class Ollama:
+    abort: Abort | None = None  # setzt chat.ask, damit „Stopp“ die Anfrage beenden kann
+
     def __init__(self, settings: dict):
         self.url, self.settings = local_url(settings["ollama_url"]), settings
 
@@ -223,7 +260,7 @@ class Ollama:
             "options": {"temperature": self.settings["temperature"], "num_ctx": self.settings["num_ctx"]},
         }
         client, response = _open_stream(
-            f"{self.url}/api/chat", body, {}, f"Ollama ist nicht erreichbar ({self.url}). Bitte die Ollama-App starten."
+            f"{self.url}/api/chat", body, {}, f"Ollama ist nicht erreichbar ({self.url}). Bitte die Ollama-App starten.", self.abort
         )
         if response.status_code == 404:
             _fail(client, response)
@@ -301,6 +338,8 @@ def _parse_json(text: str | None) -> dict:
 
 
 class OpenAICompatible:
+    abort: Abort | None = None
+
     def __init__(self, settings: dict):
         if not settings["openai_url"]:
             raise ProviderError("Bitte in den Einstellungen die Adresse des Servers eintragen (meist mit /v1 am Ende).")
@@ -338,7 +377,7 @@ class OpenAICompatible:
             raise ProviderError(CLOUD)
         body = {"model": model, "messages": messages, "stream": True, "temperature": self.settings["temperature"]}
         client, response = _open_stream(
-            f"{self.url}/chat/completions", body, self.headers, f"Der Server unter {self.url} ist nicht erreichbar."
+            f"{self.url}/chat/completions", body, self.headers, f"Der Server unter {self.url} ist nicht erreichbar.", self.abort
         )
         if response.status_code != 200:
             raise self._error(response.status_code, _fail(client, response))
@@ -417,6 +456,7 @@ class CliProvider:
     könnten sie ~/StudiRAG selbst lesen. Systemprompt per Datei (0600), Frage + Quellen per stdin: nichts in argv.
     """
 
+    abort: Abort | None = None
     anbieter = ""
     exe_name = ""
     label = ""  # „Gemini“: steht in den festen Fehlermeldungen, telemetry.error_code ordnet sie darüber zu
@@ -488,6 +528,8 @@ class CliProvider:
             raise ProviderError(self.missing) from None
         watchdog = threading.Timer(TIMEOUT.read, proc.kill)  # hängt die CLI, endet die Antwort wie bei Ollama
         watchdog.start()
+        if self.abort:
+            self.abort.on(proc.kill)
 
         def tokens():
             state = {"done": False, "has_text": False}

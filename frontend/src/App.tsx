@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, byName, filesFromDrop, quoteOf, roughly, send, track, uploadAll, type CardSource, type FileItem, type Settings, type Status, type Tree, type Upload } from './api'
 import { Cards } from './Cards'
+import { unseen, useAnswering } from './answers'
 import { Chat } from './Chat'
 import { useDialog } from './Dialog'
 import { Feedback, type Question } from './Feedback'
@@ -57,7 +58,8 @@ export default function App() {
   const [dropTarget, setDropTarget] = useState(false)
   const [feedback, setFeedback] = useState<Question | null>(null) // Vivi fragt nach
   const [claudeReady, setClaudeReady] = useState(false)
-  const [answering, setAnswering] = useState(false) // Chat-Antwort läuft
+  const [chatBusy, setChatBusy] = useState(false)
+  const answering = useAnswering() || chatBusy // Chat-Antwort läuft, auch wenn gerade ein anderer Bereich offen ist
   const { ask, dialog } = useDialog()
   const lastCounts = useRef('')
 
@@ -146,6 +148,9 @@ export default function App() {
   /** Bereich wechseln und dabei das sichtbare Modul mitnehmen: Dateien und Notebooks zeigen ohne Wahl das erste. */
   function show(next: View) {
     if (fileModule && (view === 'files' || view === 'notebooks')) setModuleId(fileModule.id)
+    // Läuft (oder wartet ungesehen) eine Antwort, führt „Chat“ zu ihr zurück
+    const answer = next === 'chat' && view !== 'chat' ? unseen((a) => a.notebookId === null) : undefined
+    if (answer && (answer.moduleId === null || tree.folders.some((f) => f.id === answer.moduleId))) setModuleId(answer.moduleId)
     setChatFile(null)
     setView(next)
   }
@@ -410,7 +415,7 @@ export default function App() {
         <div className="min-h-0 flex-1">
           {view === 'notebooks' && (fileModule ? <Notebooks key={fileModule.id} tree={tree} module={fileModule} name={name}
             reloadTree={load} openFile={(file) => setViewing({ file })} openSource={(s) => openSource(s, 'chat', s.n)} openNote={openNote}
-            fastMode={settings?.fast_mode ?? false} setFastMode={setFastMode} shortAnswers={shortAnswers} web={web} onBusy={setAnswering} canRate={settings?.telemetry === true} memoryOn={settings?.memory ?? false} modelLabels={settings?.model_labels} />
+            fastMode={settings?.fast_mode ?? false} setFastMode={setFastMode} shortAnswers={shortAnswers} web={web} onBusy={setChatBusy} canRate={settings?.telemetry === true} memoryOn={settings?.memory ?? false} modelLabels={settings?.model_labels} />
             : <p className="mt-24 text-center text-gray-600">Lege zuerst links ein Modul an. Darin kannst du Notebooks für deine Themen erstellen.</p>)}
           {view === 'files' &&
             (fileModule ? (
@@ -457,7 +462,7 @@ export default function App() {
               reloadTree={load}
               openConnections={() => { setSettingsSection('verbindungen'); setView('settings') }}
               memoryOn={settings?.memory ?? false}
-              onBusy={setAnswering}
+              onBusy={setChatBusy}
               canRate={settings?.telemetry === true}
               modelLabels={settings?.model_labels}
               fach={fachOf(moduleId)}
