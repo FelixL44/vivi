@@ -22,7 +22,7 @@ from .search import _folder_in
 from .settings import load, save
 from .storage import Conflict, NotFound, Store, UserError, clean_name
 
-# httpx protokolliert Adressen, und Download-Adressen tragen den Token: nie ins Vivi.log (landet in „Problem melden“)
+# httpx protokolliert Adressen, und Download-Adressen tragen den Token: nie ins Vivi.log (landet unter Einstellungen → „Protokoll“)
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
 router = APIRouter(prefix="/api")

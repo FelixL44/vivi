@@ -353,7 +353,7 @@ LOG_TAIL = 64 * 1024  # Bytes vom Ende des Protokolls
 
 @router.get("/report")
 def report(request: Request, s: Store = Depends(store)):
-    """„Problem melden“: Systeminfo, Modelle, Zustand und das Ende des Protokolls als Text. Vivi verschickt
+    """Einstellungen → „Protokoll“: Systeminfo, Modelle, Zustand und das Ende des Protokolls als Text. Vivi verschickt
     nichts; sie sieht den Text vorher und kann ihn kürzen. Das Protokoll enthält Datei- und Ordnernamen."""
     cfg, info = load(s.conn), system_info()
     counts = {r[0]: r[1] for r in s.conn.execute("SELECT status, COUNT(*) FROM files GROUP BY status")}
