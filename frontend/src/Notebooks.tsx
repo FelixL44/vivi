@@ -14,11 +14,12 @@ type Props = {
   openSource: (source: Source) => void
   openNote: (file: Note) => void
   fastMode: boolean; setFastMode: (on: boolean) => void; shortAnswers: Switch; web?: WebSearch
+  openAll: () => void
   onBusy: (busy: boolean) => void; canRate: boolean; memoryOn?: boolean
   modelLabels?: Record<string, string>
 }
 
-export function Notebooks({ tree, module, name, reloadTree, openFile, openSource, openNote, fastMode, setFastMode, shortAnswers, web, onBusy, canRate, modelLabels, memoryOn }: Props) {
+export function Notebooks({ tree, module, name, reloadTree, openFile, openSource, openNote, fastMode, setFastMode, shortAnswers, web, openAll, onBusy, canRate, modelLabels, memoryOn }: Props) {
   const [books, setBooks] = useState<Notebook[]>([])
   // Läuft hier noch eine Antwort, gleich wieder zu ihr
   const [bookId, setBookId] = useState<number | null>(() => unseen((a) => a.moduleId === module.id && a.notebookId !== null)?.notebookId ?? null)
@@ -235,7 +236,7 @@ export function Notebooks({ tree, module, name, reloadTree, openFile, openSource
       </aside>
       <div className="min-h-0 min-w-0 flex-1">
         <Chat key={book.id} tree={tree} name={name} moduleId={module.id} initialFileId={null} notebook={book}
-          fastMode={fastMode} setFastMode={setFastMode} shortAnswers={shortAnswers} web={web} canRate={canRate} memoryOn={memoryOn} onBusy={setChatBusy} openSource={openSource} modelLabels={modelLabels}
+          fastMode={fastMode} setFastMode={setFastMode} shortAnswers={shortAnswers} web={web} canRate={canRate} memoryOn={memoryOn} onBusy={setChatBusy} openAll={openAll} openSource={openSource} modelLabels={modelLabels}
           onNoteCreated={(note) => { setRevision((n) => n + 1); openNote(note); reloadTree().catch((e) => setError(e.message)) }} />
       </div>
     </div> : book?.archived ? <p>Dieses Notebook ist archiviert. Unter „Alle Notebooks“ kannst du es wiederherstellen.</p> : <p role="status">Lade Notebook …</p>}

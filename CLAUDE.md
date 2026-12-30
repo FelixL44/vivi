@@ -444,6 +444,12 @@ Erstes Ticket der Design-Durchsicht (FEL-272). Vorher verdeckte die Aktionsleist
 - **Abfrage-Runde liegt außerhalb von React** (`rounds` in Quiz.tsx, je Modul und Art): Frage, Antwort und Zählung überstehen den Wechsel ins Glossar, auch während eine Frage entsteht. „Weiß ich nicht“ zählt als „nicht gewusst“ statt „falsch“. Fokus liegt auf der Frage.
 - WebKit-Schnappschüsse (`takeSnapshot`) zeigen Rückseiten gespiegelt, weil sie `backface-visibility` nicht beachten; kein Fehler der Karte.
 
+### Chat: nichts gefunden, kleines Fenster, Modellmenü (FEL-278, 30.12.2026)
+
+- **„Nichts gefunden“ in einem Teil** (Modul, Ordner, ausgewählte Dateien, Notebook) → Knopf „In allen Modulen suchen“: neuer Chat über alle Module mit derselben Frage (`askEverywhere`; die neue Ansicht findet die laufende Antwort über `unseen`). Karteikarte und Notiz lassen sich aus so einer Antwort nicht speichern, die Fundstellen heißen „Ähnliche Stellen“.
+- **Unter 1000 px Fensterbreite** ist die Chatliste zu und legt sich auf Wunsch über das Gespräch; die gemerkte Wahl für breite Fenster bleibt davon unberührt.
+- **Modellmenü**: Modelle mit eigenem Namen, dann die Cloud-Anbieter, zuletzt „Weitere“ (technische Ollama-Namen). Der Fokus bleibt im Suchfeld, Pfeiltasten wandern (`aria-activedescendant`), Enter wählt, Esc schließt. Solange die Modelle laden, hält ein grauer Balken den Platz frei.
+
 ### Eingabeleiste im Chat (19.12.2026)
 
 Wunsch des Auftraggebers nach dem Vorbild von T3 (Mockups `prototypes/chat-eingabe.html` und `prototypes/chat-v2.html`, beide gebaut).

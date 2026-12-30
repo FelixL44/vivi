@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { forget, startAnswer, stopAnswer, unseen, useAnswers } from './answers'
 import { api, byName, chatNoteText, copyText, descendants, effectiveShare, folderPaths, send, track, type ChatModel, type ChatRow, type Memory, type Message, type Notebook, type Source, type Switch, type Tree, type WebSearch } from './api'
 import { CardEditor, fileOptions } from './Cards'
@@ -25,10 +25,11 @@ type Props = {
   fach?: string // Fachpaket des Moduls („Jura“): sucht zusätzlich mit Beispielfragen
   reloadTree?: () => void // nach einer Freigabe im Chat
   openConnections?: () => void // Einstellungen → Verbindungen
+  openAll: () => void // Chat über alle Module zeigen
   memoryOn?: boolean // Erinnerungen an (FEL-189): Merken-Knopf und Hinweise
 }
 
-export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCreated, fastMode, setFastMode, shortAnswers, web, onBusy, canRate, notebook, modelLabels, fach, reloadTree, openConnections, memoryOn = false }: Props) {
+export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCreated, fastMode, setFastMode, shortAnswers, web, onBusy, canRate, notebook, modelLabels, fach, reloadTree, openConnections, openAll, memoryOn = false }: Props) {
   const notebookId = notebook?.id ?? null
   const [chats, setChats] = useState<ChatRow[]>([])
   // Zurück im Chat: die Antwort, die inzwischen weiterlief, statt eines leeren „Neuer Chat“
@@ -39,26 +40,32 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
   const [loaded, setLoaded] = useState<Message[]>([])
   const messages = answer?.messages ?? loaded
   const [chatModels, setChatModels] = useState<ChatModel[]>([])
+  const [modelsReady, setModelsReady] = useState(false) // dauert beim ersten Mal über eine Sekunde (Anmeldung der CLIs)
   const [chosenModel, setChosenModel] = useState<string | null>(resumed?.model ?? null)
   // Cloud-Modell gewählt, aber nicht verbunden bzw. im Bereich nicht freigegeben: Vivi fragt direkt hier (FEL-185)
   const [pending, setPending] = useState<{ model: ChatModel; kind: 'connect' | 'share' } | null>(null)
   const [shareIds, setShareIds] = useState<number[]>([])
   const [input, setInput] = useState('')
-  const [listHidden, setListHidden] = useState(() => localStorage.getItem('vivi-chatliste') === 'aus')
+  const [listOff, setListOff] = useState(() => localStorage.getItem('vivi-chatliste') === 'aus')
+  // Schmales Fenster: Die Liste ist zu und legt sich auf Wunsch über das Gespräch, statt ihm den Platz zu nehmen
+  const narrow = useSyncExternalStore(narrowWindow.subscribe, () => narrowWindow.query.matches)
+  const [listOver, setListOver] = useState(false)
+  const listHidden = narrow ? !listOver : listOff
+  const setListHidden = narrow ? (hide: boolean) => setListOver(!hide) : setListOff
   const [chatQuery, setChatQuery] = useState('')
   useEffect(() => {
-    localStorage.setItem('vivi-chatliste', listHidden ? 'aus' : 'an')
-  }, [listHidden])
+    localStorage.setItem('vivi-chatliste', listOff ? 'aus' : 'an')
+  }, [listOff])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === '\\') {
         e.preventDefault()
-        setListHidden((h) => !h)
+        setListHidden(!listHidden)
       }
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  }, [])
+  })
   // Aus dem Chat angehängte Dateien: liegen danach normal im Modul (bzw. Eingang/Notebook), der Chip zeigt, ob sie eingelesen sind
   const [attached, setAttached] = useState<number[]>([])
   const fileInput = useRef<HTMLInputElement>(null)
@@ -126,7 +133,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
 
   const loadModels = useCallback(() => {
     let alive = true
-    api<ChatModel[]>(modelsUrl).then((list) => { if (alive) setChatModels(list) }).catch(() => {})
+    api<ChatModel[]>(modelsUrl).then((list) => { if (alive) setChatModels(list) }).catch(() => {}).finally(() => { if (alive) setModelsReady(true) })
     return () => { alive = false }
   }, [modelsUrl])
 
@@ -202,7 +209,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
     setChatId(id)
     setChosenModel(chat.model)
     setLoaded(chat.messages)
-    setChats((all) => all.map((c) => c.id === id ? { ...c, ...chat } : c))
+    setListOver(false)
   }
 
   async function removeChat(chat: ChatRow) {
@@ -214,6 +221,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
   }
 
   function newChat() {
+    setListOver(false)
     setChatId(null)
     setChosenModel(null)
     setLoaded([])
@@ -346,6 +354,21 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
     }
   }
 
+  /** „Nichts gefunden“ in einem Teil: dieselbe Frage in einem neuen Chat über alle Module. */
+  async function askEverywhere(question: string) {
+    setError(null)
+    try {
+      const { id } = await send<ChatRow>('POST', '/chats', { folder_id: null, file_ids: null })
+      startAnswer({ chatId: id, moduleId: null, notebookId: null, model: activeModel?.model }, [], question)
+      if (moduleId === null && notebookId === null) {
+        setLoaded([])
+        setChatId(id)
+      } else openAll() // die neue Ansicht zeigt die laufende Antwort von selbst (unseen)
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
   function submit() {
     if (!canSend) return // auch per Enter: nicht, solange eine angehängte Datei noch eingelesen wird
     setInput('')
@@ -365,6 +388,9 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
       ? `Ordner ${paths.get(current.folder_id)}`
       : moduleName
     : null
+  // Gibt es außerhalb dessen, was dieser Chat durchsucht, noch etwas?
+  const partial = notebookId !== null || Boolean(current && (current.file_ids !== null || current.folder_id !== null
+    || (current.module_id !== null && tree.folders.filter((f) => f.parent_id === null).length > 1)))
   const isCloudModel = (id: string) => Boolean(chatModels.find((m) => m.model === id)?.anbieter) || /^(claude|gemini|chatgpt)\//.test(id)
   // Erst mit dem ersten Wort bekommt ein neuer Chat seinen Namen; bis dahin steht hier schon die Frage
   const titleOf = (c: ChatRow) => (c.title === 'Neuer Chat' && running.get(c.id)?.messages.at(-2)?.content) || c.title
@@ -372,8 +398,8 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
   const shownChats = q ? chats.filter((c) => titleOf(c).toLocaleLowerCase('de').includes(q)) : chats
 
   return (
-    <div className="flex h-full min-h-0 gap-6">
-      {notebookId === null && !listHidden && <aside className="flex w-72 shrink-0 flex-col">
+    <div className="relative flex h-full min-h-0 gap-6">
+      {notebookId === null && !listHidden && <aside className={`flex w-72 shrink-0 flex-col ${narrow ? 'absolute inset-y-0 left-0 z-10 rounded-lg border border-gray-300 bg-gray-50 p-2 shadow-xl' : ''}`}>
         <div className="mb-2 flex items-center gap-0.5">
           <label className="flex min-w-0 flex-1 items-center gap-2 rounded-sm px-2 py-1.5 text-gray-500 focus-within:bg-white focus-within:shadow-sm">
             <Icon name="search" scale={1.5} />
@@ -428,7 +454,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
         </nav>
       </aside>}
 
-      <section className="flex min-w-0 flex-1 flex-col rounded-lg border border-gray-200 bg-white">
+      <section onMouseDown={() => setListOver(false)} className="flex min-w-0 flex-1 flex-col rounded-lg border border-gray-200 bg-white">
         <header className="flex flex-wrap items-center gap-3 border-b border-gray-200 px-5 py-3">
           {notebookId === null && listHidden && (
             <div className="-ml-2 flex">
@@ -436,7 +462,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
               <button onClick={newChat} aria-label="Neuer Chat" title="Neuer Chat" className={iconButton}><Icon name="compose" /></button>
             </div>
           )}
-          <h2 className="mr-auto text-lg font-semibold">{current ? titleOf(current) : 'Neuer Chat'}</h2>
+          <h2 title={current ? titleOf(current) : undefined} className="min-w-0 flex-1 basis-40 truncate text-lg font-semibold">{current ? titleOf(current) : 'Neuer Chat'}</h2>
           {fach && <span className="tag text-gray-700" title="Sucht zusätzlich mit dem Fachpaket (Gesetze und Beispielfragen)">Fach: {fach}</span>}
           {notebookId !== null && <>
             <select aria-label="Notebook-Chat auswählen" value={chatId ?? ''}
@@ -451,12 +477,12 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
           {web?.on ? <span className="text-sm text-gray-500">Sucht im Internet, nicht in deinen Unterlagen.</span> : notebookId !== null ? <span className="text-sm text-gray-500">Sucht nur in den eingeschlossenen Notebook-Quellen und fertigen Notizen.</span> : current ? (
             <span className="text-sm text-gray-500">Sucht in: {current.file_ids === null ? scopeLabel : `${current.file_ids.length} ausgewählten ${current.file_ids.length === 1 ? 'Datei' : 'Dateien'}`}</span>
           ) : (
-            <label className="flex items-center gap-2 text-sm text-gray-600">
+            <label className="flex min-w-0 items-center gap-2 text-sm whitespace-nowrap text-gray-600">
               Suchen in
               <select value={scope} disabled={busy} onChange={(e) => {
                 setScope(e.target.value)
                 setSelectedFiles(null)
-              }} className="rounded-md border border-gray-300 px-2 py-1">
+              }} className="min-w-0 flex-1 rounded-md border border-gray-300 px-2 py-1 text-ellipsis">
                 <option value="">{moduleId === null ? 'allen Modulen' : `ganz „${moduleName}“`}</option>
                 {folderOptions.map((f) => (
                   <option key={f.id} value={f.id}>
@@ -527,6 +553,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
                 key={i}
                 message={m}
                 onWebSearch={web && !web.on ? () => web.set(true) : undefined}
+                onEverywhere={partial && !busy ? () => askEverywhere(messages[i - 1]?.content ?? '') : undefined}
                 modelName={m.model ? formatModel(m.model) : undefined}
                 canRate={canRate}
                 onSource={openSource}
@@ -642,7 +669,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
                 <Icon name="lines" scale={1} />Kurz
               </button>
               <div className="ml-auto flex items-center gap-1.5">
-                {chatModels.length > 0 && <ModelPicker models={chatModels} active={activeModel} disabled={busy} onPick={pickModel} />}
+                <ModelPicker models={chatModels} loading={!modelsReady} active={activeModel} disabled={busy} onPick={pickModel} />
                 <button type="button" onClick={toggleMic} disabled={mic === 'busy'} aria-pressed={mic === 'rec'}
                   aria-label={mic === 'rec' ? 'Aufnahme beenden' : 'Frage einsprechen'} title="Frage einsprechen (wird auf diesem Rechner abgeschrieben)"
                   className={`${iconButton} ${mic === 'rec' ? 'animate-pulse bg-red-50 text-red-800' : ''}`}>
@@ -724,6 +751,14 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
   )
 }
 
+const narrowWindow = {
+  query: matchMedia('(max-width: 999px)'),
+  subscribe: (f: () => void) => {
+    narrowWindow.query.addEventListener('change', f)
+    return () => narrowWindow.query.removeEventListener('change', f)
+  },
+}
+
 /** Sekunden seit einem Zeitpunkt, jede Sekunde neu; null = nichts zu zählen. */
 function useSeconds(since: number | null) {
   const [now, setNow] = useState(Date.now)
@@ -762,67 +797,92 @@ function whenGroup(utc: string) {
 
 const ModelDot = ({ cloud }: { cloud: boolean }) => <span aria-hidden className={`h-2 w-2 shrink-0 rounded-[2px] ${cloud ? 'bg-amber-600' : 'bg-mint'}`} />
 
-/** Modellwahl am Eingabefeld: aufklappendes Fenster mit Suche, lokale Modelle zuerst, dann je Cloud-Anbieter. */
-function ModelPicker({ models, active, disabled, onPick }: { models: ChatModel[]; active?: ChatModel; disabled: boolean; onPick: (model: string) => void }) {
+/** Modellwahl am Eingabefeld: aufklappendes Fenster mit Suche, Modelle mit eigenem Namen zuerst, dann je Cloud-Anbieter,
+ *  zuletzt alle anderen lokalen. Der Fokus bleibt im Suchfeld, Pfeiltasten wandern durch die Liste, Enter wählt. */
+function ModelPicker({ models, loading, active, disabled, onPick }: { models: ChatModel[]; loading: boolean; active?: ChatModel; disabled: boolean; onPick: (model: string) => void }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
+  const [at, setAt] = useState(0)
+  const id = useId()
   const box = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (!open) return
-    const close = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !box.current?.contains(e.target as Node)) setOpen(false)
+    const outside = (e: MouseEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false)
     }
-    document.addEventListener('mousedown', close)
-    document.addEventListener('keydown', close)
-    return () => {
-      document.removeEventListener('mousedown', close)
-      document.removeEventListener('keydown', close)
-    }
+    document.addEventListener('mousedown', outside)
+    return () => document.removeEventListener('mousedown', outside)
   }, [open])
+  useEffect(() => {
+    if (open) document.getElementById(`${id}-${at}`)?.scrollIntoView({ block: 'nearest' })
+  }, [open, at, id])
 
   const q = query.trim().toLocaleLowerCase('de')
   const matches = (m: ChatModel) => !q || `${m.label} ${m.model}`.toLocaleLowerCase('de').includes(q)
   const groups = new Map<string, ChatModel[]>([['Lokal', []]])
   for (const m of models.filter(matches)) {
     // Gruppe nach Modellfamilie („Claude Sonnet“ → „Claude“), so wie die Modelle im Chat heißen
-    const key = m.anbieter ? m.label.split(' ')[0] : 'Lokal'
+    const key = m.anbieter ? m.label.split(' ')[0] : m.label !== m.model ? 'Lokal' : 'Weitere'
     groups.set(key, [...(groups.get(key) ?? []), m])
+  }
+  const rest = groups.get('Weitere')
+  if (rest && groups.delete('Weitere')) groups.set('Weitere', rest)
+  const shown = [...groups.values()].flat()
+
+  function close() {
+    setOpen(false)
+    trigger.current?.focus()
+  }
+  function pick(m: ChatModel) {
+    close()
+    onPick(m.model)
+  }
+  function onKeyDown(e: React.KeyboardEvent) {
+    const next = { ArrowDown: (at + 1) % shown.length, ArrowUp: (at - 1 + shown.length) % shown.length }[e.key]
+    if (next !== undefined) setAt(next || 0)
+    else if (e.key === 'Enter') { if (shown[at]) pick(shown[at]) }
+    else if (e.key === 'Escape' || e.key === 'Tab') close()
+    else return
+    e.preventDefault()
   }
   const tag = (m: ChatModel) => !m.connected ? 'verbinden' : !m.allowed ? 'nicht freigegeben'
     : m.coverage?.partial ? `${m.coverage.shared} von ${m.coverage.total} ${m.coverage.unit}` : null
 
   return (
     <div ref={box} data-tour="model-picker" className="relative">
-      <button type="button" disabled={disabled} aria-haspopup="listbox" aria-expanded={open} aria-label={`Modell: ${active?.label ?? 'keins'}`}
+      <button ref={trigger} type="button" disabled={disabled || models.length === 0} aria-haspopup="listbox" aria-expanded={open} aria-label={`Modell: ${active?.label ?? 'keins'}`}
         onClick={() => {
           setOpen(!open)
           setQuery('')
+          setAt(Math.max(0, shown.findIndex((m) => m.model === active?.model)))
         }}
         className={`flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50 ${open ? 'bg-gray-100' : ''}`}>
         {active && <ModelDot cloud={Boolean(active.anbieter)} />}
-        <span className="max-w-44 truncate">{active?.label ?? 'Modell wählen'}</span>
+        {loading && !active
+          ? <span aria-hidden className="h-3 w-24 animate-pulse rounded-sm bg-gray-200" />
+          : <span className="max-w-44 truncate">{active?.label ?? (models.length ? 'Modell wählen' : 'Kein Modell')}</span>}
         <Icon name="chevronDown" scale={1} />
       </button>
       {open && (
         <div className="absolute bottom-full right-0 z-20 mb-2 w-80 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-xl">
           <label className="flex items-center gap-2 border-b border-gray-200 px-3 py-2.5 text-gray-500">
             <Icon name="search" scale={1.5} />
-            <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Modell suchen …" aria-label="Modell suchen"
+            <input autoFocus value={query} onChange={(e) => { setQuery(e.target.value); setAt(0) }} onKeyDown={onKeyDown} placeholder="Modell suchen …" aria-label="Modell suchen"
+              role="combobox" aria-expanded aria-controls={id} aria-activedescendant={shown[at] && `${id}-${at}`}
               className="min-w-0 flex-1 bg-transparent text-sm text-gray-900 outline-none placeholder:text-gray-500" />
           </label>
-          <div role="listbox" aria-label="Modell" className="max-h-[min(30rem,65vh)] overflow-auto">
+          <div role="listbox" id={id} aria-label="Modell" className="max-h-[min(30rem,65vh)] overflow-auto">
             {[...groups].filter(([, items]) => items.length > 0).map(([label, items]) => (
-              <div key={label} className="border-b border-dotted border-gray-200 p-1.5 last:border-0">
-                <p className="smallcaps px-2 pb-1 pt-1.5 text-gray-500">{label}</p>
+              <div key={label} role="group" aria-label={label} className="border-b border-dotted border-gray-200 p-1.5 last:border-0">
+                <p aria-hidden className="smallcaps px-2 pb-1 pt-1.5 text-gray-500">{label}</p>
                 {items.map((m) => {
                   const on = m.model === active?.model
+                  const index = shown.indexOf(m)
                   return (
-                    <button key={m.model} type="button" role="option" aria-selected={on}
-                      onClick={() => {
-                        onPick(m.model)
-                        setOpen(false)
-                      }}
-                      className="flex w-full items-center gap-2.5 rounded-sm px-2 py-2 text-left hover:bg-blue-50 focus-visible:bg-blue-50 focus-visible:outline-none">
+                    <button key={m.model} id={`${id}-${index}`} type="button" tabIndex={-1} role="option" aria-selected={on}
+                      onClick={() => pick(m)} onMouseMove={() => setAt(index)}
+                      className={`flex w-full items-center gap-2.5 rounded-sm px-2 py-2 text-left ${index === at ? 'bg-blue-50' : ''}`}>
                       <ModelDot cloud={Boolean(m.anbieter)} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm">{m.label}</span>
@@ -897,14 +957,16 @@ const iconButton = 'grid h-9 w-9 shrink-0 place-items-center rounded-full text-g
 const chip = (on: boolean) => `flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[13px] ${
   on ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-gray-200 text-gray-600 hover:border-gray-400'}`
 
-function Answer({ message, modelName, canRate, onSource, onSaveCard, onSaveNote, savingNote, onWebSearch, onRetry }: {
+function Answer({ message, modelName, canRate, onSource, onSaveCard, onSaveNote, savingNote, onWebSearch, onEverywhere, onRetry }: {
   message: Message; modelName?: string; canRate: boolean; onSource: (s: Source) => void; onSaveCard?: () => void; onSaveNote?: () => void; savingNote: boolean
   onRetry?: () => void // letzte Antwort abgebrochen: dieselbe Frage noch einmal
   onWebSearch?: () => void // „nichts gefunden“ in ihren Unterlagen: Internetsuche anbieten (nur mit Exa-Schlüssel)
+  onEverywhere?: () => void // … nur ein Teil durchsucht: dieselbe Frage in allen Modulen
 }) {
   const sources = message.sources ?? []
   const cited = sources.filter((s) => message.content.includes(`[${s.n}]`))
   const others = sources.filter((s) => !cited.includes(s))
+  const nothing = message.content.startsWith('Dazu habe ich in deinen Unterlagen nichts gefunden.')
   const sourceButton = (s: Source) => (
     <li key={s.n}>
       <Peekable source={s} onClick={() => onSource(s)} className="flex w-full items-baseline gap-2 border-b border-dotted border-gray-400 py-1.5 text-left hover:text-blue-700">
@@ -954,7 +1016,13 @@ function Answer({ message, modelName, canRate, onSource, onSaveCard, onSaveNote,
           }}
         />
       </div>
-      {onWebSearch && message.content.startsWith('Dazu habe ich in deinen Unterlagen nichts gefunden.') && (
+      {onEverywhere && nothing && (
+        <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-gray-600">
+          Gesucht habe ich nur in einem Teil deiner Unterlagen.
+          <button onClick={onEverywhere} className="rounded-full border border-gray-300 px-3 py-1 hover:bg-mint hover:text-ink">In allen Modulen suchen</button>
+        </p>
+      )}
+      {onWebSearch && nothing && (
         <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-gray-600">
           Schalte gerne die Internetsuche an, dann sehe ich mich dort um.
           <button onClick={onWebSearch} className="rounded-full border border-gray-300 px-3 py-1 hover:bg-mint hover:text-ink">Internetsuche einschalten</button>
@@ -982,17 +1050,17 @@ function Answer({ message, modelName, canRate, onSource, onSaveCard, onSaveNote,
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
           {canRate && message.aborted == null && <Rating />}
           <CopyButton text={[message.content, cited.length ? `Quellen:\n${cited.map((s) => `[${s.n}] ${s.label}`).join('\n')}` : ''].filter(Boolean).join('\n\n')} />
-          <button onClick={onSaveCard} className={action}>
+          {!nothing && <button onClick={onSaveCard} className={action}>
             Als Karteikarte speichern
-          </button>
-          {onSaveNote && <button disabled={savingNote} onClick={onSaveNote} className={`${action} disabled:opacity-50`}>
+          </button>}
+          {onSaveNote && !nothing && <button disabled={savingNote} onClick={onSaveNote} className={`${action} disabled:opacity-50`}>
             Als Notiz speichern
           </button>}
         </div>
       )}
       {others.length > 0 && message.content && (
         <details className="mt-2 text-sm text-gray-600">
-          <summary className="cursor-pointer">{cited.length ? 'Weitere gefundene Stellen' : 'Gefundene Stellen'}</summary>
+          <summary className="cursor-pointer">{nothing ? 'Ähnliche Stellen' : cited.length ? 'Weitere gefundene Stellen' : 'Gefundene Stellen'}</summary>
           <ul className="mt-1 space-y-0.5 pl-3">{others.map(sourceButton)}</ul>
         </details>
       )}
