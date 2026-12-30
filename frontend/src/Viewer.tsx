@@ -9,13 +9,16 @@ const MARKDOWN = ['md', 'markdown']
 const TEXT = ['txt', 'csv', 'json', ...MARKDOWN]
 const OFFICE = ['docx', 'pptx', 'xlsx', 'doc', 'ppt', 'xls'] // Browser kann sie nicht anzeigen: gelesener Text je Seite
 
-// Links in PDFs öffnen im neuen Tab/Standardbrowser statt das App-Fenster ohne Adresszeile zu ersetzen
+// Einstellungen für pdf.js, bevor es startet
 if (typeof document !== 'undefined') {
   document.addEventListener('webviewerloaded', (e) => {
     const opts = (e as CustomEvent<{ source?: { PDFViewerApplicationOptions?: { set: (k: string, v: unknown) => void } } }>)
       .detail?.source?.PDFViewerApplicationOptions
     opts?.set('disablePreferences', true)
+    // Links in PDFs öffnen im neuen Tab/Standardbrowser statt das App-Fenster ohne Adresszeile zu ersetzen
     opts?.set('externalLinkTarget', 2) // LinkTarget.BLANK
+    // Markieren, Text und Zeichnen aus: Vivi speichert sie nicht, beim Schließen wären sie weg
+    opts?.set('annotationEditorMode', -1) // AnnotationEditorType.DISABLE
   })
 }
 
