@@ -220,6 +220,7 @@ Dateien, die du in der App löschst, landen im Papierkorb und lassen sich dort w
 | Gelber Hinweis „Ollama ist nicht erreichbar“ | Ollama aus dem Programme-Ordner starten. Unter **Einstellungen → Verbindung testen** steht, was sonst noch fehlt. |
 | „Das Modell … fehlt“ | Programm **Terminal** öffnen, den angezeigten Befehl (z. B. `ollama pull qwen2.5:7b`) eintippen, Enter. |
 | Eine Datei zeigt „Fehler“ | Die Meldung darunter erklärt den Grund. Bei Bedarf mit der Maus über die Datei → **Erneut versuchen**. |
+| Vivi findet nichts, obwohl es in deinen Unterlagen steht | Schau unter „Dateien“, ob dort „wartet“ steht. Dann ist die Datei noch nicht gelesen: Vivi offen lassen, bis unten links „Alle Dateien durchsuchbar ✓“ steht. |
 | Antworten sind sehr langsam | Unter **Einstellungen** ein kleineres Chat-Modell wählen. Frag deinen Bruder, welches gut passt. |
 | Dateien im Finder geändert, App zeigt alten Stand | Im Bereich „Dateien“ auf **Neu einlesen** klicken. |
 | Gelber Hinweis „Die gespeicherte Modell-Adresse wurde blockiert“ | Eine alte Einstellung zeigt auf einen fremden Server. Vivi verwendet diese Adresse nicht. Unter Einstellungen die Ollama-Adresse auf `http://127.0.0.1:11434` korrigieren; für LM Studio eine lokale Server-Adresse wie `http://127.0.0.1:1234/v1` verwenden. |

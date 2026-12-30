@@ -23,7 +23,7 @@ from .db import connect
 from .providers import (
     ANBIETER, CLOUD, CLOUD_MODELS, CLOUD_PROVIDERS, FOREIGN_SCRIPT, ProviderError, cloud_anbieter, get_provider, is_cloud, short, warm_up,
 )
-from .search import label, search
+from .search import label, scope_file_ids, search
 from .settings import label as model_label
 from .settings import load
 from .storage import Conflict, NotFound, Store, UserError
@@ -32,6 +32,8 @@ from .telemetry import error_code
 router = APIRouter(prefix="/api")
 
 SOURCES = 5  # Stellen je Antwort: 5 × ~500 Tokens + Verlauf passen gut in num_ctx 8192
+# Cloud-Modelle haben Platz und Tempo für mehr, und die Suche verfehlt seltener etwas (Testdaten: 5 → 49/55, 15 → 53/55 Stellen)
+CLOUD_SOURCES = 15
 FAST_SOURCES = 3  # Schnellmodus: Wartezeit bis zum ersten Wort wächst mit der Länge der Quellen
 HISTORY = 2  # nur die vorige Frage zählt (für Suche und Prompt), frühere Antworten nicht
 NEW_TITLE = "Neuer Chat"
@@ -56,6 +58,18 @@ dahinter: „(Interpretation: …)“. Erfinde dabei keine Zahlen, Studien, Name
 Zusammenhang zählen nicht.
 - Steht die Antwort nicht in den Quellen, schreibe nur diesen einen Satz: „{NOTHING_FOUND}“ Rate nicht.
 - Rückfragen wie „Und wer hat das kritisiert?“ beziehen sich auf die vorige Frage; suche die Antwort in den Quellen."""
+
+
+# Große Cloud-Modelle dürfen aus den Quellen schließen; kleine lokale raten dann (deshalb dort die strengen Regeln)
+_STRICT = SYSTEM_TEMPLATE[SYSTEM_TEMPLATE.index("- Prüfe genau"):SYSTEM_TEMPLATE.index("- Rückfragen")]
+_CLOUD_RULES = f"""- Nicht jede Quelle passt zur Frage: Nutze nur die passenden. Ähnliche Begriffe oder Zahlen aus einem anderen \
+Zusammenhang zählen nicht.
+- Steht die Antwort nicht wörtlich da, lässt sich aber aus einer oder mehreren Quellen erschließen, dann beantworte die \
+Frage: Belege, woraus du schließt, und kennzeichne den Schluss mit „(Interpretation: …)“.
+- Beantworten die Quellen nur einen Teil der Frage, beantworte diesen Teil und sage in einem Satz, was in den Quellen fehlt.
+- Geben die Quellen für die Frage gar nichts her, schreibe nur diesen einen Satz: „{NOTHING_FOUND}“ Rate nicht und \
+ergänze kein Wissen von außen.
+"""
 
 
 def system_prompt(fach_name: str | None = None) -> str:
@@ -92,6 +106,8 @@ def build_messages(question: str, sources: list[dict], history: list[dict], shor
     )
     wish = f"{STYLE_HEAD} {esc(style)}\n\n" if style else ""
     system = system_prompt(fach_name)
+    if cloud:
+        system = system.replace(_STRICT, _CLOUD_RULES)
     if web:  # gleiche Regeln, nur die Herkunft der Quellen stimmt dann
         system = system.replace("aus ihren Unterlagen", "aus einer Internetsuche").replace(NOTHING_FOUND, WEB_NOTHING_FOUND)
     # Erinnerungen über sie in ihrer Nachricht, nicht im Systemprompt: Fachmodelle sind auf dessen Wortlaut
@@ -310,6 +326,28 @@ def _coverage(
     return {"shared": shared, "total": total, "unit": unit, "partial": partial, "hint": hint}
 
 
+def _unread(s: Store, indexer, chat: dict, anbieter: str | None) -> str:
+    """Satz über Dateien im Suchbereich, die (noch) nicht durchsuchbar sind, sonst "". Auf Intel-Macs dauert das Einlesen
+    Stunden; „nichts gefunden“ allein klang dann, als stünde es nicht in den Unterlagen (Nutzerin, 30.12.2026).
+    Wartende Dateien des Bereichs kommen dafür als Nächstes dran."""
+    ids = scope_file_ids(s, chat["folder_id"] or chat["module_id"], chat["file_ids"], anbieter)
+    scope = "" if ids is None else f"WHERE id IN ({','.join(str(int(i)) for i in ids)})"
+    counts = dict(s.conn.execute(f"SELECT status, COUNT(*) FROM files {scope} GROUP BY status").fetchall())
+    waiting = counts.get("pending", 0) + counts.get("processing", 0)
+    files = lambda n: f"{n} {'Datei' if n == 1 else 'Dateien'}"  # noqa: E731
+    notes = []
+    if waiting:
+        indexer.first = ids or []
+        notes.append(f"In diesem Bereich sind {files(waiting)} noch nicht eingelesen, die Antwort kann dort stehen. " + (
+            f"Das Einlesen pausiert gerade: {indexer.problem}" if indexer.problem else
+            "Ich lese sie als Nächstes ein: Lass Vivi offen und frag mich danach noch einmal."))
+    if failed := counts.get("error", 0):
+        notes.append(f"{files(failed)} konnte ich nicht lesen (unter „Dateien“ mit „Fehler“ markiert).")
+    if unsupported := counts.get("unsupported", 0):
+        notes.append(f"{files(unsupported)} kann ich in diesem Format nicht durchsuchen.")
+    return " ".join(notes)
+
+
 def _chat_coverage(s: Store, chat: dict, anbieter: str) -> dict | None:
     if chat["notebook_id"] is not None:
         return _coverage(s, anbieter, notebook_id=chat["notebook_id"])
@@ -408,21 +446,22 @@ def ask(chat_id: int, body: MessageIn, request: Request, s: Store = Depends(stor
             "SELECT role, content FROM messages WHERE chat_id = ? ORDER BY id DESC LIMIT ?", (chat_id, HISTORY)
         )
     ][::-1]
-    previous = _previous(history) or ""
-    # shortcut: Rückfragen („Und bei Milgram?“) werden zusammen mit der vorigen Frage gesucht; ein eigener
-    # Umformulierungs-Aufruf ans Modell wäre genauer, kostet auf dem Intel-Mac aber viele Sekunden
-    query = f"{previous}\n{body.content}" if previous else body.content
+    previous = _previous(history)
     fast = settings["fast_mode"] and anbieter is None
     count = FAST_SOURCES if fast else SOURCES
     short_answer = settings["short_answers"] or fast
     module = s.folder(chat["module_id"]) if chat["module_id"] else None
     web = settings["web_search"]
     if web:  # Internetsuche (Schalter im Chat): nur die Frage geht an Exa, keine lokalen Unterlagen
+        query = f"{previous}\n{body.content}" if previous else body.content
         sources = [{"n": n, **h} for n, h in enumerate(exa.search(settings["exa_api_key"], query, count), 1)]
     else:
+        # shortcut: Rückfragen („Und bei Milgram?“) sucht search() auch zusammen mit der vorigen Frage; ein eigener
+        # Umformulierungs-Aufruf ans Modell wäre genauer, kostet auf dem Intel-Mac aber viele Sekunden
         hits = search(
-            s, request.app.state.index, request.app.state.embed, query, chat["folder_id"] or chat["module_id"], count,
-            file_ids=chat["file_ids"], fach=module and module["fach"], embed_model=settings["embed_model"], anbieter=anbieter,
+            s, request.app.state.index, request.app.state.embed, body.content, chat["folder_id"] or chat["module_id"],
+            CLOUD_SOURCES if anbieter else count, file_ids=chat["file_ids"], fach=module and module["fach"],
+            embed_model=settings["embed_model"], anbieter=anbieter, previous=previous,
         )
         sources = [
             {
@@ -433,6 +472,7 @@ def ask(chat_id: int, body: MessageIn, request: Request, s: Store = Depends(stor
             }
             for n, h in enumerate(hits, 1)
         ]
+    unread = "" if web else _unread(s, request.app.state.indexer, chat, anbieter)
     answer_model = None
     used: list[dict] = []
     if sources:
@@ -447,6 +487,8 @@ def ask(chat_id: int, body: MessageIn, request: Request, s: Store = Depends(stor
         answer_model = model
     elif web:
         start = partial(iter, [f"{WEB_NOTHING_FOUND} Versuch es mit anderen Stichworten."])
+    elif unread:
+        start = partial(iter, [f"Dazu kann ich noch nichts sagen. {unread}"])
     else:
         reason = (
             "In diesem Bereich sind noch keine freigegebenen Dateien durchsuchbar. Bitte einlesen lassen oder ein lokales Modell wählen."
@@ -461,7 +503,7 @@ def ask(chat_id: int, body: MessageIn, request: Request, s: Store = Depends(stor
     track = partial(request.app.state.track, modell=model, anbieter=anbieter or "lokal", schnellmodus=fast, kurz=short_answer, internet=web,
                     anweisung=bool(settings["answer_style"]), notebook=book is not None, fach=bool(module and module["fach"]))
     return StreamingResponse(
-        _stream(request.app.state.db_path, question, sources, start, track, model=answer_model, memories=used,
+        _stream(request.app.state.db_path, question, sources, start, track, model=answer_model, memories=used, unread=unread,
                 after=partial(memory.schedule, request.app, chat_id)),
         media_type="application/x-ndjson",
     )
@@ -545,6 +587,7 @@ def _stream(
     *,
     model: str | None = None,
     memories: list[dict] | None = None,
+    unread: str = "",  # Hinweis auf nicht eingelesene Dateien, nur hinter „nichts gefunden“
     after: Callable[[], object] = lambda: None,
 ) -> Iterator[str]:
     """Erst die gefundenen Stellen (sofort), dann die Antwort.
@@ -595,6 +638,9 @@ def _stream(
             answer.clear()
             outcome["neustart"] = True
             yield _line(type="restart")
+        if unread and "".join(answer).startswith(NOTHING_FOUND):
+            answer.append(f" {unread}")
+            yield _line(type="token", text=answer[-1])
         outcome["abgebrochen"] = False
         yield _line(type="done", message_id=save(), model=model)
     except ProviderError as e:

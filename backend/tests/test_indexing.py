@@ -9,7 +9,7 @@ from concurrent.futures.process import BrokenProcessPool
 import pytest
 
 from studirag import indexing
-from studirag.db import connect
+from studirag.db import MIGRATIONS, connect, migrate
 from studirag.providers import EmbedderUnavailable
 
 
@@ -176,6 +176,39 @@ def test_restart_resumes_interrupted_files(client, parsed):
     indexer.start()  # setzt hängengebliebene Dateien zurück und arbeitet sie im Hintergrund ab
     indexer.stop()
     assert files(client)["a.txt"]["status"] in ("pending", "done")
+
+
+def test_quitting_while_reading_is_not_a_file_error(client, monkeypatch):
+    """stop() beendet den Leseprozess: Bis 1.0.6 bekam die Datei dauerhaft „Fehler“ und fehlte dann in der Suche."""
+    indexer = client.app.state.indexer
+
+    def killed_by_stop(path, sha, cache_dir):
+        indexer._stop.set()
+        raise BrokenProcessPool()
+
+    monkeypatch.setattr(indexing, "process_document", killed_by_stop)
+    module_with_files(client, "a.pdf")
+    drain(client)
+    assert files(client)["a.pdf"]["status"] == "processing" and files(client)["a.pdf"]["error"] is None  # start() → pending
+
+
+def test_update_reads_files_again_that_failed_only_because_vivi_was_closed(tmp_path):
+    conn = connect(tmp_path / "alt.db")
+    for number, sql in enumerate(MIGRATIONS[:-1], start=1):
+        conn.executescript(f"{sql}; PRAGMA user_version = {number};")
+    conn.executescript("""INSERT INTO folders (id, name) VALUES (1, 'M');
+        INSERT INTO files (folder_id, name, size, mtime, status, error) VALUES
+        (1, 'beendet.pdf', 1, 1, 'error', 'Beim Lesen ist das Programm abgestürzt, vermutlich zu wenig Arbeitsspeicher.'),
+        (1, 'leer.pdf', 1, 1, 'error', 'Kein Text gefunden.');""")
+    migrate(conn)
+    assert {r["name"]: r["status"] for r in conn.execute("SELECT name, status FROM files")} == {"beendet.pdf": "pending", "leer.pdf": "error"}
+
+
+def test_files_of_the_last_asked_area_are_read_first(client, parsed):
+    _, ids = module_with_files(client, "a.txt", "b.txt", "c.txt")
+    client.app.state.indexer.first = [ids[2]]
+    drain(client)
+    assert [p.rsplit("/", 1)[-1] for p in parsed] == ["c.txt", "a.txt", "b.txt"]
 
 
 # --- Vorlesungsaufnahmen ------------------------------------------------------

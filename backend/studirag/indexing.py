@@ -284,6 +284,7 @@ class Indexer:
         self.track = track
         self._executor = executor
         self.problem: str | None = None  # globales Hindernis (z. B. Ollama aus), sichtbar über /api/status
+        self.first: list[int] = []  # Dateien aus dem Bereich ihrer letzten Frage: vor den anderen einlesen
         self.current: dict | None = None  # Aufnahme, die gerade transkribiert wird
         self._wake = threading.Event()
         self._stop = threading.Event()
@@ -347,10 +348,11 @@ class Indexer:
         started = time.monotonic()
         try:
             while not self._stop.is_set():
+                first = f"id NOT IN ({','.join(str(int(i)) for i in self.first)})"
                 with conn:
                     row = conn.execute(
                         f"""UPDATE files SET status = 'processing', error = NULL
-                           WHERE id = (SELECT id FROM files WHERE status = 'pending' ORDER BY {MEDIA_LAST}, id LIMIT 1)
+                           WHERE id = (SELECT id FROM files WHERE status = 'pending' ORDER BY {MEDIA_LAST}, {first}, id LIMIT 1)
                            RETURNING id"""
                     ).fetchone()
                 if row is None:
@@ -363,6 +365,8 @@ class Indexer:
                     self.problem = str(e)
                     self._set(conn, row["id"], "pending", None)
                     break
+                if code and self._stop.is_set():
+                    break  # App wird beendet, siehe _set
                 done += 1
                 pages += count
                 if code:
@@ -436,6 +440,8 @@ class Indexer:
             return 0, "einlesen_unerwartet"
 
     def _set(self, conn, file_id: int, status: str, error: str | None) -> None:
+        if status == "error" and self._stop.is_set():
+            return  # stop() bricht das Lesen ab, das ist kein Fehler der Datei: bleibt „processing“, start() liest sie erneut
         with conn:
             conn.execute("UPDATE files SET status = ?, error = ? WHERE id = ? AND status = 'processing'", (status, error, file_id))
 

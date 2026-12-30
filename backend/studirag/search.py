@@ -10,6 +10,7 @@ import threading
 import warnings
 from collections import Counter
 from datetime import timedelta
+from itertools import zip_longest
 from pathlib import Path
 
 import lancedb
@@ -214,30 +215,42 @@ def label(name: str, page: int | None, heading: str) -> str:
     return f"{name}, {unit} {page}"
 
 
-def search(
-    store: Store, index: Index, embed, text: str, folder_id: int | None, k: int, file_ids: list[int] | None = None,
-    fach: str | None = None, embed_model: str = "", anbieter: str | None = None,
-) -> list[dict]:
-    """Sucht im Bereich, optional nur in ausgewählten, weiterhin durchsuchbaren Dateien.
-    fach: Modul mit Fachpaket (z. B. „jura“); dann stimmen ähnliche Beispielfragen für Paragraphen mit (fach.py).
-    anbieter: Die Ausschnitte gehen an diesen Cloud-Anbieter, also nur für ihn freigegebene Dateien (None = lokal)."""
-    if file_ids:
-        file_ids = [r[0] for r in store.conn.execute(
-            f"SELECT id FROM files WHERE status = 'done' AND id IN ({','.join('?' * len(file_ids))})", file_ids,
-        )]
+def scope_file_ids(store: Store, folder_id: int | None, file_ids: list[int] | None, anbieter: str | None) -> list[int] | None:
+    """Dateien im Suchbereich, auch noch nicht eingelesene; None = alle. anbieter: nur für ihn freigegebene."""
     if folder_id is not None:
         allowed = store.file_ids_under(folder_id)
         file_ids = allowed if file_ids is None else sorted(set(file_ids) & set(allowed))
     if anbieter is not None:  # auch ohne Bereich: dann alle freigegebenen statt aller Dateien
         shared = store.shared_file_ids(anbieter)
         file_ids = shared if file_ids is None else sorted(set(file_ids) & set(shared))
+    return file_ids
+
+
+def search(
+    store: Store, index: Index, embed, text: str, folder_id: int | None, k: int, file_ids: list[int] | None = None,
+    fach: str | None = None, embed_model: str = "", anbieter: str | None = None, previous: str | None = None,
+) -> list[dict]:
+    """Sucht im Bereich, optional nur in ausgewählten, weiterhin durchsuchbaren Dateien.
+    fach: Modul mit Fachpaket (z. B. „jura“); dann stimmen ähnliche Beispielfragen für Paragraphen mit (fach.py).
+    anbieter: Die Ausschnitte gehen an diesen Cloud-Anbieter, also nur für ihn freigegebene Dateien (None = lokal).
+    previous: vorige Frage im Chat. Dann zwei Suchen, Treffer abwechselnd: mit ihr zusammen (Rückfrage „Und bei Milgram?“)
+    und nur die neue Frage (Themenwechsel). Nur zusammen fand nach einem Themenwechsel 40 statt 49 von 55 Stellen
+    in den Top 5, abwechselnd 47; Rückfragen unverändert 16/18 (30.12.2026)."""
+    if file_ids:
+        file_ids = [r[0] for r in store.conn.execute(
+            f"SELECT id FROM files WHERE status = 'done' AND id IN ({','.join('?' * len(file_ids))})", file_ids,
+        )]
+    file_ids = scope_file_ids(store, folder_id, file_ids, anbieter)
     if file_ids == []:
         return []  # Niemals auf den ganzen Bestand ausweichen, auch nicht nach Löschen/Verschieben.
-    vector = embed([text])[0]
-    ranked = fachpaket.votes(fach, vector, embed_model) if fach else []
-    rows = index.query(text, vector, file_ids, CANDIDATES if ranked else k)
-    if ranked:
-        rows = with_paragraphs(index, rows, ranked, file_ids, k)
+    queries = [f"{previous}\n{text}", text] if previous else [text]
+    found = []
+    for query, vector in zip(queries, embed(queries)):
+        ranked = fachpaket.votes(fach, vector, embed_model) if fach else []
+        rows = index.query(query, vector, file_ids, CANDIDATES if ranked else k)
+        found.append(with_paragraphs(index, rows, ranked, file_ids, k) if ranked else rows)
+    unique = {(r["file_id"], r["text"]): r for pair in zip_longest(*found) for r in pair if r is not None}
+    rows = list(unique.values())[:k]
     results = []
     for row in rows:
         try:

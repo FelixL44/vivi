@@ -222,7 +222,7 @@ def test_shared_but_unindexed_files_return_fixed_answer_without_calling_cloud_mo
     assert r.status_code == 200
     events = [json.loads(line) for line in r.text.splitlines()]
     assert events[0]["sources"] == [] and events[0]["model"] is None
-    assert "".join(e.get("text", "") for e in events).startswith(chat.NOTHING_FOUND)
+    assert "".join(e.get("text", "") for e in events).startswith("Dazu kann ich noch nichts sagen.")
     assert claude.calls == []
     saved = c.get(f"/api/chats/{chat_id}").json()["messages"]
     assert saved[1]["model"] is None
@@ -231,18 +231,20 @@ def test_shared_but_unindexed_files_return_fixed_answer_without_calling_cloud_mo
 def test_fast_mode_is_ignored_for_cloud_models_and_exa_web_search_works(env, monkeypatch):
     c, _, claude = env
     soz = folder(c, "Sozialpsychologie")
-    upload(c, {f"Sozialpsychologie/Notizen/extra_{n}.txt": f"Verantwortungsdiffusion Studie {n}" for n in range(5)})
+    upload(c, {f"Sozialpsychologie/Notizen/extra_{n}.txt": f"Verantwortungsdiffusion Studie {n}" for n in range(20)})
     share(c, "Sozialpsychologie", ["anthropic"])
     c.put("/api/settings", json={"fast_mode": True})
 
     chat_id = new_chat(c, soz)["id"]
     events = [json.loads(line) for line in send_msg(c, chat_id, "Verantwortungsdiffusion?", model="claude/sonnet").text.splitlines()]
-    assert len(events[0]["sources"]) == chat.SOURCES  # 5 statt FAST_SOURCES (3)
-    assert "Fasse dich kurz" not in claude.calls[0][1][0]["content"]
+    assert len(events[0]["sources"]) == chat.CLOUD_SOURCES  # statt FAST_SOURCES (3)
+    system = claude.calls[0][1][0]["content"]
+    assert "Fasse dich kurz" not in system
+    assert "erschließen" in system and chat.NOTHING_FOUND in system and "Prüfe genau" not in system  # Schlüsse nur bei Cloud-Modellen
 
     c.put("/api/settings", json={"short_answers": True})  # „Kurz“ gilt auch für Cloud-Modelle
     events = [json.loads(line) for line in send_msg(c, chat_id, "Verantwortungsdiffusion?", model="claude/sonnet").text.splitlines()]
-    assert len(events[0]["sources"]) == chat.SOURCES
+    assert len(events[0]["sources"]) == chat.CLOUD_SOURCES
     assert "Fasse dich kurz" in claude.calls[1][1][0]["content"]
 
     # Internetsuche (Exa) mit Cloud-Modell: keine lokalen Dateien, Antwort von Claude
@@ -251,7 +253,7 @@ def test_fast_mode_is_ignored_for_cloud_models_and_exa_web_search_works(env, mon
     events = [json.loads(line) for line in send_msg(c, chat_id, "Webfrage?", model="claude/opus").text.splitlines()]
     assert events[0]["sources"][0]["url"] == "https://example.org/p"
     assert claude.calls[-1][0] == "claude/opus"
-    assert "aus einer Internetsuche" in claude.calls[-1][1][0]["content"]
+    assert "aus einer Internetsuche" in claude.calls[-1][1][0]["content"] and chat.WEB_NOTHING_FOUND in claude.calls[-1][1][0]["content"]
 
 
 def test_warmup_skips_cloud_models(env, monkeypatch):

@@ -495,3 +495,37 @@ def test_nothing_found_later_in_the_answer_is_kept(c, llm):
     llm.reply = ["Objektpermanenz entsteht mit acht Monaten [1]. ", "Dazu habe ich in deinen Unterlagen nichts gefunden."]
     events = ask(c, new_chat(c)["id"], "Objektpermanenz und Mond?")
     assert "".join(e["text"] for e in events if e["type"] == "token").endswith("nichts gefunden.")
+
+
+def test_unread_files_are_named_instead_of_claiming_nothing_is_there(c, llm):
+    """Nutzerin 30.12.2026: „nichts gefunden“, obwohl ihr PDF nur noch auf das Einlesen wartete."""
+    neu = c.post("/api/folders", json={"name": "Management", "parent_id": folder(c, "Sozialpsychologie")}).json()["id"]
+    ids = c.post("/api/files", data={"folder_id": neu, "paths": ["session1.pdf", "film.flv"]},
+                 files=[("files", ("x", b"Porter")), ("files", ("x", b"flv"))]).json()["ids"]
+    events = ask(c, new_chat(c, neu)["id"], "Was sagt Porter?")
+    text = events[1]["text"]
+    assert text.startswith("Dazu kann ich noch nichts sagen.") and "1 Datei noch nicht eingelesen" in text.replace("sind ", "")
+    assert "1 Datei kann ich in diesem Format nicht" in text and "nichts gefunden" not in text and llm.calls == []
+    assert set(ids) == set(c.app.state.indexer.first)  # als Nächstes einlesen
+
+    # Im ganzen Modul gibt es Quellen: Der Hinweis steht nur hinter „nichts gefunden“, nicht hinter einer Antwort
+    module = folder(c, "Sozialpsychologie")
+    assert "eingelesen" not in "".join(e.get("text", "") for e in ask(c, new_chat(c, module)["id"], "Milgram?"))
+    llm.reply = [chat.NOTHING_FOUND]
+    chat_id = new_chat(c, module)["id"]
+    ask(c, chat_id, "Porter?")
+    saved = c.get(f"/api/chats/{chat_id}").json()["messages"][1]["content"]
+    assert saved.startswith(f"{chat.NOTHING_FOUND} In diesem Bereich") and "noch nicht eingelesen" in saved
+
+
+def test_new_topic_in_the_same_chat_is_also_searched_alone(c, llm, monkeypatch):
+    """Zusammen mit der vorigen Frage gesucht, verdrängte das alte Thema die richtige Stelle (40 statt 49 von 55)."""
+    queries = []
+    index = c.app.state.index
+    real = index.query
+    monkeypatch.setattr(index, "query", lambda text, *a: queries.append(text) or real(text, *a))
+    chat_id = new_chat(c)["id"]
+    ask(c, chat_id, "Objektpermanenz?")
+    sources = ask(c, chat_id, "Milgram?")[0]["sources"]
+    assert queries == ["Objektpermanenz?", "Objektpermanenz?\nMilgram?", "Milgram?"]
+    assert len({(s["file_id"], s["text"]) for s in sources}) == len(sources) <= chat.SOURCES

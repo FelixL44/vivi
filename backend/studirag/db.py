@@ -195,6 +195,10 @@ MIGRATIONS = [
     ALTER TABLE messages ADD COLUMN memories TEXT;  -- JSON [{id, text}]: Erinnerungen, die diese Antwort bekommen hat
     ALTER TABLE messages ADD COLUMN memory_checked INTEGER NOT NULL DEFAULT 0;  -- ihre Nachricht schon auf Fakten geprüft
     """,
+    """
+    -- Bis 1.0.6 bekam die Datei, die beim Beenden der App gerade gelesen wurde, dauerhaft diesen Fehler: noch einmal einlesen
+    UPDATE files SET status = 'pending', error = NULL WHERE status = 'error' AND error LIKE 'Beim Lesen ist das Programm abgestürzt%';
+    """,
 ]
 
 
