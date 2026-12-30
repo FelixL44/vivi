@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { send, track, type CardSource, type Grade, type QuizQuestion } from './api'
 import { CardEditor } from './Cards'
 import { button } from './Files'
@@ -25,60 +25,72 @@ const OPTION = {
   other: 'border-gray-200 bg-white text-gray-500',
 }
 
-export function Quiz({ name, moduleId, choice, setChoice, openSource }: Props) {
-  const [question, setQuestion] = useState<QuizQuestion | null>(null)
-  const options = question?.options
-  const [answer, setAnswer] = useState('')
-  const [picked, setPicked] = useState<number | null>(null) // gewählte Antwort bei Multiple Choice
-  const [result, setResult] = useState<Result | null>(null)
-  const [grading, setGrading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [saveCard, setSaveCard] = useState(false)
-  const [stats, setStats] = useState({ richtig: 0, teilweise: 0, falsch: 0 })
+type Round = {
+  question: QuizQuestion | null
+  answer: string
+  picked: number | null // gewählte Antwort bei Multiple Choice
+  result: Result | null
+  grading: boolean
+  error: string | null
+  waited: number // Sekunden, die sie auf die Frage gewartet hat (Nutzungsdaten)
   // Die nächste Frage entsteht schon, während sie antwortet; auf älteren Laptops dauert eine Frage bis zu einer Minute
-  const next = useRef<Promise<QuizQuestion> | null>(null)
-  const waited = useRef(0) // Sekunden, die sie auf die Frage gewartet hat (Nutzungsdaten)
+  next: Promise<QuizQuestion> | null
+  stats: { richtig: number; teilweise: number; falsch: number; unknown: number }
+}
+const FRESH: Round = {
+  question: null, answer: '', picked: null, result: null, grading: false, error: null, waited: 0, next: null,
+  stats: { richtig: 0, teilweise: 0, falsch: 0, unknown: 0 },
+}
+// Je Modul und Art eine Runde, außerhalb von React: Ein Blick ins Glossar kostet sonst Frage und Zählung
+const rounds = new Map<string, Round>()
+const listeners = new Set<() => void>()
+const subscribe = (f: () => void) => {
+  listeners.add(f)
+  return () => listeners.delete(f)
+}
 
-  const fetchQuestion = () => send<QuizQuestion>('POST', '/quiz/question', { folder_id: moduleId, choice })
-  function prefetch() {
-    const p = fetchQuestion()
-    p.catch(() => {}) // Fehler zeigt erst showNext, falls sie die Frage wirklich braucht
-    next.current = p
+export function Quiz({ name, moduleId, choice, setChoice, openSource }: Props) {
+  const id = `${moduleId ?? 'alle'}-${choice}`
+  const { question, answer, picked, result, grading, error, waited, stats } = useSyncExternalStore(subscribe, () => rounds.get(id) ?? FRESH)
+  const options = question?.options
+  const [saveCard, setSaveCard] = useState(false)
+  const heading = useRef<HTMLHeadingElement>(null)
+
+  function change(patch: Partial<Round>) {
+    rounds.set(id, { ...(rounds.get(id) ?? FRESH), ...patch })
+    listeners.forEach((f) => f())
   }
 
+  const fetchQuestion = () => send<QuizQuestion>('POST', '/quiz/question', { folder_id: moduleId, choice })
+
   async function showNext() {
-    setQuestion(null)
-    setAnswer('')
-    setPicked(null)
-    setResult(null)
-    setError(null)
-    const pending = next.current ?? fetchQuestion()
-    next.current = null
+    const pending = rounds.get(id)?.next ?? fetchQuestion()
+    change({ question: null, answer: '', picked: null, result: null, error: null, next: null })
     const asked = Date.now()
     try {
-      setQuestion(await pending)
-      waited.current = (Date.now() - asked) / 1000
-      prefetch()
+      const question = await pending
+      const next = fetchQuestion()
+      next.catch(() => {}) // Fehler zeigt erst showNext, falls sie die Frage wirklich braucht
+      change({ question, waited: (Date.now() - asked) / 1000, next })
     } catch (e) {
-      setError((e as Error).message)
+      change({ error: (e as Error).message })
     }
   }
 
   useEffect(() => {
-    showNext()
+    if (!rounds.has(id)) showNext()
   }, []) // Wechsel von Modul oder Art baut die Komponente neu (key)
+  useEffect(() => {
+    if (options && !result) heading.current?.focus() // erst die Frage lesen, dann A–D
+  }, [question])
 
-  function count(verdict: Grade['verdict']) {
-    setStats((s) => ({ ...s, [verdict]: s[verdict] + 1 }))
-  }
+  const count = (verdict: keyof Round['stats']) => ({ stats: { ...stats, [verdict]: stats[verdict] + 1 } })
 
   // Multiple Choice: sofort bewertet, ohne das Modell noch einmal zu fragen
   function pick(i: number) {
     const verdict = i === question?.correct ? 'richtig' : 'falsch'
-    setPicked(i)
-    setResult({ verdict, feedback: '' })
-    count(verdict)
-    track('quiz_answered', { art: 'mc', ergebnis: verdict, wartezeit_s: waited.current })
+    change({ picked: i, result: { verdict, feedback: '' }, ...count(verdict) })
+    track('quiz_answered', { art: 'mc', ergebnis: verdict, wartezeit_s: waited })
     if (verdict === 'richtig') play('right')
   }
 
@@ -97,28 +109,25 @@ export function Quiz({ name, moduleId, choice, setChoice, openSource }: Props) {
 
   async function grade() {
     if (!question || !answer.trim()) return
-    setGrading(true)
-    setError(null)
+    change({ grading: true, error: null })
     const asked = Date.now()
     try {
       const graded = await send<Grade>('POST', '/quiz/grade', { question: question.question, expected: question.expected, answer })
-      track('quiz_answered', { art: 'frei', ergebnis: graded.verdict, wartezeit_s: waited.current, bewertung_s: (Date.now() - asked) / 1000 })
-      setResult(graded)
-      count(graded.verdict)
+      track('quiz_answered', { art: 'frei', ergebnis: graded.verdict, wartezeit_s: waited, bewertung_s: (Date.now() - asked) / 1000 })
+      change({ result: graded, ...count(graded.verdict) })
       if (graded.verdict === 'richtig') play('right')
     } catch (e) {
-      setError((e as Error).message)
+      change({ error: (e as Error).message })
     }
-    setGrading(false)
+    change({ grading: false })
   }
 
   function dontKnow() {
-    setResult('unknown')
-    count('falsch')
-    track('quiz_answered', { art: question?.options ? 'mc' : 'frei', ergebnis: 'weiss_nicht', wartezeit_s: waited.current })
+    change({ result: 'unknown', ...count('unknown') })
+    track('quiz_answered', { art: question?.options ? 'mc' : 'frei', ergebnis: 'weiss_nicht', wartezeit_s: waited })
   }
 
-  const answered = stats.richtig + stats.teilweise + stats.falsch
+  const answered = stats.richtig + stats.teilweise + stats.falsch + stats.unknown
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -126,7 +135,7 @@ export function Quiz({ name, moduleId, choice, setChoice, openSource }: Props) {
         <h2 className="mr-auto text-3xl font-light tracking-[-0.04em]">Frag mich ab</h2>
         {answered > 0 && (
           <p className="text-sm text-gray-600">
-            {stats.richtig} richtig{stats.teilweise ? ` · ${stats.teilweise} teilweise` : ''} · {stats.falsch} falsch
+            {stats.richtig} richtig{stats.teilweise ? ` · ${stats.teilweise} teilweise` : ''} · {stats.falsch} falsch{stats.unknown ? ` · ${stats.unknown} nicht gewusst` : ''}
           </p>
         )}
       </header>
@@ -166,7 +175,7 @@ export function Quiz({ name, moduleId, choice, setChoice, openSource }: Props) {
 
       {question && (
         <div className="rounded-xl border border-gray-200 bg-white p-8 shadow-sm">
-          <p className="text-xl font-medium whitespace-pre-wrap"><Rich text={question.question} /></p>
+          <h3 ref={heading} id="quiz-frage" tabIndex={-1} className="text-xl font-medium whitespace-pre-wrap outline-none"><Rich text={question.question} /></h3>
           {options && (
             <ul className="mt-6 space-y-2">
               {options.map((option, i) => {
@@ -175,7 +184,6 @@ export function Quiz({ name, moduleId, choice, setChoice, openSource }: Props) {
                   <li key={i}>
                     <button
                       disabled={!!result}
-                      autoFocus={i === 0}
                       onClick={() => pick(i)}
                       className={`flex w-full items-start gap-3 rounded-lg border px-4 py-3 text-left transition-colors focus:outline-2 focus:outline-blue-500 ${OPTION[state]}`}
                     >
@@ -207,10 +215,11 @@ export function Quiz({ name, moduleId, choice, setChoice, openSource }: Props) {
                 <span className="sr-only">Deine Antwort</span>
                 <textarea
                   autoFocus
+                  aria-describedby="quiz-frage"
                   rows={4}
                   value={answer}
                   disabled={grading}
-                  onChange={(e) => setAnswer(e.target.value)}
+                  onChange={(e) => change({ answer: e.target.value })}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) grade()
                   }}

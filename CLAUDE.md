@@ -437,6 +437,13 @@ Erstes Ticket der Design-Durchsicht (FEL-272). Vorher verdeckte die Aktionsleist
 - Karten, Begriffe und Erinnerungen werden **sofort gelöscht**, ohne Nachfrage; `undo.delete` merkt sich die Zeile nur im Speicher (`app.state.deleted`, letzte 50), `POST /api/undo/{nummer}` setzt sie samt Lernstufe wieder ein. Nach dem Beenden ist sie endgültig weg. „Alle löschen“ bei den Erinnerungen leert auch diesen Speicher. Dateien, Ordner und Chats fragen weiter vorher.
 - Oberfläche: `useUndo()` (Undo.tsx) mit `remove(pfad, text, nachher)`, Leiste 10 s, hält an bei Maus oder Tastaturfokus. In Listen springt der Fokus auf „Rückgängig“, beim Üben bleibt er bei der Karte.
 
+### Lernen per Tastatur, Abfrage bleibt stehen (FEL-277, 30.12.2026)
+
+- **Karte = ein echter Knopf** (Enter, Leertaste, wird vorgelesen); gedreht wird ein `span` darin. Quelle und Bewertung stehen darunter. Nach dem Bewerten liegt der Fokus auf der nächsten Karte. Die Leertaste dreht auch dann um, wenn vorher ein anderer Knopf mit der Maus geklickt wurde; steht man per Tab auf einem Knopf, drückt sie diesen (`tabbed`, gemerkt beim Fokussieren, weil Chromium beim Tastendruck `:focus-visible` immer setzt).
+- **Bewertungsknöpfe** dunkle Schrift auf Gelb/Grün (`text-ink`), hell und dunkel ≥ 7:1.
+- **Abfrage-Runde liegt außerhalb von React** (`rounds` in Quiz.tsx, je Modul und Art): Frage, Antwort und Zählung überstehen den Wechsel ins Glossar, auch während eine Frage entsteht. „Weiß ich nicht“ zählt als „nicht gewusst“ statt „falsch“. Fokus liegt auf der Frage.
+- WebKit-Schnappschüsse (`takeSnapshot`) zeigen Rückseiten gespiegelt, weil sie `backface-visibility` nicht beachten; kein Fehler der Karte.
+
 ### Eingabeleiste im Chat (19.12.2026)
 
 Wunsch des Auftraggebers nach dem Vorbild von T3 (Mockups `prototypes/chat-eingabe.html` und `prototypes/chat-v2.html`, beide gebaut).

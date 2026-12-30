@@ -217,6 +217,7 @@ function Learn({ name, cards, reload, fail, remove, openSource, onRoundDone }: {
   const card = queue[index]
 
   function start() {
+    refocus.current = true
     setRound(null) // neue Runde mit der frisch geladenen Reihenfolge; eingefroren wird sie bei der ersten Bewertung
     setIndex(0)
     setShown(false)
@@ -227,6 +228,12 @@ function Learn({ name, cards, reload, fail, remove, openSource, onRoundDone }: {
   useEffect(() => {
     at.current = index
   }, [index])
+  const flip = useRef<HTMLButtonElement>(null)
+  const refocus = useRef(false)
+  useEffect(() => {
+    if (refocus.current) flip.current?.focus() // nach dem Bewerten weiter bei der nächsten Karte, nicht auf dem alten Knopf
+    refocus.current = false
+  }, [card?.id])
   const rating = useRef(false) // schnelles Doppeldrücken bewertet sonst dieselbe Karte zweimal
 
   async function rate(result: 'known' | 'weak') {
@@ -244,6 +251,7 @@ function Learn({ name, cards, reload, fail, remove, openSource, onRoundDone }: {
     if (last) finish()
     else if (result === 'known') play('right')
     track('card_reviewed', { bewertung: { known: 'gut', weak: 'weniger_gut' }[result], stufe: card.level, rundenende: last })
+    refocus.current = true
     setStats((s) => ({ ...s, [result]: s[result] + 1 }))
     setRound(queue)
     setIndex((i) => i + 1)
@@ -263,6 +271,7 @@ function Learn({ name, cards, reload, fail, remove, openSource, onRoundDone }: {
     try {
       await remove(`/cards/${card.id}`, 'Karte gelöscht', async (id) => {
         setShown(false)
+        refocus.current = !id
         if (id) {
           setRound((r) => r!.toSpliced(at.current, 0, { ...card, id }))
         } else setRound(queue.filter((c) => c !== card))
@@ -279,13 +288,26 @@ function Learn({ name, cards, reload, fail, remove, openSource, onRoundDone }: {
     if (last && index > 0) finish()
   }
 
+  // Per Tab oder per Mausklick auf dem Knopf? Beim Tastendruck selbst gilt :focus-visible in Chromium immer.
+  const tabbed = useRef(false)
+  useEffect(() => {
+    const onFocus = () => {
+      tabbed.current = !!document.activeElement?.matches('button:focus-visible, a:focus-visible, summary:focus-visible')
+    }
+    onFocus()
+    window.addEventListener('focusin', onFocus)
+    return () => window.removeEventListener('focusin', onFocus)
+  }, [])
+
   // Leertaste dreht um, 1 = weniger gut, 2 = gut; „Karte löschen“ bewusst ohne Taste
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!card || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
       if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable], dialog')) return
       if (e.key === ' ') {
-        e.preventDefault() // sonst scrollt die Seite oder ein fokussierter Knopf wird gedrückt
+        // Steht sie per Tab auf einem anderen Knopf, drückt die Leertaste diesen
+        if (tabbed.current && document.activeElement !== flip.current) return
+        e.preventDefault() // sonst scrollt die Seite
         setShown((s) => !s)
       } else if (shown && e.key === '1') rate('weak')
       else if (shown && e.key === '2') rate('known')
@@ -304,7 +326,7 @@ function Learn({ name, cards, reload, fail, remove, openSource, onRoundDone }: {
           {stats.known} gut, {stats.weak} weniger gut. Beim nächsten Mal kommen die
           schwierigen Karten zuerst.
         </p>
-        <button className="rounded-full bg-blue-600 px-5 py-2 font-medium text-white hover:bg-blue-700" onClick={() => reload().then(start)}>
+        <button autoFocus className="rounded-full bg-blue-600 px-5 py-2 font-medium text-white hover:bg-blue-700" onClick={() => reload().then(start)}>
           Noch eine Runde
         </button>
       </div>
@@ -322,46 +344,34 @@ function Learn({ name, cards, reload, fail, remove, openSource, onRoundDone }: {
       </p>
       {/* Umdrehen in 3D: Vorder- und Rückseite liegen in derselben Rasterzelle, die Karte ist so hoch wie die längere Seite.
           key: eine neue Karte beginnt vorne, ohne sichtbar zurückzudrehen (sonst blitzte ihre Antwort auf) */}
-      <div key={card.id} className="perspective-distant">
-        <div
-          role="button"
-          tabIndex={0}
-          aria-label={shown ? 'Karte zurückdrehen' : 'Karte umdrehen'}
-          onClick={() => setShown((s) => !s)}
-          className={`grid cursor-pointer rounded-xl transition-transform duration-500 transform-3d focus-visible:outline-2 focus-visible:outline-blue-500 motion-reduce:transition-none ${shown ? 'rotate-y-180' : ''}`}
-        >
-          <div className={`${face} flex flex-col`}>
-            <p className="text-xl font-medium whitespace-pre-wrap"><Rich text={card.front} /></p>
-            <p className="mt-auto pt-8 text-sm text-gray-500">
+      <button key={card.id} ref={flip} onClick={() => setShown((s) => !s)} className="block w-full rounded-xl text-left perspective-distant focus-visible:outline-2 focus-visible:outline-blue-500">
+        <span className={`grid transition-transform duration-500 transform-3d motion-reduce:transition-none ${shown ? 'rotate-y-180' : ''}`}>
+          <span aria-hidden={shown} className={`${face} flex flex-col`}>
+            <span className="text-xl font-medium whitespace-pre-wrap"><Rich text={card.front} /></span>
+            <span className="mt-auto pt-8 text-sm text-gray-500">
               Klicken oder <Key>Leertaste</Key>: umdrehen
-            </p>
-          </div>
-          <div className={`${face} rotate-y-180`}>
-            <p className="text-sm whitespace-pre-wrap text-gray-500"><Rich text={card.front} /></p>
-            <p className="mt-3 text-lg whitespace-pre-wrap"><Rich text={card.back} /></p>
-            {card.source && (
-              <button
-                tabIndex={shown ? 0 : -1}
-                className="mt-4 text-sm text-blue-700 hover:underline"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  openSource(card.source!)
-                }}
-              >
-                Quelle: {card.source.label}
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-      <div className={`mt-4 flex flex-wrap justify-end gap-2 transition-opacity duration-300 ${shown ? '' : 'pointer-events-none opacity-0'}`} aria-hidden={!shown}>
-        <button tabIndex={shown ? 0 : -1} className="rounded-md border border-red-300 px-4 py-2 text-red-700 hover:bg-red-50" onClick={removeCard}>
+            </span>
+          </span>
+          <span aria-hidden={!shown} className={`${face} rotate-y-180`}>
+            <span className="block text-sm whitespace-pre-wrap text-gray-500"><Rich text={card.front} /></span>
+            <span className="mt-3 block text-lg whitespace-pre-wrap"><Rich text={card.back} /></span>
+          </span>
+        </span>
+      </button>
+      <p role="status" className="sr-only">{shown && <Rich text={card.back} />}</p>
+      <div className={`mt-4 flex flex-wrap items-center justify-end gap-2 transition-opacity duration-300 ${shown ? '' : 'invisible opacity-0'}`}>
+        {card.source && (
+          <button className="mr-auto text-sm text-blue-700 hover:underline" onClick={() => openSource(card.source!)}>
+            Quelle: {card.source.label}
+          </button>
+        )}
+        <button className="rounded-md border border-red-300 px-4 py-2 text-red-700 hover:bg-red-50" onClick={removeCard}>
           Karte löschen
         </button>
-        <button tabIndex={shown ? 0 : -1} className="rounded-md bg-amber-500 px-4 py-2 font-medium text-white hover:bg-amber-600" onClick={() => rate('weak')}>
+        <button className="rounded-md bg-amber-400 px-4 py-2 font-medium text-ink hover:bg-amber-500" onClick={() => rate('weak')}>
           Kann ich weniger gut <Key>1</Key>
         </button>
-        <button tabIndex={shown ? 0 : -1} className="rounded-md bg-green-600 px-4 py-2 font-medium text-white hover:bg-green-700" onClick={() => rate('known')}>
+        <button className="rounded-md bg-green-500 px-4 py-2 font-medium text-ink hover:bg-green-400" onClick={() => rate('known')}>
           Kann ich gut <Key>2</Key>
         </button>
       </div>
