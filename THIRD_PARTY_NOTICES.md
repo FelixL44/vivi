@@ -38,4 +38,4 @@ Die MIT-Lizenz dieses Projekts gilt für diese Teile nicht:
 - Vier Paper aus PLOS ONE unter `testdata/`: CC BY 4.0, Nachweise in [testdata/QUELLEN.md](testdata/QUELLEN.md).
 
 `backend/studirag/moodle.py` ist angepasst aus dem Moodle-MCP von [EmreAI](https://github.com/EmreAI/claude-mcp),
-verwendet mit Einverständnis des Autors.
+mit Einverständnis von EmreAI hier unter MIT veröffentlicht.
