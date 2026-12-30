@@ -20,3 +20,5 @@ Pixel Sprites Vivi.zip
 training/.stil/
 # Export für Hugging Face (training/datensatz_export.py): train/test werden erzeugt, nicht eingecheckt
 training/datensatz/
+# Persönliche Angaben für Claude Code (Zertifikat, Pfade)
+CLAUDE.local.md

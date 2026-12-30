@@ -1,6 +1,6 @@
 """Moodle verbinden und neue Dateien der Kurse in die zugeordneten Module holen (nur auf ihren Klick).
 
-Übernommen und angepasst aus Emres Moodle-MCP (github.com/EmreAI/claude-mcp, mit seinem Einverständnis, 16.12.2026):
+Übernommen und angepasst aus dem Moodle-MCP von EmreAI (github.com/EmreAI/claude-mcp, mit Einverständnis, 16.12.2026):
 Anmeldung wie die offizielle Moodle-App (launch.php → moodlemobile://token=…), Web-Service-Aufrufe, Downloads über
 webservice/pluginfile.php. Hinaus geht nur der Token an genau die eingetragene Moodle-Adresse; keine lokalen Inhalte.
 """

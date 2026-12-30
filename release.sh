@@ -11,7 +11,7 @@ mkdir -p "$STAGE"
 rsync -a \
   --exclude=.DS_Store --exclude=/.git --exclude=/.gitignore --exclude=__pycache__ --exclude=.pytest_cache --exclude=.ruff_cache \
   --exclude=/backend/.venv --exclude=/backend/tests --exclude=/backend/studirag/fach/ --exclude=/testdata --exclude=/release --exclude=/release.sh \
-  --exclude=.env --exclude=/CLAUDE.md --exclude=/AGENTS.md --exclude=/.archify --exclude=/training \
+  --exclude=.env --exclude=/CLAUDE.md --exclude=/CLAUDE.local.md --exclude=/AGENTS.md --exclude=/.archify --exclude=/training \
   --include=/frontend/ --include='/frontend/dist/***' --exclude='/frontend/*' \
   ./ "$STAGE/"
 # ohne AppleDouble-Dateien (._*), damit das ZIP auch unter Windows sauber entpackt

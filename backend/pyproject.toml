@@ -48,7 +48,7 @@ dev = [
 ]
 
 [tool.uv]
-# Die Lock-Datei muss auf allen Zielrechnern installierbar sein, auch auf dem Intel-Mac der Schwester
+# Die Lock-Datei muss auf allen Zielrechnern installierbar sein, auch auf Intel-Macs
 override-dependencies = [
     # Intel-Mac: docling-parse gibt es ab Version 5 nur als Quellcode (Kompilieren bräuchte Xcode und cmake).
     # Dort fällt es weg, Docling liest PDFs mit pypdfium2 (indexing._load_tools).

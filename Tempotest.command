@@ -11,5 +11,5 @@ for model in qwen2.5:3b; do
 done
 HF_HUB_OFFLINE=1 .venv/bin/python scripts/tempotest.py --modelle qwen2.5:7b,qwen2.5:3b 2>/dev/null
 echo
-echo "Bitte die letzte Zeile (beginnt mit TEMPOTEST) kopieren und an deinen Bruder schicken."
+echo "Bitte die letzte Zeile (beginnt mit TEMPOTEST) kopieren und weitergeben."
 pause
