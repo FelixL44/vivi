@@ -73,7 +73,7 @@ Notiere dir zuerst: **Rechner** (z. B. MacBook Air M2, 16 GB / Windows-Laptop mi
 - [ ] **Dateien → Mitschreiben** mit Folien daneben: ein paar Stichpunkte, **fett**, eine Überschrift, **Folie**. Hinausklicken: sieht es gut aus? Klick auf „Folie …“: springen die Folien dorthin? **Fertig**: ist die Datei unter „Notizen“, und findet der Chat danach den Inhalt?
 
 ## 5. Rest
-- [ ] **Einstellungen → Verbindung testen**: Was steht da?
+- [ ] **Einstellungen → Modelle → Status**: Was steht da?
 - [ ] Nur mit Testdaten: Eine fremde Modell-Adresse wie `http://192.0.2.1:11434` eingeben und speichern. Wird sie mit einem verständlichen Hinweis abgelehnt, und bleibt die bisherige Einstellung erhalten? Danach eine lokale Adresse verwenden.
 - [ ] Beim Einrichten: Fragt Vivi verständlich, ob sie anonym mitzählen darf? **Einstellungen → Datenschutz → Was wird gesendet?**: Steht dort irgendetwas, das nach deinen Unterlagen oder deinem Namen aussieht? (Sollte nie.)
 - [ ] Unter einer Chat-Antwort 👍 oder 👎 (mit Grund) drücken: Kommt „Danke!“?

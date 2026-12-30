@@ -425,6 +425,13 @@ Erstes Ticket der Design-Durchsicht (FEL-272). Vorher verdeckte die Aktionsleist
 - **`messages.aborted`**: NULL = fertig, `''` = gestoppt oder Vivi geschlossen, sonst die Fehlermeldung (früher als „(Antwort abgebrochen: …)“ im Text, alte Antworten behalten das). Vor dem ersten Wort wird nichts gespeichert, die Frage kommt ins Eingabefeld zurück. „Noch einmal fragen“ hängt dieselbe Frage neu an; sie gilt dann nicht als „Vorige Frage“.
 - **Scrollen**: Neuem Text folgt der Chat nur, wenn man ganz unten ist (`atEnd`).
 
+### Fehler sagen, was los ist (FEL-275, 30.12.2026)
+
+- **Einstellungen**: Alles speichert sofort über `save()`/`attempt()` in `SettingsPage`; schlägt es fehl, steht oben „Nicht gespeichert: …“ und der Schalter bleibt, wie er war. „Speichern“ gibt es nur noch für die Server-Felder unter „Erweitert“.
+- **Prüfen läuft von selbst** (Einstellungen → Modelle: beim Öffnen, nach Änderungen, wenn sich `/api/status.problem` ändert) und umfasst jetzt auch die Modelle einzelner Module. Meldet der Indexer ein Problem, steht nie „Alles bereit“; `check` weckt ihn für einen neuen Versuch. Das gelbe Banner hat einen Knopf „Prüfen“ dorthin.
+- **Backend weg** → `request()` in api.ts macht daraus überall „Vivi antwortet nicht mehr. Schließ die App und öffne sie neu.“
+- **Karte bewerten schlägt fehl** → die Karte bleibt liegen, mit Meldung.
+
 ### Eingabeleiste im Chat (19.12.2026)
 
 Wunsch des Auftraggebers nach dem Vorbild von T3 (Mockups `prototypes/chat-eingabe.html` und `prototypes/chat-v2.html`, beide gebaut).

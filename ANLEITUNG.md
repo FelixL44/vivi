@@ -216,7 +216,7 @@ Dateien, die du in der App löschst, landen im Papierkorb und lassen sich dort w
 
 | Was du siehst | Was hilft |
 |---|---|
-| Gelber Hinweis „Ollama ist nicht erreichbar“ | Ollama aus dem Programme-Ordner starten. Unter **Einstellungen → Verbindung testen** steht, was sonst noch fehlt. |
+| Gelber Hinweis „Ollama ist nicht erreichbar“ | Ollama aus dem Programme-Ordner starten. Der Knopf **Prüfen** im Hinweis zeigt, was sonst noch fehlt. |
 | „Das Modell … fehlt“ | Programm **Terminal** öffnen, den angezeigten Befehl (z. B. `ollama pull qwen2.5:7b`) eintippen, Enter. |
 | Eine Datei zeigt „Fehler“ | Die Meldung darunter erklärt den Grund. Bei Bedarf mit der Maus über die Datei → **Erneut versuchen**. |
 | Vivi findet nichts, obwohl es in deinen Unterlagen steht | Schau unter „Dateien“, ob dort „wartet“ steht. Dann ist die Datei noch nicht gelesen: Vivi offen lassen, bis unten links „Alle Dateien durchsuchbar ✓“ steht. |

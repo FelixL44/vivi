@@ -79,7 +79,7 @@ export function UpdateBanner({ settings, busy }: { settings: Settings; busy: boo
 }
 
 /** Einstellungen → Updates */
-export function UpdateSettings({ settings, onSaved, busy }: { settings: Settings; onSaved: (s: Settings) => void; busy: boolean }) {
+export function UpdateSettings({ settings, save, busy }: { settings: Settings; save: (changes: Partial<Settings>) => void; busy: boolean }) {
   const [release, setRelease] = useState<Release | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [checking, setChecking] = useState(false)
@@ -106,7 +106,7 @@ export function UpdateSettings({ settings, onSaved, busy }: { settings: Settings
         <input
           type="checkbox"
           checked={settings.auto_updates === true}
-          onChange={(e) => send<Settings>('PUT', '/settings', { auto_updates: e.target.checked }).then(onSaved)}
+          onChange={(e) => save({ auto_updates: e.target.checked })}
           className="mt-1 h-4 w-4"
         />
         <span>

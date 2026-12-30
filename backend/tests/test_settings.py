@@ -118,6 +118,25 @@ def test_check_explains_how_to_start_ollama(client):
     assert problems[0]["title"] == "Ollama läuft nicht" and "ollama.com" in problems[0]["help"]
 
 
+def test_check_covers_the_models_of_single_modules(client, monkeypatch):
+    """„Alles bereit“ stimmt erst, wenn auch das eigene Modell eines Moduls da ist."""
+    class Tags:
+        def json(self):
+            return {"models": [{"name": n} for n in ("bge-m3:latest", "da:1b")]}
+
+    monkeypatch.setattr(settings.httpx, "get", lambda *a, **kw: Tags())
+    monkeypatch.setattr(settings.Ollama, "thinks", lambda self, model: False)
+    client.put("/api/settings", json={"chat_model": "da:1b", "cards_model": "da:1b"})
+    module = client.post("/api/folders", json={"name": "Statistik"}).json()["id"]
+    check = lambda: client.post("/api/settings/check").json()["problems"]  # noqa: E731
+    assert check() == []
+    client.patch(f"/api/folders/{module}", json={"chat_model": "weg:1b"})
+    assert [p["title"] for p in check()] == ["Das Modell für „Statistik“ fehlt (weg:1b)"]
+    client.patch(f"/api/folders/{module}", json={"chat_model": "da:1b"})
+    client.app.state.indexer.problem = "Die Lesemodelle fehlen."  # oben steht der Hinweis, also nicht „Alles bereit“
+    assert [p["help"] for p in check()] == ["Die Lesemodelle fehlen."]
+
+
 def test_fine_tuned_models_get_a_name_and_no_pull_hint(client):
     """Fachmodelle heißen in der Oberfläche „Jura-Modell“; fehlen sie, hilft „ollama pull“ nicht (es gibt sie nur lokal)."""
     from studirag.providers import ProviderError, not_installed

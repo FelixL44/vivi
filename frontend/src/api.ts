@@ -8,7 +8,7 @@ export type Tree = { inbox: number | null; folders: Folder[]; files: FileItem[] 
 export type Kind = 'folder' | 'file'
 export type Upload = { file: File; path: string }
 export type Transcribing = { file_id: number; name: string; anteil: number; rest_s: number | null; groq?: boolean; wartet_s?: number | null }
-export type Status = { counts: Partial<Record<FileStatus, number>>; problem: string | null; transcribing?: Transcribing | null; pull?: SetupStatus['pull'] }
+export type Status = { counts: Partial<Record<FileStatus, number>>; problem: string | null; offline?: boolean; transcribing?: Transcribing | null; pull?: SetupStatus['pull'] }
 
 /** Vorlesungsaufnahmen (wie storage.MEDIA); ihre „Seite“ ist Minute + 1 */
 export const isMedia = (name: string) => /\.(mp3|m4a|wav|aac|ogg|opus|flac|mp4|m4v|mov|webm|mkv)$/i.test(name)
@@ -183,11 +183,15 @@ async function errorOf(res: Response) {
   return Object.assign(new Error(typeof data?.detail === 'string' ? data.detail : `Fehler ${res.status}`), { status: res.status })
 }
 
+/** Ohne Verbindung meldet der Browser nur „Failed to fetch“ bzw. „Load failed“. */
+const request = (path: string, init: RequestInit) =>
+  fetch(apiRoot + path, init).catch(() => { throw new Error('Vivi antwortet nicht mehr. Schließ die App und öffne sie neu.') })
+
 export async function api<T = unknown>(path: string, init: RequestInit = {}): Promise<T> {
   const headers: Record<string, string> = { ...HEADERS }
   if (typeof init.body === 'string') headers['Content-Type'] = 'application/json'
   await sessionReady
-  const res = await fetch(apiRoot + path, { ...init, headers })
+  const res = await request(path, { ...init, headers })
   if (!res.ok) throw await errorOf(res)
   return (await res.json()) as T
 }
@@ -223,7 +227,7 @@ export function chatNoteText(title: string, question: string, message: Message):
 /** Antwort im Chat als Strom von Ereignissen (eine JSON-Zeile je Ereignis). */
 export async function streamChat(chatId: number, content: string, onEvent: (e: ChatEvent) => void, model?: string) {
   await sessionReady
-  const res = await fetch(`${apiRoot}/chats/${chatId}/messages`, {
+  const res = await request(`/chats/${chatId}/messages`, {
     method: 'POST',
     headers: { ...HEADERS, 'Content-Type': 'application/json' },
     body: JSON.stringify(model ? { content, model } : { content }),

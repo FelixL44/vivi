@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 
 from . import fach, updates
 from .api import store
-from .providers import ANBIETER, ClaudeCLI, CodexCLI, GeminiCLI, Ollama, ProviderError, get_provider, local_url, short
+from .providers import ANBIETER, CLOUD_MODELS, ClaudeCLI, CodexCLI, GeminiCLI, Ollama, ProviderError, get_provider, local_url, short
 from .storage import Conflict, NotFound, Store, UserError
 from .db import connect
 from .telemetry import feedback_question, system_info
@@ -212,12 +212,19 @@ def models(s: Store = Depends(store)):
 
 
 @router.post("/settings/check")
-def check(s: Store = Depends(store)):
+def check(request: Request, s: Store = Depends(store)):
     """Verbindungstest; jedes Problem kommt mit einer Anleitung zum Beheben."""
-    return {"problems": problems(load(s.conn))}
+    modules = s.conn.execute("SELECT name, chat_model FROM folders WHERE parent_id IS NULL AND chat_model IS NOT NULL ORDER BY name").fetchall()
+    found = problems(load(s.conn), modules)
+    indexer = request.app.state.indexer
+    if indexer.problem:
+        if not found:  # nie „Alles bereit“, solange oben steht, dass das Einlesen klemmt
+            found = [{"title": "Vivi kann gerade keine Dateien einlesen", "help": indexer.problem}]
+        indexer.wake()  # gleich neu versuchen statt erst in 15 s: vielleicht ist es schon behoben
+    return {"problems": found}
 
 
-def problems(s: dict) -> list[dict]:
+def problems(s: dict, modules=()) -> list[dict]:
     if warning := remote_warning(s):
         return [{"title": "Modell-Adresse blockiert", "help": warning}]
     found = []
@@ -251,12 +258,18 @@ def problems(s: dict) -> list[dict]:
             found.append({"title": f"„{s['chat_model']}“ kann Vivi nicht verwenden", "help": str(e)})
     elif s["provider"] == "openai":
         try:
-            if s["chat_model"] not in get_provider(s).list_models():
+            installed = set(get_provider(s).list_models())
+            if s["chat_model"] not in installed:
                 found.append({"title": f"Der Server kennt das Modell „{s['chat_model']}“ nicht", "help": "Wähle ein Modell aus der Liste."})
         except ProviderError as e:
-            found.append({"title": "Der Chat-Server antwortet nicht", "help": str(e)})
+            return [*found, {"title": "Der Chat-Server antwortet nicht", "help": str(e)}]
     if s["provider"] == "ollama" and s["cards_model"] and short(s["cards_model"]) not in installed:
         found.append(_missing(s["cards_model"], "Das Modell für Karteikarten, Glossar und Abfragen"))
+    for m in modules:  # eigenes Modell eines Moduls: lädt Vivi nicht von selbst (onboarding.auto_pull)
+        model = m["chat_model"]
+        if model not in CLOUD_MODELS and (short(model) if s["provider"] == "ollama" else model) not in installed:
+            found.append({"title": f"Das Modell für „{m['name']}“ fehlt ({label(model)})",
+                          "help": "Wähle unter „Pro Modul“ ein anderes Modell oder „wie oben“."})
     return found
 
 

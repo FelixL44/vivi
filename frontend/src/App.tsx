@@ -5,7 +5,7 @@ import { unseen, useAnswering } from './answers'
 import { Chat } from './Chat'
 import { useDialog } from './Dialog'
 import { Feedback, type Question } from './Feedback'
-import { Files } from './Files'
+import { button, Files } from './Files'
 import { Glossary } from './Glossary'
 import { Inbox } from './Inbox'
 import { Notes } from './Notes'
@@ -108,7 +108,7 @@ export default function App() {
             load()
           }
         })
-        .catch(() => setStatus({ counts: {}, problem: 'Die App antwortet nicht. Läuft Vivi noch?' }))
+        .catch((e) => setStatus({ counts: {}, problem: e.message, offline: true }))
     poll()
     const timer = setInterval(poll, 2000)
     return () => clearInterval(timer)
@@ -386,8 +386,12 @@ export default function App() {
           </div>
         )}
         {status?.problem && (
-          <div role="alert" className="mb-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-amber-900">
-            {status.problem} <span className="text-sm">Unter „Einstellungen“ → „Verbindung testen“ steht, was zu tun ist.</span>
+          <div role="alert" className="mb-4 flex flex-wrap items-center gap-3 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-amber-900">
+            <span className="min-w-60 flex-1">{status.problem}</span>
+            {/* Einstellungen → Modelle prüft beim Öffnen und sagt, was zu tun ist */}
+            {!status.offline && !(view === 'settings' && settingsSection === 'modelle') && (
+              <button className={button} onClick={() => { setSettingsSection('modelle'); show('settings') }}>Prüfen</button>
+            )}
           </div>
         )}
         {error && (
@@ -499,7 +503,7 @@ export default function App() {
           )}
           {view === 'inbox' && <Inbox tree={tree} run={run} upload={toInbox} openFile={(file) => setViewing({ file })} />}
           {view === 'search' && <Search key={query} query={query} openSource={(s, position) => openSource(s, 'suche', position)} />}
-          {view === 'settings' && settings && <SettingsPage section={settingsSection} setSection={setSettingsSection} tree={tree} settings={settings} busy={answering || !!writing || !!status?.transcribing} onSaved={setSettings} reloadTree={load} onTour={() => setOnboarding('setup')} />}
+          {view === 'settings' && settings && <SettingsPage section={settingsSection} setSection={setSettingsSection} tree={tree} settings={settings} busy={answering || !!writing || !!status?.transcribing} problem={status?.problem ?? null} onSaved={setSettings} reloadTree={load} onTour={() => setOnboarding('setup')} />}
         </div>
       </main>
 

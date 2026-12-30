@@ -118,7 +118,7 @@ export function Cards({ tree, name, moduleId, openSource, onRoundDone }: Props) 
         </p>
       )}
 
-      {mode === 'learn' && <Learn name={name} cards={cards} reload={load} act={act} openSource={openSource} onRoundDone={onRoundDone} />}
+      {mode === 'learn' && <Learn name={name} cards={cards} reload={load} fail={setError} openSource={openSource} onRoundDone={onRoundDone} />}
 
       {mode === 'all' &&
         (cards.length ? (
@@ -204,7 +204,7 @@ export function fileOptions(tree: Tree, moduleId: number | null) {
     .sort((a, b) => a.module.localeCompare(b.module, 'de') || a.label.localeCompare(b.label, 'de'))
 }
 
-function Learn({ name, cards, reload, act, openSource, onRoundDone }: { name: string; cards: Card[]; reload: () => Promise<void>; act: (a: () => Promise<unknown>) => Promise<void>; openSource: (s: CardSource) => void; onRoundDone: () => void }) {
+function Learn({ name, cards, reload, fail, openSource, onRoundDone }: { name: string; cards: Card[]; reload: () => Promise<void>; fail: (message: string | null) => void; openSource: (s: CardSource) => void; onRoundDone: () => void }) {
   // Eine Runde = Reihenfolge beim Start (weniger gut zuerst); Bewertungen gelten sofort, die Runde läuft weiter
   const [round, setRound] = useState<Card[] | null>(null)
   const [index, setIndex] = useState(0)
@@ -226,8 +226,11 @@ function Learn({ name, cards, reload, act, openSource, onRoundDone }: { name: st
     if (!card || rating.current) return
     rating.current = true
     try {
-      if (result === 'removed') await act(() => send('DELETE', `/cards/${card.id}`))
+      if (result === 'removed') await send('DELETE', `/cards/${card.id}`)
       else await send('POST', `/cards/${card.id}/review`, { known: result === 'known' })
+      fail(null)
+    } catch (e) {
+      return fail(`Nicht gespeichert: ${(e as Error).message}`) // die Karte bleibt liegen, gleich noch einmal versuchen
     } finally {
       rating.current = false
     }
@@ -242,6 +245,7 @@ function Learn({ name, cards, reload, act, openSource, onRoundDone }: { name: st
     setRound(queue)
     setIndex((i) => i + 1)
     setShown(false)
+    if (result === 'removed') reload().catch(() => {}) // Anzahl im Reiter; die laufende Runde ist eingefroren
   }
 
   // Leertaste dreht um, 1 = weniger gut, 2 = gut; „Verwerfen“ bewusst ohne Taste, weil es die Karte löscht
