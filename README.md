@@ -1,249 +1,96 @@
-# Vivi. – dein Lernassistent für die eigenen Unterlagen
+<p align="center">
+  <img src="docs/vivi.gif" alt="Vivi als Pixel-Figur" height="150" align="middle">
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="docs/logo.png" alt="Vivi." height="90" align="middle">
+</p>
 
-Vivi ordnet deine Vorlesungsfolien, Skripte und Paper nach Modulen und beantwortet Fragen dazu. Jede Antwort zeigt,
-auf welche Stelle in deinen Unterlagen sie sich stützt. Ein Klick darauf öffnet die Datei genau an dieser Seite.
+<p align="center">
+  <b>Frag deine Uni-Unterlagen. Mit Beleg für jede Antwort, lokal auf deinem Laptop.</b>
+</p>
 
-**Deine Unterlagen bleiben auf deinem Laptop.** Deine Dateien, die Suche und das Sprachmodell laufen nur hier; keine Datei,
-kein Dateiname, keine Frage und keine Antwort wird ins Internet geschickt. Damit erfüllst du die Regel deiner Uni, Skripte und
-Paper nicht in KI-Dienste außerhalb der EU zu laden. Wenn du einen YouTube-Link importierst, ruft Vivi gezielt dessen
-öffentliche Untertitel bei YouTube ab; lokale Unterlagen und Fragen werden dabei nicht gesendet. Zusätzlich gibt es,
-nur mit deiner Zustimmung, eine anonyme Nutzungsstatistik (siehe „Datenschutz“ unten).
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/Lizenz-MIT-7845CC" alt="Lizenz: MIT"></a>
+  <img src="https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2FFelixL44%2Fvivi%2Fmain%2Fbackend%2Fpyproject.toml&query=%24.project.version&label=Version&color=7845CC" alt="Aktuelle Version">
+  <img src="https://img.shields.io/badge/macOS%2014%2B%20%C2%B7%20Windows-1e1e1e" alt="macOS ab 14 und Windows">
+</p>
 
-Vivi akzeptiert nur Modell-Server auf `127.0.0.1`, `localhost` oder `[::1]`. Auch dort bitte **lokal ausgeführte Modelle**
-wählen, keine Cloud-Modelle: Ob ein anderes Programm auf deinem Laptop selbst Inhalte weiterleitet, kann Vivi nicht kontrollieren.
+<p align="center">
+  <a href="https://felixlick.me/projects/vivi"><b>Herunterladen</b></a> ·
+  <a href="ANLEITUNG.md">Anleitung</a> ·
+  <a href="#datenschutz">Datenschutz</a> ·
+  <a href="#entwicklung">Entwicklung</a>
+</p>
 
----
+<p align="center">
+  <img src="docs/chat.png" alt="Chat in Vivi: Antwort auf „Was ist die Fremde Situation?“ mit Beleg auf Folie 4 der Vorlesung" width="850">
+</p>
 
-## 1. Einmal einrichten (ca. 30–60 Minuten, braucht Internet)
+Vivi ordnet Vorlesungsfolien, Skripte und Paper nach Modulen, beantwortet Fragen dazu und hilft beim Lernen.
+Jede Antwort zeigt ihre Quellen. Ein Klick öffnet die Datei an der passenden Seite oder Folie. Steht etwas nicht in den
+Unterlagen, soll Vivi das sagen, statt zu raten.
 
-**Mac mit der Datei „Vivi-….dmg“ (empfohlen)**
+Entstanden ist sie für eine Psychologie-Studentin, deren Uni nicht erlaubt, Skripte in beliebige KI-Dienste hochzuladen.
 
-1. Doppelklick auf die heruntergeladene **Vivi-….dmg**. Zieh **Vivi.** auf **Programme**.
-2. Öffne **Vivi.** in deinem Ordner „Programme“ (oder über Spotlight: ⌘ + Leertaste, „Vivi“).
-3. Beim ersten Start richtet Vivi sich ein und zeigt dir den Fortschritt in einer Seite im Browser (5–15 Minuten,
-   lädt etwa 3 GB). Danach öffnet sie sich von selbst und richtet den Rest mit dir ein, wie unten in Schritt 4.
+## Was Vivi kann
 
-Installiert wird nur in `~/Library/Application Support/Vivi`, deine Unterlagen liegen wie immer in `~/StudiRAG`.
+- **Fragen mit Belegen:** über alle Module, einen Ordner oder einzelne Dateien.
+- **Fast alles einlesen:** PDF (auch gescannt), PowerPoint, Word, Excel, Bilder, Vorlesungsaufnahmen und YouTube-Untertitel.
+- **Lernen:** Karteikarten, Glossar und „Frag mich ab“ mit Multiple Choice oder freier Antwort.
+- **Mitschreiben:** Notizen direkt neben den Folien, danach durchsuchbar.
+- **Notebooks:** Quellen, Notizen und Chats zu einem Thema, zum Beispiel für eine Hausarbeit.
+- **Moodle:** neue Kursdateien per Klick ins richtige Modul holen.
+- **Modell wählen:** lokal über [Ollama](https://ollama.com) oder, wenn du es freigibst, Claude, Gemini und ChatGPT.
 
-**Mit dem ZIP-Ordner (Windows, ältere Testversionen)**
+<p align="center">
+  <img src="docs/quiz.png" alt="„Frag mich ab“: Multiple-Choice-Frage aus den eigenen Unterlagen" width="700">
+</p>
 
-1. Leg den Ordner **Vivi** an einen festen Ort, z. B. in deinen Ordner „Dokumente“. Später nicht mehr verschieben.
-2. Öffne den Ordner und klicke mit der **rechten Maustaste** auf **Einrichten.command** → **Öffnen** → **Öffnen**.
-   - Kommt stattdessen die Meldung „kann nicht geöffnet werden“: Öffne **Systemeinstellungen → Datenschutz & Sicherheit**,
-     scrolle nach unten und klicke bei „Einrichten.command“ auf **Dennoch öffnen**.
-3. Es öffnet sich ein Fenster mit Text. Das ist normal: Vivi installiert dort ihre Programmteile (einige Minuten).
-4. Danach öffnet sich Vivi von selbst, begrüßt dich und richtet den Rest mit dir ein: Sie zeigt dir, wo du **Ollama**
-   herunterlädst (das Programm, in dem das Sprachmodell läuft), merkt von selbst, wenn es läuft, und lädt dann ihre
-   Modelle (ca. 6 GB) mit Fortschrittsbalken. Zum Schluss zeigt sie dir in einem kurzen Rundgang alles, was sie kann.
+## Loslegen
 
-## 2. Vivi starten
+1. Vivi von **[felixlick.me](https://felixlick.me/projects/vivi)** laden (Mac: `.dmg`, Windows: `Setup.exe`).
+2. Öffnen. Vivi richtet sich ein und führt dich durch die Installation von Ollama und den Modellen.
+3. Einen Ordner mit Unterlagen ins Fenster ziehen und fragen.
 
-- Doppelklick auf **Vivi.** (DMG-Version: im Ordner „Programme“, ZIP-Version: im Ordner Vivi). Es öffnet sich ein eigenes Fenster.
-- **Tipp:** Zieh **Vivi.** aus dem Ordner in dein **Dock**. Dann startest du es wie jedes andere Programm.
-- Ollama sollte laufen (Lama in der Menüleiste). Vivi versucht, es selbst zu starten.
-- Beenden: einfach das Fenster schließen.
+Du brauchst etwa 16 GB Arbeitsspeicher und rund 15 GB freien Platz. Auf Macs mit Apple-Chip antwortet das lokale Modell
+meist in Sekunden, auf älteren Intel-Macs kann es ein bis zwei Minuten dauern. Der Windows-Installer ist nicht signiert,
+Windows warnt deshalb beim ersten Start.
 
-Lieber im Browser? Dann **start.command** doppelklicken. Das Terminal-Fenster dabei offen lassen.
+Alles Weitere steht in der [Anleitung](ANLEITUNG.md).
 
-## 3. So benutzt du Vivi
+## Datenschutz
 
-**Unterlagen ablegen (Bereich „Dateien“)**
-- Links auf **+ Neues Modul**, z. B. „Entwicklungspsychologie“. Darin findest du schon die Ordner Vorlesungsfolien, Paper und Notizen.
-- Dateien oder ganze Ordner aus dem Finder **ins Fenster ziehen**. Auf einen Ordner gezogen, landen sie direkt dort.
-- Hast du schon einen fertigen Ordner pro Fach? Zieh ihn auf die **Modulliste links**, dann wird er ein neues Modul.
-- Einzelne Dateien, bei denen du nicht weißt wohin: einfach auf die Modulliste oder auf **Eingang** ziehen. Sobald Vivi sie gelesen hat,
-  schlägt er Modul und Ordner vor; ein Klick sortiert sie ein.
-- Neue Dateien werden im Hintergrund gelesen. Unten links steht „Lese Dateien ein …“, bei den Dateien „wartet“ oder
-  „wird gelesen“. Bei vielen oder langen Dateien kann das beim ersten Mal eine Weile dauern. Du kannst trotzdem weiterarbeiten.
-- „nicht durchsuchbar“ heißt: Die Datei ist gespeichert, aber ihr Inhalt fließt nicht in die Antworten ein (z. B. SPSS-Dateien).
+Dateien, Suche und Standardmodell bleiben auf deinem Rechner. Ins Internet geht nur, was du einschaltest oder anklickst:
 
-**Lernzusammenfassung aus einer Datei (Bereich „Dateien“)**
-- Bei einer eingelesenen Datei die Aktionen mit der Maus oder Tastatur-Fokus einblenden und **Lernzusammenfassung erstellen** wählen.
-  Vivi verarbeitet alle eingelesenen Textabschnitte der Datei. Bei langen Unterlagen kann das auf älteren Laptops lange dauern.
-- Unter **Lernzusammenfassungen** siehst du den Fortschritt. **Entwurf prüfen** öffnet das Ergebnis mit Datei- und Seitenbelegen
-  (bei Textdateien mit Abschnittsnamen). Vorschau ausschalten, um den Text zu bearbeiten.
-- **Prüfe Aussagen und Belege am Original.** Auch wenn alle Textabschnitte verarbeitet wurden, kann das Modell Inhalte auslassen,
-  falsch zusammenfassen oder einen unpassenden Beleg wählen. Die Zusammenfassung ersetzt die Unterlage nicht.
-- Eindeutig als „References“, „Bibliography“ oder „Literaturverzeichnis“ gegliederte Teile werden als Literaturverzeichnis
-  mit Quellenhinweis gekennzeichnet, statt aus Literaturtiteln Lerninhalte abzuleiten. Bei nicht erkannten Überschriften
-  gilt diese Erkennung nicht; prüfe den Entwurf deshalb auch darauf.
-- Namen wählen und **Als Notiz speichern**: Die geprüfte Fassung öffnet sich im Notiz-Editor. Erst mit **Fertig** wird sie
-  für die Suche eingelesen. Der Entwurf und die Verknüpfung zur gespeicherten Notiz bleiben nach einem Neustart erhalten.
+| Funktion | Was gesendet wird | Wann |
+|---|---|---|
+| Claude, Gemini, ChatGPT | deine Frage, passende Ausschnitte aus **freigegebenen** Ordnern und Vivis Erinnerungen über dich (abschaltbar) | wenn du das Modell im Chat wählst |
+| Internetsuche (Exa) | deine Frage, keine Unterlagen | wenn der Schalter an ist |
+| Aufnahme über Groq | diese eine Aufnahme | nach Bestätigung pro Datei |
+| YouTube, Moodle | Video-ID bzw. dein Moodle-Zugang an deine Uni | nach deinem Klick |
+| Nutzungsstatistik (PostHog, EU) | Zahlen und feste Werte, nie Inhalte; nur Texte, die du selbst als Feedback schreibst | nur mit Zustimmung |
+| Updates | Abfrage der neuesten Version | automatisch nur mit Zustimmung |
 
-**Notebooks: ein Arbeitsplatz pro Thema**
+## Entwicklung
 
-- Links ein Modul wählen, dann **Notebooks → + Neues Notebook**. Name und optional eine Beschreibung eingeben,
-  zum Beispiel das Thema einer Hausarbeit. Ein Modul kann mehrere Notebooks enthalten.
-- Unter **Quellen** Dateien hochladen oder hineinziehen, **Vorhandene** Dateien verknüpfen oder eine **Text**quelle einfügen.
-  Neue Dateien liegen auch im Bereich „Dateien“ des Moduls. Eine vorhandene Quelle kann zu mehreren Notebooks gehören,
-  ohne erneut kopiert zu werden.
-- Die Häkchen bestimmen den Suchbereich des Notebook-Chats. Er verwendet nur eingeschlossene Quellen und eingelesene Notizen
-  dieses Notebooks. Ändert sich die Auswahl, gilt das auch für den nächsten Beitrag in einem bestehenden Chat.
-  Gelöschte oder in ein anderes Modul verschobene Quellen werden nicht durch andere Dateien ersetzt.
-- **+ Neue Notiz** öffnet den bekannten Editor. **Als Notiz speichern** unter einer Notebook-Chat-Antwort legt die Notiz
-  direkt in diesem Notebook an. Erst mit **Fertig** wird sie durchsuchbar.
-- **Archivieren** blendet ein Notebook aus der aktiven Liste aus; unter **Archivierte Notebooks** lässt es sich wiederherstellen.
-  **Entfernen** löscht nach Bestätigung das Notebook und seine Chats. Alle Dateien und Notizen bleiben im Modul erhalten.
+Python 3.12 mit FastAPI, SQLite, LanceDB und Docling, dazu React, TypeScript und Tailwind. Du brauchst
+[uv](https://docs.astral.sh/uv/), Node.js und Ollama.
 
-**YouTube als Quelle im Notebook**
+```bash
+git clone https://github.com/FelixL44/vivi.git
+cd vivi/frontend && npm install && npm run build
+cd ../backend
+uv run studirag --setup      # einmalig: Lesemodelle laden
+uv run studirag              # starten, öffnet den Browser
+uv run pytest -q             # alle Tests
+```
 
-- **YouTube** wählen, Video-Link und auf Wunsch einen Namen eingeben, dann **Importieren**.
-  Erst dieser Klick verbindet Vivi mit YouTube, um vorhandene Untertitel abzurufen. Lokale Unterlagen, Notizen und Fragen
-  werden dabei nicht gesendet. Ein geöffnetes Notebook lädt keinen YouTube-Player und keine Vorschaubilder.
-- Vivi bevorzugt deutsche, danach englische Untertitel; sonst nutzt sie eine verfügbare Sprache. Der Text wird unverändert
-  in seiner Sprache als lokale Markdown-Datei gespeichert, mit Zeitmarken je Minute. Der Chat antwortet weiterhin auf Deutsch.
-- Ein bereits importiertes Video desselben Moduls wird verknüpft. Danach lassen sich seine gespeicherten Untertitel auch
-  offline durchsuchen. **Auf YouTube öffnen** öffnet das Original erst auf deinen Klick.
-- Es wird das **Transkript**, nicht die Videodatei oder deren Bilder importiert. Fehlende, private, gesperrte oder von YouTube
-  blockierte Untertitel können nicht importiert werden; eine automatische Audio-Transkription gibt es in dieser Version nicht.
-  Automatische Untertitel können falsch sein: wichtige Aussagen und Zeitstellen am Original prüfen.
+Intern heißt das Paket noch `studirag`. Aufbau, Messungen und Entscheidungen stehen in [CLAUDE.md](CLAUDE.md).
 
-**Fragen stellen (Bereich „Chat“)**
-- Links ein Modul wählen oder **Alle Module**. Bei einem neuen Chat kannst du oben auch einen einzelnen Ordner wählen.
-- Für eine bestimmte Auswahl: **Nur ausgewählte Dateien verwenden** anhaken und eine oder mehrere eingelesene Dateien wählen.
-  Vivi sucht dann nur darin; die Auswahl bleibt mit dem Chat gespeichert und ist unter **Ausgewählte Dateien ansehen** sichtbar.
-  Direkt bei einer Datei geht es auch über **Mit dieser Datei chatten** (Aktionen mit der Maus oder Tastatur-Fokus einblenden).
-  Für eine andere Auswahl einen neuen Chat starten. Gelöschte oder aus dem gewählten Bereich verschobene Dateien werden nicht
-  durch andere Quellen ersetzt; ist keine ausgewählte Datei mehr durchsuchbar, sagt Vivi das ausdrücklich.
-- Frage eintippen, Enter drücken. Sofort erscheinen die Stellen, die Vivi gefunden hat: Du kannst schon darin lesen
-  (Klick öffnet die Datei), während Vivi die Antwort schreibt. Die Antwort erscheint dann Wort für Wort.
-- Die kleinen Zahlen **[1]** und die Liste darunter sind die Belege. Mit der Maus darüber siehst du einen Ausschnitt,
-  ein Klick öffnet die Datei an der Stelle, und die Stelle ist gelb markiert (bei eingescannten PDFs nur die Seite).
-- **Prüf wichtige Aussagen kurz an der Quelle nach.** Das Modell kann sich irren, die Belege machen das schnell sichtbar.
-- Steht etwas nicht in deinen Unterlagen, antwortet Vivi: „Dazu habe ich in deinen Unterlagen nichts gefunden.“
-- Bricht das Modell wegen seines Ausgabelimits ab oder endet die Übertragung vom Modell zu früh, zeigt Vivi eine Warnung.
-  Eine schon begonnene Antwort bleibt mit Abbruchhinweis und Quellen im Chat erhalten. Versuche eine kürzere Frage.
-  Leere Antworten werden als Fehler gemeldet; unvollständige Modellausgaben für Karten, Glossar und Abfragen werden verworfen.
-- **Als Notiz speichern** unter einer fertigen Antwort: Modul und Namen wählen. Frage, Antwort und Quellen landen als
-  Markdown-Datei im Ordner „Notizen“, mit dem Hinweis „KI-generiert“. Die Notiz öffnet sich zum Prüfen und Bearbeiten;
-  erst mit **Fertig** liest Vivi sie für die Suche und Lernfunktionen ein. Der ursprüngliche Chat bleibt erhalten.
-- Auf älteren Laptops kann die erste Antwort eine Minute und länger dauern. **Schnellmodus** (Haken oben rechts im Chat):
-  Vivi liest nur die 3 besten Stellen statt 5 und antwortet knapper. Das ist spürbar schneller, findet aber etwas
-  seltener die richtige Stelle. Bei wichtigen Fragen ohne Schnellmodus nachfragen.
-- **Kurz** (Schalter unter dem Eingabefeld): knappe Antworten, aber weiter aus den 5 besten Stellen. Gilt auch für
-  Claude, Gemini und ChatGPT.
-- **So soll Vivi antworten** (Einstellungen → Allgemein): eigener Wunsch für alle Chats, zum Beispiel „Gib mir am Ende
-  eine Eselsbrücke“. Belege bleiben immer. Das lokale Modell hält sich nicht an jeden Wunsch (Stichpunkte klappen selten).
+**Mitmachen:** Fehler und Ideen gern als [Issue](https://github.com/FelixL44/vivi/issues). Änderungen kommen über einen
+Pull Request und werden vor dem Zusammenführen geprüft. Bitte nur mit den Testdaten aus `testdata/` arbeiten, nie mit
+echten Uni-Unterlagen.
 
-**Suchen (Feld oben links)**
-- Ein Wort oder eine Frage eintippen, Enter. Vivi zeigt die passenden Stellen aus allen Modulen, das Wort ist markiert.
-- Ein Klick auf den Dateinamen öffnet die Datei an der Stelle. Gefunden wird auch, was nur sinngemäß passt
-  (z. B. „object permanence“ zu „Objektpermanenz“).
+## Lizenz
 
-**Lernen (Bereich „Lernen“)**
-
-Links ein Modul wählen. Oben wählst du zwischen **Karteikarten**, **Frag mich ab** und **Glossar**.
-
-*Karteikarten:* Jedes Modul hat seinen eigenen Karteikasten. Karten entstehen auf drei Wegen:
-- **Aus Datei erstellen**: Vivi schlägt Karten aus einer Vorlesung oder einem Paper vor. Das läuft im Hintergrund und kann
-  ein paar Minuten dauern. Die Vorschläge findest du dann unter **Vorschläge**: übernehmen, bearbeiten oder verwerfen.
-  (Auch im Bereich „Dateien“ an jeder Datei: mit der Maus darüber → **Karteikarten**.)
-- **Aus dem Chat oder der Abfrage**: **Als Karteikarte speichern**.
-- **Selbst schreiben**: **Neue Karte**.
-
-Zum Lernen die Karte anklicken oder **Leertaste** drücken, dann dreht sie sich um. Danach **Kann ich gut** (Taste **2**),
-**Kann ich weniger gut** (Taste **1**) oder **Verwerfen** (löscht die Karte, deshalb ohne Taste). Was du weniger gut kannst,
-kommt in jeder Runde zuerst dran. Bei „Frag mich ab“ mit Multiple Choice wählst du mit **A–D**.
-
-Richtige Antworten klingen kurz, eine geschaffte Runde gibt eine kleine Fanfare mit Konfetti. Den Ton wählst oder
-schaltest du unter **Einstellungen → Töne** aus.
-
-*Frag mich ab:* Vivi stellt dir eine Frage zu einer zufälligen Stelle aus deinen Unterlagen. Bei **Multiple Choice** wählst du
-eine von vier Antworten und siehst sofort, ob sie stimmt. Bei **Freie Antwort** antwortest du in eigenen Worten, Vivi sagt
-**Richtig**, **Teilweise richtig** oder **Leider nicht richtig** (dauert auf älteren Laptops etwas). In beiden Fällen zeigt Vivi,
-was in deinen Unterlagen steht, mit Quelle. Die nächste Frage bereitet Vivi schon vor, während du antwortest.
-
-**Mitschreiben in der Vorlesung (Bereich „Dateien“)**
-- Im Modul auf **Mitschreiben**: Namen eingeben, auf Wunsch die Folien daneben wählen.
-- Schreib einfach los. **Fett**: ⌘B oder Knopf **B**. **Überschrift** und **• Punkt** über die Knöpfe; Enter setzt eine
-  Aufzählung fort, Enter auf einem leeren Punkt beendet sie. **Folie** fügt einen Verweis auf die gerade sichtbare Folie ein; in der Ansicht springt ein Klick darauf zur Folie.
-  Unter dem Titel merkt sich Vivi, welche Folien dazugehören, und zeigt sie beim nächsten Öffnen wieder daneben.
-- Klickst du hinaus, siehst du die Mitschrift schön dargestellt; ein Klick hinein, und du schreibst weiter.
-- Vivi speichert von selbst. Mit **Fertig** liest sie die Mitschrift ein: danach kennt der Chat sie, und unter „Lernen“
-  kannst du Karteikarten daraus erstellen. Die Mitschrift liegt als Datei im Ordner „Notizen“; **Bearbeiten** öffnet sie wieder.
-
-*Glossar:* Fachbegriffe mit kurzer Erklärung und Quelle, alphabetisch. **Aus Datei sammeln** lässt Vivi die Begriffe einer
-Datei heraussuchen, **Neuer Begriff** legt selbst einen an. Über das Suchfeld findest du einen Begriff schnell wieder.
-
-Prüf, was Vivi vorschlägt, kurz nach: Das Modell kann sich irren, deshalb steht überall die Quelle dabei.
-
-**Unterbrochene Aufträge:** Fortschritt und bereits gespeicherte Ergebnisse von Karteikarten, Glossar und Lernzusammenfassungen
-bleiben nach dem Beenden erhalten. Beim nächsten Start zeigt Vivi den Auftrag als **unterbrochen**. **Erneut versuchen** setzt
-nach dem letzten vollständig gespeicherten Teil fort; der gerade laufende Teil wird neu erzeugt. Das passiert erst nach deinem Klick.
-Ist die Quelldatei inzwischen anders eingelesen oder in ein anderes Modul verschoben worden, starte dort einen neuen Auftrag.
-Aufträge aus älteren App-Versionen konnten ihren Status noch nicht speichern; bereits erzeugte Karten und Begriffe bleiben erhalten.
-
-**Hell oder dunkel:** Unter **Einstellungen → Darstellung**. Normalerweise richtet sich Vivi nach deinem Mac.
-
-**Name ändern oder Rundgang wiederholen:** Unter **Einstellungen → Vivi**. Dort prüft Vivi auch noch einmal, ob Ollama
-und alle Modelle da sind, und lädt fehlende nach.
-
-Unterstützt werden PDF (auch eingescannt), PowerPoint, Word, Excel, Text, Markdown, HTML und Bilder (Fotos von Tafelbildern).
-Alte Formate (.doc, .ppt, .xls) gehen nur, wenn [LibreOffice](https://de.libreoffice.org) installiert ist. Sonst die Datei in
-Word oder PowerPoint öffnen und neu als .docx bzw. .pptx speichern.
-
-## Datenschutz: anonyme Nutzungsstatistik
-
-Beim Einrichten fragt Vivi, ob sie anonym mitzählen darf. **Standard ist aus**, ohne dein Ja wird nichts gezählt und nichts gesendet.
-Mit deinem Ja schickt Vivi einmal am Tag eine Statistik an PostHog (Server in der EU):
-
-- welche Bereiche du wie oft nutzt, wie lange Vivi offen ist
-- Wartezeiten (z. B. bis zum ersten Wort einer Antwort) und Fehler, nur als Zahl oder fester Code
-- 👍/👎 zu Antworten (nur die Kategorie, nicht die Antwort) und, wenn du magst, deine Antworten auf Vivi' Rückfragen
-- Laptop: System, Arbeitsspeicher, welche Modelle
-
-**Nie gesendet:** deine Unterlagen und Mitschriften, Datei- und Ordnernamen, deine Fragen und Vivi' Antworten, dein Name.
-Das ist im Programm erzwungen: Vivi speichert nur Zahlen und Werte aus festen Listen und wirft alles andere weg. Einzige
-Ausnahme ist der Text, den du selbst in Vivi' Rückfrage schreibst; darauf weist das Fenster hin.
-
-Unter **Einstellungen → Datenschutz** schaltest du die Statistik an oder aus (aus löscht, was noch nicht gesendet ist) und
-siehst unter „Was wird gesendet?“ jedes gezählte Ereignis.
-
-**Updates (nur die Mac-App aus der DMG):** Vivi fragt beim ersten Start, ob sie nach Updates schauen darf. Mit deinem Ja fragt
-sie höchstens einmal am Tag bei felixlick.me nach der neuesten Versionsnummer, ohne Kennung und ohne etwas von dir. Gibt es eine
-neue Version, zeigt Vivi einen Hinweis; aktualisiert wird erst, wenn du „Jetzt aktualisieren“ klickst. Startet die neue Version
-nicht, kehrt Vivi von selbst zur bisherigen zurück. Ändern unter **Einstellungen → Updates**.
-
-## 4. Deine Daten sichern
-
-Alles liegt im Ordner **StudiRAG** (der ursprüngliche Projektname) in deinem Benutzerordner (im Finder: Gehe zu → Benutzerordner). Darin:
-- **Module**: deine Dateien, ganz normal in Ordnern. Die kannst du auch ohne die App öffnen.
-- **.studirag** (versteckt): Suchindex und Chatverläufe.
-
-**Sichern = den ganzen Ordner StudiRAG kopieren**, z. B. mit Time Machine oder auf einen USB-Stick.
-Dateien, die du in der App löschst, landen im Papierkorb und lassen sich dort wiederherstellen.
-
-## 5. Wenn etwas nicht klappt
-
-| Was du siehst | Was hilft |
-|---|---|
-| Gelber Hinweis „Ollama ist nicht erreichbar“ | Ollama aus dem Programme-Ordner starten. Unter **Einstellungen → Verbindung testen** steht, was sonst noch fehlt. |
-| „Das Modell … fehlt“ | Programm **Terminal** öffnen, den angezeigten Befehl (z. B. `ollama pull qwen2.5:7b`) eintippen, Enter. |
-| Eine Datei zeigt „Fehler“ | Die Meldung darunter erklärt den Grund. Bei Bedarf mit der Maus über die Datei → **Erneut versuchen**. |
-| Vivi findet nichts, obwohl es in deinen Unterlagen steht | Schau unter „Dateien“, ob dort „wartet“ steht. Dann ist die Datei noch nicht gelesen: Vivi offen lassen, bis unten links „Alle Dateien durchsuchbar ✓“ steht. |
-| Antworten sind sehr langsam | Unter **Einstellungen** ein kleineres Chat-Modell wählen. Frag deinen Bruder, welches gut passt. |
-| Dateien im Finder geändert, App zeigt alten Stand | Im Bereich „Dateien“ auf **Neu einlesen** klicken. |
-| Gelber Hinweis „Die gespeicherte Modell-Adresse wurde blockiert“ | Eine alte Einstellung zeigt auf einen fremden Server. Vivi verwendet diese Adresse nicht. Unter Einstellungen die Ollama-Adresse auf `http://127.0.0.1:11434` korrigieren; für LM Studio eine lokale Server-Adresse wie `http://127.0.0.1:1234/v1` verwenden. |
-
-Wenn gar nichts geht: In `~/Library/Logs/Vivi.log` steht, was beim Start passiert ist. Das hilft deinem Bruder bei der Fehlersuche.
-
-**Wie schnell ist mein Laptop?** Doppelklick auf **Tempotest.command** (dauert 5–30 Minuten, lädt einmalig ein kleines
-Vergleichsmodell, ca. 2 GB). Am Ende steht eine Zeile, die mit `TEMPOTEST` beginnt. Die enthält nur Messwerte, keine Unterlagen, und
-hilft bei der Wahl des passenden Modells.
-
----
-
-<details>
-<summary>Windows</summary>
-
-1. Doppelklick auf **Einrichten.bat** (installiert uv und die Programmbibliotheken). Warnt Windows („Der Computer wurde
-   durch Windows geschützt“): **Weitere Informationen → Trotzdem ausführen**.
-2. Vivi öffnet sich danach im Browser und richtet Ollama und die Modelle mit dir ein.
-3. Später starten mit Doppelklick auf **start.bat**. Das schwarze Fenster offen lassen.
-
-Unter Windows bisher nicht getestet. Falls die Einrichtung hängt: im Ordner `backend` eine Eingabeaufforderung öffnen,
-`set PYTHONPATH=%CD%`, `uv sync --frozen --no-dev`, dann `uv run studirag --setup`.
-
-</details>
-
-Für Entwickler: Aufbau, Entscheidungen und Befehle stehen in [CLAUDE.md](CLAUDE.md).
+[MIT](LICENSE). Für mitgelieferte Teile anderer (pdf.js, Paper in den Testdaten) gelten deren eigene Lizenzen, siehe
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

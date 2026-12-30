@@ -5,7 +5,7 @@ rem Python 3.12 liest unter Windows den Projektpfad (.pth) in der falschen Kodie
 rem fehlt dann das Paket. PYTHONPATH umgeht das (auch fuer den Docling-Kindprozess).
 set "PYTHONPATH=%CD%"
 if not exist ".venv\Scripts\studirag.exe" (
-  echo Vivi ist noch nicht eingerichtet. Siehe README.md, Abschnitt Windows.
+  echo Vivi ist noch nicht eingerichtet. Siehe ANLEITUNG.md, Abschnitt Windows.
   pause
   exit /b 1
 )

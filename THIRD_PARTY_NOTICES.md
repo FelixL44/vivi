@@ -28,3 +28,14 @@ SOFTWARE.
 
 Der YouTube-Untertitelabruf verwendet [youtube-transcript-api](https://github.com/jdepoix/youtube-transcript-api),
 ebenfalls unter MIT. Die Lizenz wird mit dem installierten Paket mitgeliefert.
+
+## Mitgelieferte Teile unter eigener Lizenz
+
+Die MIT-Lizenz dieses Projekts gilt für diese Teile nicht:
+
+- `frontend/public/pdfjs/`: [pdf.js](https://github.com/mozilla/pdf.js) von Mozilla, Apache License 2.0; Schriften und
+  weitere Bestandteile siehe die `LICENSE`-Dateien in diesem Ordner.
+- Vier Paper aus PLOS ONE unter `testdata/`: CC BY 4.0, Nachweise in [testdata/QUELLEN.md](testdata/QUELLEN.md).
+
+`backend/studirag/moodle.py` ist angepasst aus dem Moodle-MCP von [EmreAI](https://github.com/EmreAI/claude-mcp),
+verwendet mit Einverständnis des Autors.

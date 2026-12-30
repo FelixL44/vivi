@@ -7,7 +7,7 @@ Notiere dir zuerst: **Rechner** (z. B. MacBook Air M2, 16 GB / Windows-Laptop mi
 
 ## 1. Einrichtung
 - [ ] ZIP entpacken, Ordner **Vivi** z. B. in „Dokumente“ legen.
-- [ ] Einrichtung wie im README, Abschnitt 1 (Mac: **Einrichten.command**, Windows: **Einrichten.bat**).
+- [ ] Einrichtung wie in ANLEITUNG.md, Abschnitt 1 (Mac: **Einrichten.command**, Windows: **Einrichten.bat**).
 - [ ] Öffnet sich Vivi danach von selbst? Fragt sie nach deinem Namen?
 - [ ] Führt er dich verständlich durch Ollama und das Laden der Modelle? Merkt er von selbst, wenn Ollama läuft?
 - [ ] Rundgang: Zeigt er bei jedem Schritt auf die richtige Stelle? Ist irgendwo etwas verdeckt oder unklar?
