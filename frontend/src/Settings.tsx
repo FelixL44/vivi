@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { api, copyText, descendants, effectiveShare, modelLabel, rawApiUrl, send, type Folder, type Memory, type Settings, type TrackedEvent, type Tree } from './api'
 import { UpdateSettings } from './Updates'
+import { useUndo } from './Undo'
 import { useDialog } from './Dialog'
 import { button, moodleResult, type MoodleResult } from './Files'
 import { StatsInfo } from './Onboarding'
@@ -748,6 +749,7 @@ function Memories({ settings, save, attempt, modules, ask }: {
   const [text, setText] = useState('')
   const [editing, setEditing] = useState<{ id: number; text: string } | null>(null)
   const load = () => api<Memory[]>('/memories').then(setItems)
+  const { remove, bar } = useUndo()
   useEffect(() => {
     attempt(load())
   }, [])
@@ -791,7 +793,7 @@ function Memories({ settings, save, attempt, modules, ask }: {
           {proposals.map((m) => (
             <Row key={m.id} label={m.text}>
               <button className={primary} onClick={() => patch(m.id, { status: 'aktiv' })}>Merken</button>
-              <button className={button} onClick={() => attempt(send('DELETE', `/memories/${m.id}`).then(load))}>Verwerfen</button>
+              <button className={button} onClick={() => attempt(remove(`/memories/${m.id}`, 'Vorschlag verworfen', load))}>Verwerfen</button>
             </Row>
           ))}
         </Group>
@@ -826,7 +828,7 @@ function Memories({ settings, save, attempt, modules, ask }: {
                   <input type="checkbox" checked={m.angepinnt} onChange={(e) => patch(m.id, { angepinnt: e.target.checked })} />immer
                 </label>
                 <button className="px-1 text-gray-400 hover:text-red-700" aria-label={`„${m.text}“ löschen`}
-                  onClick={() => attempt(send('DELETE', `/memories/${m.id}`).then(load))}>✕</button>
+                  onClick={() => attempt(remove(`/memories/${m.id}`, 'Erinnerung gelöscht', load))}>✕</button>
               </div>
             ))}
           </Group>
@@ -839,6 +841,7 @@ function Memories({ settings, save, attempt, modules, ask }: {
           <button className={button} onClick={forgetAll}>Alle löschen</button>
         </div>
       )}
+      {bar}
     </>
   )
 }

@@ -3,6 +3,7 @@ import { api, send, type CardSource, type Term, type Tree } from './api'
 import { CardEditor, fileOptions } from './Cards'
 import { CancelJob, JobFailures, useJobs } from './Jobs'
 import { useDialog } from './Dialog'
+import { useUndo } from './Undo'
 import { button } from './Files'
 import { Rich } from './Markdown'
 
@@ -14,6 +15,7 @@ export function Glossary({ tree, moduleId, openSource }: Props) {
   const [editing, setEditing] = useState<Term | 'new' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const { ask, dialog } = useDialog()
+  const { remove, bar } = useUndo()
 
   const load = useCallback(async () => {
     const found = await api<Term[]>(`/glossary${moduleId === null ? '' : `?module_id=${moduleId}`}`)
@@ -47,14 +49,14 @@ export function Glossary({ tree, moduleId, openSource }: Props) {
     }
   }
 
-  async function remove(term: Term) {
+  async function removeTerm(term: Term) {
     setError(null)
     try {
-      await send('DELETE', `/glossary/${term.id}`)
+      await remove(`/glossary/${term.id}`, `„${term.term}“ gelöscht`, load)
     } catch (e) {
       setError((e as Error).message)
+      await load()
     }
-    await load()
   }
 
   const moduleName = tree.folders.find((f) => f.id === moduleId)?.name
@@ -118,7 +120,7 @@ export function Glossary({ tree, moduleId, openSource }: Props) {
                 <button className="text-blue-700 hover:underline" onClick={() => setEditing(t)}>
                   Bearbeiten
                 </button>
-                <button className="text-red-700 hover:underline" onClick={() => remove(t)}>
+                <button className="text-red-700 hover:underline" onClick={() => removeTerm(t)}>
                   Löschen
                 </button>
               </dd>
@@ -142,6 +144,7 @@ export function Glossary({ tree, moduleId, openSource }: Props) {
         />
       )}
       {dialog}
+      {bar}
     </div>
   )
 }

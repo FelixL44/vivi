@@ -432,6 +432,11 @@ Erstes Ticket der Design-Durchsicht (FEL-272). Vorher verdeckte die Aktionsleist
 - **Backend weg** → `request()` in api.ts macht daraus überall „Vivi antwortet nicht mehr. Schließ die App und öffne sie neu.“
 - **Karte bewerten schlägt fehl** → die Karte bleibt liegen, mit Meldung.
 
+### Löschen mit „Rückgängig“ (FEL-276, 30.12.2026)
+
+- Karten, Begriffe und Erinnerungen werden **sofort gelöscht**, ohne Nachfrage; `undo.delete` merkt sich die Zeile nur im Speicher (`app.state.deleted`, letzte 50), `POST /api/undo/{nummer}` setzt sie samt Lernstufe wieder ein. Nach dem Beenden ist sie endgültig weg. „Alle löschen“ bei den Erinnerungen leert auch diesen Speicher. Dateien, Ordner und Chats fragen weiter vorher.
+- Oberfläche: `useUndo()` (Undo.tsx) mit `remove(pfad, text, nachher)`, Leiste 10 s, hält an bei Maus oder Tastaturfokus. In Listen springt der Fokus auf „Rückgängig“, beim Üben bleibt er bei der Karte.
+
 ### Eingabeleiste im Chat (19.12.2026)
 
 Wunsch des Auftraggebers nach dem Vorbild von T3 (Mockups `prototypes/chat-eingabe.html` und `prototypes/chat-v2.html`, beide gebaut).

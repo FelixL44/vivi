@@ -141,7 +141,7 @@ Links ein Modul wählen. Oben wählst du zwischen **Karteikarten**, **Frag mich 
 - **Selbst schreiben**: **Neue Karte**.
 
 Zum Lernen die Karte anklicken oder **Leertaste** drücken, dann dreht sie sich um. Danach **Kann ich gut** (Taste **2**),
-**Kann ich weniger gut** (Taste **1**) oder **Verwerfen** (löscht die Karte, deshalb ohne Taste). Was du weniger gut kannst,
+**Kann ich weniger gut** (Taste **1**) oder **Karte löschen** (ohne Taste, mit **Rückgängig** holst du sie zurück). Was du weniger gut kannst,
 kommt in jeder Runde zuerst dran. Bei „Frag mich ab“ mit Multiple Choice wählst du mit **A–D**.
 
 Richtige Antworten klingen kurz, eine geschaffte Runde gibt eine kleine Fanfare mit Konfetti. Den Ton wählst oder

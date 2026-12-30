@@ -17,7 +17,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import cards, chat, glossary, jobs, memory, moodle, notebooks, onboarding, quiz, settings, summaries, youtube
+from . import cards, chat, glossary, jobs, memory, moodle, notebooks, onboarding, quiz, settings, summaries, undo, youtube
 from . import session, updates
 from .api import router
 from .db import connect, migrate
@@ -144,6 +144,7 @@ def create_app(data_dir: Path | None = None, embed=None, executor=None, start_wo
     app.state.cache_dir = internal / "cache"  # Docling-Ergebnisse je Datei-Hash
     app.state.pull = {"running": False, "model": None, "completed": 0, "total": 0, "error": None}  # Modelle laden
     app.state.job_stop = threading.Event()
+    app.state.deleted = {}  # zuletzt Gelöschtes für „Rückgängig“ (undo.py)
     app.state.memory_timers = {}  # chat_id → Timer: Erinnerungen später prüfen (memory.schedule)
     app.state.memory_background = start_worker  # Tests rufen memory.run_extraction selbst auf
     app.state.track = Tracker(app.state.db_path)  # anonyme Nutzungsdaten, siehe telemetry.py
@@ -226,6 +227,7 @@ def create_app(data_dir: Path | None = None, embed=None, executor=None, start_wo
     app.include_router(moodle.router)
     app.include_router(quiz.router)
     app.include_router(memory.router)
+    app.include_router(undo.router)
     app.include_router(onboarding.router)
     if FRONTEND_DIST.exists():
         app.mount("/", StaticFiles(directory=FRONTEND_DIST, html=True), name="frontend")

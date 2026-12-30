@@ -378,7 +378,7 @@ export default function App() {
         </p>
       </aside>
 
-      <main className={`flex min-w-0 flex-1 flex-col p-8 ${view === 'chat' || view === 'notebooks' ? 'overflow-hidden' : 'overflow-auto'}`}>
+      <main tabIndex={-1} className={`flex min-w-0 flex-1 flex-col p-8 outline-none ${view === 'chat' || view === 'notebooks' ? 'overflow-hidden' : 'overflow-auto'}`}>
         {settings && !onboarding && <UpdateBanner settings={settings} busy={answering || !!writing || !!status?.transcribing} />}
         {settings?.remote_warning && (
           <div role="alert" className="mb-4 flex items-start gap-3 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-amber-900">
