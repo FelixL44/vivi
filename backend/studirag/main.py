@@ -17,7 +17,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import cards, chat, glossary, jobs, memory, moodle, notebooks, onboarding, quiz, settings, summaries, undo, youtube
+from . import cards, chat, feedback, glossary, jobs, memory, moodle, notebooks, onboarding, quiz, settings, summaries, undo, youtube
 from . import session, updates
 from .api import router
 from .db import connect, migrate
@@ -98,6 +98,7 @@ def create_app(data_dir: Path | None = None, embed=None, executor=None, start_wo
             indexer.start()
             threading.Thread(target=onboarding.auto_pull, args=(app,), daemon=True).start()  # fehlende Modelle laden
             threading.Thread(target=settings.report_services, args=(app,), daemon=True).start()
+            threading.Thread(target=feedback.send_waiting, args=(app,), daemon=True).start()
             app.state.sender.start()  # sendet nur mit Zustimmung
         session_path = session.session_file(data_dir, bound_port)
         session.publish(session_path, app.state.session_token)
@@ -228,6 +229,7 @@ def create_app(data_dir: Path | None = None, embed=None, executor=None, start_wo
     app.include_router(quiz.router)
     app.include_router(memory.router)
     app.include_router(undo.router)
+    app.include_router(feedback.router)
     app.include_router(onboarding.router)
     if FRONTEND_DIST.exists():
         app.mount("/", StaticFiles(directory=FRONTEND_DIST, html=True), name="frontend")

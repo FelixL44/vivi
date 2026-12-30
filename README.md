@@ -68,6 +68,7 @@ Dateien, Suche und Standardmodell bleiben auf deinem Laptop. Ins Internet geht n
 | Aufnahme über Groq | diese eine Aufnahme | nach Bestätigung pro Datei |
 | YouTube, Moodle | Video-ID bzw. dein Moodle-Zugang an deine Uni | nach deinem Klick |
 | Nutzungsstatistik (PostHog, EU) | Zahlen und feste Werte, nie Inhalte; nur Texte, die du selbst als Feedback schreibst | nur mit Zustimmung |
+| Fehler oder Idee melden | dein Text, dein Name in Vivi, Bereich und Version, bei Fehlern die Eckdaten deines Laptops | wenn du auf „Senden“ klickst |
 | Updates | Abfrage der neuesten Version | automatisch nur mit Zustimmung |
 
 ## Entwicklung
@@ -86,7 +87,7 @@ uv run pytest -q             # alle Tests
 
 Intern heißt das Paket noch `studirag`. Aufbau, Messungen und Entscheidungen stehen in [CLAUDE.md](CLAUDE.md).
 
-**Mitmachen:** Fehler und Ideen gern als [Issue](https://github.com/FelixL44/vivi/issues). Änderungen kommen über einen
+**Mitmachen:** Fehler und Ideen gern direkt in der App („Fehler oder Idee melden“) oder als [Issue](https://github.com/FelixL44/vivi/issues). Änderungen kommen über einen
 Pull Request und werden vor dem Zusammenführen geprüft. Bitte nur mit den Testdaten aus `testdata/` arbeiten, nie mit
 echten Uni-Unterlagen.
 

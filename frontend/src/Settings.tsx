@@ -110,8 +110,8 @@ function General({ settings, save, attempt, onSaved, onTour }: { settings: Setti
       <Row label="Einrichtung und Rundgang">
         <button className={button} onClick={onTour}>Noch einmal zeigen</button>
       </Row>
-      <Row label="Problem melden" hint="Systeminfos und Protokoll zum Weitergeben">
-        <ProblemReport attempt={attempt} />
+      <Row label="Protokoll" hint="für die Fehlersuche, wenn du danach gefragt wirst">
+        <LogReport attempt={attempt} />
       </Row>
     </Group>
   )
@@ -141,26 +141,26 @@ function AnswerStyle({ settings, onSaved }: { settings: Settings; onSaved: (s: S
 }
 
 /** FEL-126: Vivi stellt den Text zusammen, verschickt aber nichts; sie sieht ihn vorher und kann ihn kürzen. */
-function ProblemReport({ attempt }: { attempt: Attempt }) {
+function LogReport({ attempt }: { attempt: Attempt }) {
   const [text, setText] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const open = () => attempt(api<{ text: string }>('/report').then((r) => { setText(r.text); setCopied(false) }))
   const save = () => {
     const link = document.createElement('a')
     link.href = URL.createObjectURL(new Blob([text ?? ''], { type: 'text/plain' }))
-    link.download = `Vivi-Problem-${new Date().toISOString().slice(0, 10)}.txt`
+    link.download = `Vivi-Protokoll-${new Date().toISOString().slice(0, 10)}.txt`
     link.click()
     URL.revokeObjectURL(link.href)
   }
   return (
     <>
-      <button className={button} onClick={open}>Bericht erstellen</button>
+      <button className={button} onClick={open}>Anzeigen</button>
       {text !== null && (
-        <Modal label="Problem melden" onClose={() => setText(null)}>
+        <Modal label="Protokoll" onClose={() => setText(null)}>
           <div className="flex max-h-[85vh] w-[42rem] max-w-full flex-col gap-3 p-6">
-            <h2 className="text-lg font-semibold">Problem melden</h2>
-            <p className="text-sm text-gray-600">Enthält Datei- und Ordnernamen aus dem Protokoll. Lösch, was nicht raus soll, und schick den Text per Nachricht oder Mail.</p>
-            <textarea data-autofocus aria-label="Bericht" className="min-h-72 flex-1 rounded-md border border-gray-400 p-3 font-mono text-xs" value={text} onChange={(e) => setText(e.target.value)} />
+            <h2 className="text-lg font-semibold">Protokoll</h2>
+            <p className="text-sm text-gray-600">Enthält Datei- und Ordnernamen. Lösch, was nicht raus soll, und schick den Text per Nachricht oder Mail.</p>
+            <textarea data-autofocus aria-label="Protokoll" className="min-h-72 flex-1 rounded-md border border-gray-400 p-3 font-mono text-xs" value={text} onChange={(e) => setText(e.target.value)} />
             <div className="flex flex-wrap gap-2">
               <button className={primary} onClick={() => copyText(text).then(() => setCopied(true))}>{copied ? 'Kopiert' : 'Kopieren'}</button>
               <button className={button} onClick={save}>Als Datei sichern</button>

@@ -8,7 +8,7 @@ import { button, field, primary, quiet } from './ui'
 
 export type Stage = 'hello' | 'consent' | 'updates' | 'speed' | 'setup' | 'tour' | 'news'
 /** Stand des Rundgangs. Neue Schritte bekommen `since: TOUR_VERSION`; wer einen älteren gesehen hat, bekommt sie einmal als „Neu in Vivi“. */
-export const TOUR_VERSION = 3
+export const TOUR_VERSION = 4
 type Mood = 'idle' | 'talk' | 'happy' | 'idea' | 'think' | 'nod' | 'surprised' | 'angry' | 'sad'
 type Props = {
   stage: Stage
@@ -448,6 +448,15 @@ const HINTS: (Step & { id: string; target: string; since?: number })[] = [
     since: 3,
     text: () =>
       'Hier kannst du mir sagen, wie ich im Chat antworten soll, zum Beispiel „immer mit einer Eselsbrücke“. Willst du es nur kürzer, reicht im Chat der Schalter „Kurz“ unter dem Textfeld.',
+  },
+  {
+    id: 'melden',
+    view: 'chat',
+    target: 'report',
+    mood: 'talk',
+    since: 4,
+    text: () =>
+      'Wenn etwas nicht klappt oder dir etwas fehlt, schreib es hier auf. Verschickt wird es erst, wenn du auf „Senden“ klickst, und nie etwas aus deinen Unterlagen.',
   },
 ]
 

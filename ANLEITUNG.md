@@ -216,6 +216,11 @@ Dateien, die du in der App löschst, landen im Papierkorb und lassen sich dort w
 
 ## 5. Wenn etwas nicht klappt
 
+**Schreib es auf:** Unten links steht **Fehler oder Idee melden**. Dein Text geht an den Entwickler, zusammen mit deinem Namen,
+dem Bereich, in dem du gerade bist, und der Version; bei Fehlern auch mit den Eckdaten deines Laptops. Aus deinen Unterlagen geht
+nichts mit, schreib deshalb auch nichts daraus hinein. Ohne Internet merkt sich Vivi die Meldung und schickt sie beim nächsten
+Öffnen.
+
 | Was du siehst | Was hilft |
 |---|---|
 | Gelber Hinweis „Ollama ist nicht erreichbar“ | Ollama aus dem Programme-Ordner starten. Der Knopf **Prüfen** im Hinweis zeigt, was sonst noch fehlt. |
@@ -226,7 +231,7 @@ Dateien, die du in der App löschst, landen im Papierkorb und lassen sich dort w
 | Dateien im Finder geändert, App zeigt alten Stand | Im Bereich „Dateien“ oben rechts **⋯** → **Neu einlesen**. |
 | Gelber Hinweis „Die gespeicherte Modell-Adresse wurde blockiert“ | Eine alte Einstellung zeigt auf einen fremden Server. Vivi verwendet diese Adresse nicht. Unter Einstellungen die Ollama-Adresse auf `http://127.0.0.1:11434` korrigieren; für LM Studio eine lokale Server-Adresse wie `http://127.0.0.1:1234/v1` verwenden. |
 
-Wenn gar nichts geht: In `~/Library/Logs/Vivi.log` steht, was beim Start passiert ist. Unter **Einstellungen → Allgemein → Problem melden** kannst du das kopieren und weitergeben.
+Wenn gar nichts geht: In `~/Library/Logs/Vivi.log` steht, was beim Start passiert ist. Unter **Einstellungen → Allgemein → Protokoll** kannst du das kopieren und weitergeben. Es enthält Datei- und Ordnernamen, Vivi verschickt es nie selbst.
 
 **Wie schnell ist mein Laptop?** Doppelklick auf **Tempotest.command** (dauert 5–30 Minuten, lädt einmalig ein kleines
 Vergleichsmodell, ca. 2 GB). Am Ende steht eine Zeile, die mit `TEMPOTEST` beginnt. Die enthält nur Messwerte, keine Unterlagen, und

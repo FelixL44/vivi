@@ -13,6 +13,7 @@ import { Notes } from './Notes'
 import { Notebooks } from './Notebooks'
 import { Hint, Onboarding, TOUR_VERSION, type Stage } from './Onboarding'
 import { Quiz } from './Quiz'
+import { Report } from './Report'
 import { setSound } from './reward'
 import { Search } from './Search'
 import { SettingsPage, type SettingsSection } from './Settings'
@@ -391,6 +392,7 @@ export default function App() {
                   ? 'Alle Dateien durchsuchbar'
                   : ''}
         </p>
+        {settings && <Report view={view} learnTab={learnTab} name={name} />}
       </aside>
 
       <main tabIndex={-1} className={`flex min-w-0 flex-1 flex-col p-8 outline-none ${view === 'chat' || view === 'notebooks' ? 'overflow-hidden' : 'overflow-auto'}`}>

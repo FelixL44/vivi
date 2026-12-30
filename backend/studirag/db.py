@@ -203,6 +203,10 @@ MIGRATIONS = [
     -- Antwort unvollständig: '' = gestoppt oder Vivi geschlossen, sonst die Fehlermeldung. NULL = fertig
     ALTER TABLE messages ADD COLUMN aborted TEXT;
     """,
+    """
+    -- Meldungen („Fehler oder Idee melden“), die noch nicht angekommen sind (feedback.py)
+    CREATE TABLE reports (id TEXT PRIMARY KEY, payload TEXT NOT NULL);
+    """,
 ]
 
 
