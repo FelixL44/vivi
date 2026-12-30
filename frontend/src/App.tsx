@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, byName, filesFromDrop, quoteOf, roughly, send, track, uploadAll, type CardSource, type FileItem, type Settings, type Status, type Tree, type Upload } from './api'
 import { Cards } from './Cards'
 import { unseen, useAnswering } from './answers'
+import { leftOff } from './drafts'
 import { Chat } from './Chat'
 import { useDialog } from './Dialog'
 import { Feedback, type Question } from './Feedback'
@@ -148,7 +149,8 @@ export default function App() {
 
   /** Bereich wechseln und dabei das sichtbare Modul mitnehmen: Dateien und Notebooks zeigen ohne Wahl das erste. */
   function show(next: View) {
-    if (fileModule && (view === 'files' || view === 'notebooks')) setModuleId(fileModule.id)
+    // Unter „Alle Module“ zeigen Dateien nur ersatzweise das erste Modul: Wartet dort ein Chat oder eine angefangene Frage, bleibt es dabei
+    if (fileModule && (view === 'files' || view === 'notebooks') && !(moduleId === null && leftOff(null, null))) setModuleId(fileModule.id)
     // Läuft (oder wartet ungesehen) eine Antwort, führt „Chat“ zu ihr zurück
     const answer = next === 'chat' && view !== 'chat' ? unseen((a) => a.notebookId === null) : undefined
     if (answer && (answer.moduleId === null || tree.folders.some((f) => f.id === answer.moduleId))) setModuleId(answer.moduleId)

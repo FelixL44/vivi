@@ -3,6 +3,7 @@ import { forget, startAnswer, stopAnswer, unseen, useAnswers } from './answers'
 import { api, byName, chatNoteText, copyText, descendants, effectiveShare, folderPaths, send, track, type ChatModel, type ChatRow, type Memory, type Message, type Notebook, type Source, type Switch, type Tree, type WebSearch } from './api'
 import { CardEditor, fileOptions } from './Cards'
 import { useDialog } from './Dialog'
+import { draft, draftKey, openedChat, setDraft, setOpenedChat, useDraft } from './drafts'
 import { Markdown } from './Markdown'
 import { Icon } from './Icon'
 import { Vivi } from './Onboarding'
@@ -35,7 +36,8 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
   const [chats, setChats] = useState<ChatRow[]>([])
   // Zurück im Chat: die Antwort, die inzwischen weiterlief, statt eines leeren „Neuer Chat“
   const [resumed] = useState(() => initialFileId === null ? unseen((a) => a.moduleId === moduleId && a.notebookId === notebookId) : undefined)
-  const [chatId, setChatId] = useState<number | null>(resumed?.chatId ?? null)
+  const [chatId, setChatId] = useState<number | null>(() => resumed?.chatId ?? (initialFileId === null ? openedChat(moduleId, notebookId) : null))
+  const [reopening, setReopening] = useState(!resumed && chatId !== null) // zuletzt offener Chat wird noch geladen
   const running = useAnswers()
   const answer = chatId === null ? undefined : running.get(chatId)
   const [loaded, setLoaded] = useState<Message[]>([])
@@ -46,7 +48,9 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
   // Cloud-Modell gewählt, aber nicht verbunden bzw. im Bereich nicht freigegeben: Vivi fragt direkt hier (FEL-185)
   const [pending, setPending] = useState<{ model: ChatModel; kind: 'connect' | 'share' } | null>(null)
   const [shareIds, setShareIds] = useState<number[]>([])
-  const [input, setInput] = useState('')
+  const inputKey = draftKey(chatId, moduleId, notebookId)
+  const input = useDraft(inputKey)
+  const setInput = (next: Parameters<typeof setDraft>[1]) => setDraft(inputKey, next)
   const [listOff, setListOff] = useState(() => localStorage.getItem('vivi-chatliste') === 'aus')
   // Schmales Fenster: Die Liste ist zu und legt sich auf Wunsch über das Gespräch, statt ihm den Platz zu nehmen
   const narrow = useSyncExternalStore(narrowWindow.subscribe, () => narrowWindow.query.matches)
@@ -121,6 +125,22 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
     if (atEnd.current) scroller.current?.scrollTo({ top: messages.length ? scroller.current.scrollHeight : 0 }) // leerer Chat: Begrüßung von oben
   }, [messages, chatId])
 
+  useEffect(() => {
+    setOpenedChat(moduleId, notebookId, chatId)
+  }, [moduleId, notebookId, chatId])
+  useEffect(() => {
+    if (!reopening || chatId === null) return
+    let alive = true
+    api<ChatRow & { messages: Message[] }>(`/chats/${chatId}`).then((chat) => {
+      if (!alive) return
+      if (chat.module_id !== moduleId || chat.notebook_id !== notebookId) return setChatId(null) // Nummer eines gelöschten Chats neu vergeben
+      setChosenModel(chat.model)
+      setLoaded(chat.messages)
+    }).catch(() => { if (alive) setChatId(null) }) // inzwischen gelöscht
+      .finally(() => { if (alive) setReopening(false) })
+    return () => { alive = false }
+  }, [reopening, chatId, moduleId, notebookId])
+
   const modelsUrl = useMemo(() => {
     const params = new URLSearchParams()
     if (chatId !== null) params.set('chat_id', String(chatId))
@@ -149,7 +169,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
     if (loaded !== answer.messages) return setLoaded(answer.messages)
     if (answer.unsaved) {
       const { question, error } = answer.unsaved
-      setInput((draft) => [question, draft].filter((t) => t.trim()).join('\n\n'))
+      setDraft(String(answer.chatId), (started) => [question, started].filter((t) => t.trim()).join('\n\n'))
       setError(error)
       loadModels() // z. B. Freigabe entzogen
     }
@@ -225,6 +245,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
     if ((await ask({ title: 'Chat löschen?', message: `„${chat.title}“ wird endgültig gelöscht.`, confirm: 'Löschen', danger: true })) === null) return
     await send('DELETE', `/chats/${chat.id}`)
     forget(chat.id)
+    setDraft(String(chat.id), '')
     if (chat.id === chatId) newChat()
     loadChats()
   }
@@ -349,6 +370,8 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
         const created = await send<ChatRow>('POST', '/chats', notebookId === null
           ? { folder_id: scope ? Number(scope) : moduleId, file_ids: selectedFiles } : { notebook_id: notebookId })
         id = created.id
+        setDraft(String(id), draft(inputKey)) // inzwischen Weitergetipptes kommt mit
+        setInput('')
         setChatId(id)
         setChats((all) => [created, ...all])
       }
@@ -388,7 +411,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
   const current = chats.find((c) => c.id === chatId)
   const fileById = new Map(tree.files.map((f) => [f.id, f]))
   const reading = attached.some((id) => ['pending', 'processing'].includes(fileById.get(id)?.status ?? ''))
-  const canSend = !busy && !reading && input.trim() !== '' && !(chatId === null && selectedFiles?.length === 0)
+  const canSend = !busy && !(reopening && chatId !== null) && !reading && input.trim() !== '' && !(chatId === null && selectedFiles?.length === 0)
   const options = fileOptions(tree, current ? current.folder_id ?? current.module_id : scope ? Number(scope) : moduleId)
   const availableFiles = new Set(options.map((o) => Number(o.value)))
   const fileNames = new Map(tree.files.map((f) => [f.id, `${paths.get(f.folder_id)} / ${f.name}`]))
@@ -545,7 +568,7 @@ export function Chat({ tree, name, moduleId, initialFileId, openSource, onNoteCr
           atEnd.current = box.scrollHeight - box.scrollTop - box.clientHeight < 32
         }} className="min-h-0 flex-1 overflow-auto px-5 py-6">
           <div className="mx-auto max-w-3xl space-y-6">
-          {messages.length === 0 && (
+          {messages.length === 0 && !(reopening && chatId !== null) && (
             <div className="mx-auto mt-12 max-w-md text-center text-gray-600">
               <Vivi mood="idle" className="mx-auto mb-3 h-32" />
               <p className="mb-2 text-lg">{name ? `Hallo ${name}! ` : ''}{web?.on ? 'Frag mich etwas, ich suche im Internet.' : 'Frag mich etwas zu deinen Unterlagen.'}</p>
