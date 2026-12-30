@@ -4,7 +4,7 @@ import { CardEditor } from './Cards'
 import { Icon } from './Icon'
 import { Rich } from './Markdown'
 import { play } from './reward'
-import { button, Choice, field, page, PageHeader, primary } from './ui'
+import { button, Choice, field, page, PageHeader, primary, quiet } from './ui'
 
 type Props = { tabs: ReactNode; name: string; moduleId: number | null; choice: boolean; setChoice: (on: boolean) => void; openSource: (s: CardSource) => void }
 type Result = Grade | 'unknown' // unknown = „Weiß ich nicht“
@@ -125,6 +125,12 @@ export function Quiz({ tabs, name, moduleId, choice, setChoice, openSource }: Pr
     track('quiz_answered', { art: question?.options ? 'mc' : 'frei', ergebnis: 'weiss_nicht', wartezeit_s: waited })
   }
 
+  // Schiefe Frage: weiter zur vorbereiteten nächsten, ohne Zählung
+  const skip = (
+    <button type="button" className={quiet} disabled={grading} title="Zählt nicht mit" onClick={showNext}>
+      Überspringen
+    </button>
+  )
   const answered = stats.richtig + stats.teilweise + stats.falsch + stats.unknown
 
   return (
@@ -185,7 +191,8 @@ export function Quiz({ tabs, name, moduleId, choice, setChoice, openSource }: Pr
             </ul>
           )}
           {!result && options ? (
-            <div className="mt-4 flex justify-end">
+            <div className="mt-4 flex justify-end gap-2">
+              {skip}
               <button type="button" className={button} onClick={dontKnow}>
                 Weiß ich nicht
               </button>
@@ -220,6 +227,7 @@ export function Quiz({ tabs, name, moduleId, choice, setChoice, openSource }: Pr
                     Vivi prüft deine Antwort …
                   </span>
                 )}
+                {skip}
                 <button type="button" className={button} disabled={grading} onClick={dontKnow}>
                   Weiß ich nicht
                 </button>

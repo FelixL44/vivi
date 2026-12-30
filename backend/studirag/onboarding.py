@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, Request
 
 from .api import store
 from .db import connect
-from .providers import ProviderError, local_url, short
+from .providers import ProviderError, loadable, local_url, short
 from .settings import load
 from .storage import Store, UserError
 
@@ -22,11 +22,13 @@ RETRY_AFTER = 600  # nach einem Fehler (z. B. kein Internet) erst später wieder
 SIZES = {"bge-m3": "1,2 GB", "qwen3.5:9b": "6,6 GB", "qwen2.5:7b": "4,7 GB", "qwen2.5:3b": "1,9 GB", "llama3.1:8b": "4,9 GB"}
 
 
-def needed(settings: dict) -> list[tuple[str, str]]:
+def needed(conn, settings: dict) -> list[tuple[str, str]]:
     """(Modell, wofür) in Ladereihenfolge: das Suchmodell zuerst, dann kann das Einlesen schon anfangen."""
     wanted = [(settings["embed_model"], "Suchmodell")]
     if settings["provider"] == "ollama":
         wanted += [(settings["chat_model"], "Sprachmodell"), (settings["cards_model"], "Lernmodell")]
+        own = conn.execute("SELECT name, chat_model FROM folders WHERE parent_id IS NULL AND chat_model IS NOT NULL ORDER BY name")
+        wanted += [(m["chat_model"], f"Modell für „{m['name']}“") for m in own if loadable(m["chat_model"])]
     found: dict[str, tuple[str, str]] = {}
     for model, role in wanted:
         if model and short(model) not in found:
@@ -49,7 +51,7 @@ def status(request: Request, s: Store = Depends(store)):
     have = installed(settings["ollama_url"])
     models = [
         {"name": model, "role": role, "size": SIZES.get(short(model)), "installed": have is not None and short(model) in have}
-        for model, role in needed(settings)
+        for model, role in needed(s.conn, settings)
     ]
     return {"ollama": have is not None, "models": models, "pull": request.app.state.pull}
 
@@ -64,13 +66,13 @@ def pull(request: Request, s: Store = Depends(store)):
     have = installed(settings["ollama_url"])
     if have is None:
         raise UserError("Ollama läuft nicht. Bitte zuerst Ollama öffnen.")
-    start_pull(state, settings, missing(settings, have))
+    start_pull(state, settings, missing(needed(s.conn, settings), have))
     return state
 
 
-def missing(settings: dict, have: set[str]) -> list[str]:
-    """Fehlende Modelle, die sich laden lassen; Fachmodelle („felix-…“) gibt es nur lokal (training/)."""
-    return [m for m, _ in needed(settings) if short(m) not in have and not short(m).startswith("felix-")]
+def missing(wanted: list[tuple[str, str]], have: set[str]) -> list[str]:
+    """Fehlende Modelle, die sich laden lassen."""
+    return [m for m, _ in wanted if short(m) not in have and loadable(m)]
 
 
 def start_pull(state: dict, settings: dict, models: list[str]) -> None:
@@ -86,13 +88,14 @@ def check_and_pull(app) -> list[str]:
     conn = connect(app.state.db_path)
     try:
         settings = load(conn)
+        wanted = needed(conn, settings)
     finally:
         conn.close()
     try:
         have = installed(settings["ollama_url"])
     except ProviderError:  # blockierte, nicht lokale Adresse: zeigt remote_warning
         return []
-    models = missing(settings, have) if have is not None else []
+    models = missing(wanted, have) if have is not None else []
     if models:
         start_pull(state, settings, models)
     return models
@@ -116,12 +119,12 @@ def _pull_all(state: dict, url: str, models: list[str]) -> None:
             with httpx.stream("POST", f"{url}/api/pull", json={"model": model}, timeout=httpx.Timeout(10, read=600), trust_env=False, follow_redirects=False) as r:
                 if r.status_code != 200:
                     state["error"] = f"Ollama konnte „{model}“ nicht laden (Fehler {r.status_code})."
-                    return
+                    continue  # die übrigen Modelle trotzdem laden
                 for line in r.iter_lines():
                     event = json.loads(line) if line.strip() else {}
                     if "error" in event:
                         state["error"] = f"Ollama konnte „{model}“ nicht laden: {event['error']}"
-                        return
+                        break
                     if event.get("total"):
                         state.update(completed=event.get("completed", 0), total=event["total"])
     except ProviderError as e:

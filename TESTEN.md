@@ -57,7 +57,7 @@ Notiere dir zuerst: **Rechner** (z. B. MacBook Air M2, 16 GB / Windows-Laptop mi
 - [ ] **Lernen → Karteikarten**: „Aus Datei erstellen“, Vorschläge prüfen und übernehmen, eine Runde lernen.
 - [ ] Beim Lernen nur mit der Tastatur: **Leertaste** dreht die Karte (schön animiert?), **1**/**2** bewertet. Am Ende Fanfare und Konfetti?
 - [ ] **Einstellungen → Töne**: jeden Ton einmal anhören. Welcher gefällt? Ist er zu laut oder zu leise? Auf „Aus“: bleibt es still?
-- [ ] **Lernen → Frag mich ab**, **Multiple Choice**: fünf Fragen. Sind sie sinnvoll, und ist genau eine Antwort richtig?
+- [ ] **Lernen → Frag mich ab**, **Multiple Choice**: fünf Fragen. Sind sie sinnvoll, und ist genau eine Antwort richtig? **Überspringen**: Kommt eine neue Frage, ohne dass die alte mitzählt?
 - [ ] **Frag mich ab**, **Freie Antwort**: drei Fragen beantworten (eine richtig, eine halb, eine falsch). Bewertet Vivi fair?
 - [ ] **Lernen → Glossar**: „Aus Datei sammeln“. Sind die Begriffe und Erklärungen brauchbar?
 - [ ] Nur mit Testdaten: Einen längeren Karten- oder Glossar-Auftrag starten, nach einem fertigen Teil die App beenden und neu öffnen. Stehen Auftrag, Fortschritt und bisherige Ergebnisse noch da? Startet das Modell erst nach **Erneut versuchen**, ohne die fertigen Teile zu wiederholen?
